@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/static/icons/cam.ico">
+    <title>{{ page_title }}</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    
+    <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
+    {% if not cam_permissions.restart %}<style>
+    #reconnectCameras, .camera-actions [data-action="restart"] { display:none!important; }
+    </style>{% endif %}
+    {% if cam_permissions.all_cameras is defined and not cam_permissions.all_cameras %}<style>#reconnectCameras,#saveGeneralSettings{display:none!important}</style>{% endif %}
+    {% if cam_permissions.live is defined and not cam_permissions.live %}<style>.camera-stage-viewer,#openCameraWall,#archiveGoLive{display:none!important}</style>{% endif %}
+    {% if cam_permissions.archive is defined and not cam_permissions.archive %}<style>#recordingsPanel,.archive-controls{display:none!important}</style>{% endif %}
+    <link rel="stylesheet" href="/static/css/header.css?v=20261016-breadcrumb">
+    <link rel="stylesheet" href="/static/css/main.css?v=20261130-heading-lines">
+    <link rel="stylesheet" href="/static/css/camera-viewer.css?v=20261017-archive">
+    <link rel="stylesheet" href="/static/css/camera-wall.css?v=20261024-square-wall">
+    <link rel="stylesheet" href="/static/css/archive.css?v=20261118-fonts">
+    <link rel="stylesheet" href="/static/css/camera-editor.css?v=20261118-fonts">
+    <script src="/static/js/resilient-fetch.js"></script>
+    <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
+    <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+</head>
+<body data-camera-live="{{ cam_permissions.live|default(true)|tojson }}" data-camera-archive="{{ cam_permissions.archive|default(true)|tojson }}">
+<header class="project-header">
+    <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+        <span class="breadcrumb-root">Hub_LII</span>
+        <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+        <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
+        <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+        <a class="breadcrumb-link breadcrumb-current" href="/">CAMLAN</a>
+    </nav>
+    <div class="header-actions">
+        <button title="Показать все камеры на одном экране" id="openCameraWall" class="ui-button" type="button" disabled>ВСЕ КАМЕРЫ</button>
+        {% if cam_permissions.restart or cam_permissions.settings or cam_permissions.add or cam_permissions.hide %}<button title="Открыть настройки камер" id="openCameraSettings" class="ui-button" type="button">НАСТРОЙКИ</button>{% endif %}
+    </div>
+</header>
+
+<main class="camlan-layout">
+    <section class="camera-stage">
+        <aside class="recordings-column">
+            <div class="section-heading">
+                <h1>ЗАПИСИ И ЭФИР</h1>
+            </div>
+            <div id="recordingsPanel" class="recordings-panel" aria-label="Записи камер">
+                <div id="recordingsList" class="recordings-list" aria-live="polite">
+                    <p class="recordings-message">ЗАГРУЗКА…</p>
+                </div>
+            </div>
+            <div class="recordings-panel archive-panel" aria-label="Прямой эфир и архив">
+                <div id="archiveList" class="recordings-list" aria-live="polite"><p class="recordings-message">ЗАГРУЗКА…</p></div>
+            </div>
+        </aside>
+
+        <div class="camera-stage-viewer">
+            <div class="section-heading">
+                <h1>КАМЕРЫ</h1>
+            </div>
+            <section id="cameraGallery" class="camera-gallery is-empty" aria-label="Все камеры">
+                <div id="cameraGrid" class="camera-grid" aria-live="polite" hidden></div>
+                <div id="cameraEmpty" class="empty-state">ЗАГРУЗКА…</div>
+            </section>
+        </div>
+    </section>
+
+</main>
+
+<dialog id="cameraWall" class="camera-wall-dialog" aria-label="Все камеры на одном экране">
+    <div id="cameraWallRoot" class="camera-wall-root">
+        <div id="cameraWallGrid" class="camera-wall-grid"></div>
+        <button title="Закрыть все камеры" id="closeCameraWall" class="ui-button camera-wall-close" type="button" aria-label="Закрыть все камеры">&times;</button>
+    </div>
+</dialog>
+
+<dialog id="cameraFullscreen" class="camera-fullscreen" aria-labelledby="cameraFullscreenTitle">
+    <div id="cameraFullscreenRoot" class="camera-fullscreen-root">
+    <div class="camera-fullscreen-header">
+        <h2 id="cameraFullscreenTitle">ПРОСМОТР КАМЕРЫ</h2>
+        <span id="cameraFullscreenCounter"></span>
+        <button title="Закрыть полный экран" id="closeCameraFullscreen" class="ui-button" type="button" aria-label="Закрыть полный экран">ЗАКРЫТЬ &times;</button>
+    </div>
+    <div id="cameraFullscreenStage" class="camera-fullscreen-stage">
+        <div id="cameraFullscreenSlot" class="camera-fullscreen-slot"></div>
+        <button title="Предыдущая камера" id="previousCamera" class="camera-switch camera-switch-previous" type="button" aria-label="Предыдущая камера">&lsaquo;</button>
+        <button title="Следующая камера" id="nextCamera" class="camera-switch camera-switch-next" type="button" aria-label="Следующая камера">&rsaquo;</button>
+    </div>
+    </div>
+</dialog>
+
+<dialog id="archiveViewer" class="archive-viewer" aria-labelledby="archiveTitle">
+    <div class="archive-header">
+        <h2 id="archiveTitle">ЭФИР И АРХИВ</h2>
+        <button title="Закрыть просмотр архива" id="archiveClose" class="ui-button" type="button">ЗАКРЫТЬ &times;</button>
+    </div>
+    <div class="archive-picture">
+        <img id="archiveLive" alt="Прямой эфир" draggable="false">
+        <video id="archiveVideo" controls playsinline muted disablepictureinpicture hidden></video>
+    </div>
+    <div class="archive-controls">
+        <label>ДАТА<input id="archiveDate" type="date"></label>
+        <button title="Вернуться к прямому эфиру" id="archiveGoLive" class="ui-button" type="button" hidden>ВЕРНУТЬСЯ В ЭФИР</button>
+        <output id="archiveTime"></output>
+        <input id="archiveSeek" type="range" min="0" max="1" value="1" step="1" aria-label="Время записи" disabled>
+    </div>
+    <p id="archiveMessage" role="status"></p>
+</dialog>
+
+<div id="cameraEditorOverlay" class="camera-editor-overlay" hidden>
+    <section class="camera-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="cameraEditorTitle">
+        <div class="camera-editor-header">
+            <h2 id="cameraEditorTitle">НАСТРОЙКИ КАМЕР</h2>
+            <button title="Закрыть" id="closeCameraEditor" class="ui-button camera-editor-close" type="button" aria-label="Закрыть">&times;</button>
+        </div>
+
+        <div class="camera-editor-content">
+            {% if cam_permissions.restart %}<div class="editor-form-actions">
+                <button title="Переподключить камеры" id="reconnectCameras" class="ui-button" type="button">ПЕРЕПОДКЛЮЧИТЬ</button>
+            </div>{% endif %}
+            <section class="editor-section"{% if not cam_permissions.settings %} hidden{% endif %}>
+                <div class="editor-section-heading">
+                    <h3>НАСТРОЙКИ ЗАХВАТА</h3>
+                    <button title="Сохранить общие настройки камер" id="saveGeneralSettings" class="ui-button" type="button">СОХРАНИТЬ</button>
+                </div>
+                <div class="editor-fields editor-fields-general">
+                    <label>ШИРИНА<input id="settingWidth" type="number" min="160" max="7680"></label>
+                    <label>ВЫСОТА<input id="settingHeight" type="number" min="120" max="4320"></label>
+                    <label>КАДРОВ В СЕКУНДУ<input id="settingFps" type="number" min="1" max="120"></label>
+                    <label>КАЧЕСТВО JPEG<input id="settingQuality" type="number" min="35" max="96"></label>
+                    <label>ПЛОЩАДЬ ДВИЖЕНИЯ<input id="settingMotionArea" type="number" min="100"></label>
+                    <label>ЦВЕТ РАМКИ В ЗАПИСЯХ<input id="settingMotionColor" type="color"></label>
+                    <label>ДО СОБЫТИЯ, СЕК<input id="settingBefore" type="number" min="0" max="120"></label>
+                    <label>ПОСЛЕ СОБЫТИЯ, СЕК<input id="settingAfter" type="number" min="1" max="300"></label>
+                    <label>МАКСИМУМ ЗАПИСЕЙ<input id="settingMaxRecords" type="number" min="1"></label>
+                </div>
+            </section>
+
+            <section class="editor-section"{% if not (cam_permissions.settings or cam_permissions.add or cam_permissions.hide) %} hidden{% endif %}>
+                <div class="editor-section-heading">
+                    <h3>IP-КАМЕРЫ</h3>
+                    <button title="Добавить IP-камеру" id="newIpCamera" class="ui-button" type="button"{% if not cam_permissions.add %} hidden{% endif %}>ДОБАВИТЬ КАМЕРУ</button>
+                </div>
+                <div id="ipCameraList" class="camera-config-list"></div>
+            </section>
+
+            {% if cam_permissions.hide %}<section class="editor-section">
+                <div class="editor-section-heading"><h3>СКРЫТЫЕ КАМЕРЫ</h3></div>
+                <div id="hiddenCameraList" class="camera-config-list"></div>
+            </section>{% endif %}
+
+            <section id="ipCameraFormSection" class="editor-section" hidden>
+                <div class="editor-section-heading">
+                    <h3 id="ipCameraFormTitle">НОВАЯ IP-КАМЕРА</h3>
+                </div>
+                <form id="ipCameraForm" novalidate>
+                    <input id="ipCameraId" type="hidden">
+                    <div class="editor-fields">
+                        <label>НАЗВАНИЕ<input id="ipCameraName" type="text" required></label>
+                        <label>ПРОТОКОЛ<select id="ipCameraProtocol"><option>rtsp</option><option>http</option><option>https</option></select></label>
+                        <label>IP / АДРЕС<input id="ipCameraHost" type="text" placeholder="192.168.0.20"></label>
+                        <label>MAC-АДРЕС<input id="ipCameraMac" type="text" placeholder="AA:BB:CC:DD:EE:FF"></label>
+                        <label>ПОРТ<input id="ipCameraPort" type="number" min="1" max="65535" value="554"></label>
+                        <label>ПУТЬ<input id="ipCameraPath" type="text" value="/stream"></label>
+                        <label>РЕЖИМ<select id="ipCameraMode"><option value="STREAM">Просмотр</option><option value="DETECT">Запись по движению</option><option value="OFF">Выключена</option></select></label>
+                        <label>ЛОГИН<input id="ipCameraUsername" type="text" autocomplete="username"></label>
+                        <label>ПАРОЛЬ<input id="ipCameraPassword" type="password" autocomplete="new-password" placeholder="Оставь пустым, чтобы не менять"></label>
+                        <label class="field-wide">ПРЯМАЯ ССЫЛКА НА ПОТОК<input id="ipCameraUrl" type="text" placeholder="rtsp://... (вместо адреса и пути)"></label>
+                        <label class="editor-toggle field-wide"><input id="ipCameraEnabled" type="checkbox" checked><span class="editor-toggle-track" aria-hidden="true"></span><span>ВКЛЮЧЕНА</span></label>
+                        <label class="editor-toggle field-wide"><input id="ipCameraContinuous" type="checkbox"><span class="editor-toggle-track" aria-hidden="true"></span><span>ПОСТОЯННАЯ ЗАПИСЬ</span></label>
+                        <label class="editor-toggle field-wide"><input id="ipCameraDetection" type="checkbox"><span class="editor-toggle-track" aria-hidden="true"></span><span>ОБНАРУЖЕНИЕ ДВИЖЕНИЯ</span></label>
+                        <label class="editor-toggle field-wide"><input id="ipCameraMotionEvents" type="checkbox"><span class="editor-toggle-track" aria-hidden="true"></span><span>ДВИЖЕНИЕ ДЛЯ СЦЕНАРИЕВ HOMELAN</span></label>
+                        <label>ХРАНИТЬ АРХИВ, ЧАСОВ<input id="ipCameraRetention" type="number" min="1" max="8760" value="24"></label>
+                    </div>
+                    <div class="editor-form-actions">
+                        <button title="Сохранить камеру" class="ui-button" type="submit">СОХРАНИТЬ КАМЕРУ</button>
+                        <button title="Отменить действие" id="cancelIpCamera" class="ui-button" type="button">ОТМЕНА</button>
+                    </div>
+                </form>
+            </section>
+            <p id="editorMessage" class="editor-message" aria-live="polite"></p>
+        </div>
+    </section>
+</div>
+
+<div id="cameraConfirmOverlay" class="camera-confirm-overlay" hidden>
+    <section class="camera-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="cameraConfirmTitle">
+        <h2 id="cameraConfirmTitle">СКРЫТЬ КАМЕРУ</h2>
+        <p id="cameraConfirmText"></p>
+        <div class="camera-confirm-actions">
+            <button title="Отменить действие" id="cameraConfirmCancel" class="ui-button" type="button">ОТМЕНА</button>
+            <button title="Скрыть камеру" id="cameraConfirmDelete" class="ui-button danger-button" type="button">СКРЫТЬ</button>
+        </div>
+    </section>
+</div>
+
+<script src="/static/js/camera-viewer.js?v=20261017-camera-grid"></script>
+<script src="/static/js/camera-wall.js?v=20261024-square-wall"></script>
+<script src="/static/js/camera-audio.js?v=20261031-notices"></script>
+<script src="/static/js/cameras.js?v=20261105-button-titles"></script>
+{% if cam_permissions.archive|default(true) %}<script src="/static/js/recordings.js?v=20261105-button-titles"></script>{% endif %}
+<script src="/static/js/archive.js?v=20261130-access-rules"></script>
+<script id="cameraPermissions" type="application/json">{{ cam_permissions|tojson }}</script>
+{% if cam_permissions.restart or cam_permissions.settings or cam_permissions.add or cam_permissions.hide %}<script src="/static/js/camera-editor.js?v=20261128-dialog-close"></script>{% endif %}
+</body>
+</html>

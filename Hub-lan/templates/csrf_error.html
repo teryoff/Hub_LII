@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HUB</title>
+    {% include 'favicon.html' %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261119-touch-buttons">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css') }}?v=20261119-touch-buttons">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
+    <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
+    <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+</head>
+<body>
+    <header class="project-header">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+            <span class="current">Hub_LII</span>
+        </nav>
+    </header>
+    <div class="login-scene">
+        <img class="login-scene-image" id="hub-day-cycle-image"
+             src="{{ url_for('static', filename='img/day.webp') }}"
+             data-day="{{ url_for('static', filename='img/day.webp') }}"
+             data-night="{{ url_for('static', filename='img/night.webp') }}"
+             alt="" aria-hidden="true" decoding="async">
+    <main class="login-main">
+        <section class="settings-block login-form">
+            <div class="settings-panel-heading">
+                <h1 class="settings-panel-title">HUB</h1>
+                <span class="settings-panel-line" aria-hidden="true"></span>
+            </div>
+            <div class="notice-stack" data-notice-session data-notice-href="{{ url_for('login') }}">
+                <div class="notice" role="alert">
+                    <span class="notice-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 6.8v6.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.15" fill="currentColor"/></svg></span>
+                    <span class="notice-message">Запрос устарел <a class="notice-action" href="{{ url_for('login') }}">Обновить страницу</a></span>
+                </div>
+            </div>
+        </section>
+    </main>
+    </div>
+    <script src="{{ url_for('static', filename='js/day-cycle.js') }}"></script>
+</body>
+</html>

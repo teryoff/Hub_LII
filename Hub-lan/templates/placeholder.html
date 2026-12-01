@@ -1,0 +1,8 @@
+{% macro hub_placeholder(id, loading, empty='', error='Не удалось загрузить данные') -%}
+<div id="{{ id }}" class="hub-placeholder" data-state="loading" role="status">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18m4-14h4"/></svg>
+    <strong class="hub-placeholder-loading">{{ loading }}</strong>
+    <strong class="hub-placeholder-empty">{{ empty }}</strong>
+    <strong class="hub-placeholder-error">{{ error }}</strong>
+</div>
+{%- endmacro %}

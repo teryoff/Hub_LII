@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}"><title>{{ page_title }}</title>
+<link rel="icon" href="/static/icons/icon.ico">
+<link rel="stylesheet" href="/static/css/header.css"><link rel="stylesheet" href="/static/css/main.css?v=20261119-touch-buttons">
+<link rel="stylesheet" href="/static/css/color-menu.css?v=20261018-palette">
+
+<script src="/static/js/service-auth.js?v=20261127-csrf-recovery"></script>
+    <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
+    <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+</head><body data-can-draw="{{ can_draw|default(true)|tojson }}">
+{% if can_draw is defined and not can_draw %}<style>.board-toolbar{display:none!important}</style>{% endif %}
+<header class="project-header">
+<nav class="breadcrumb-nav" aria-label="Breadcrumb"><span class="breadcrumb-root">Hub_LII</span><span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span><a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a><span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span><a class="breadcrumb-link breadcrumb-current" href="/">BOARDLAN</a></nav>
+</header>
+<main class="board-workspace">
+<div class="board-toolbar" aria-label="Инструменты доски">
+<div class="tool-group" aria-label="Инструмент">
+<button title="Рисовать маркером" class="ui-button tool-button" type="button" data-tool="pen" aria-pressed="true">МАРКЕР</button>
+<button title="Стирать рисунок" class="ui-button tool-button" type="button" data-tool="eraser" aria-pressed="false">ЛАСТИК</button>
+</div>
+<button title="Выбрать цвет маркера" id="boardColorButton" class="ui-button board-color-button" type="button" aria-haspopup="dialog" aria-controls="boardColorMenu" aria-expanded="false" aria-label="Цвет маркера"><span class="board-color-preview" aria-hidden="true"></span>ЦВЕТ</button>
+<label class="width-control">ТОЛЩИНА <input id="brushWidth" type="range" min="1" max="128" value="4"><output id="brushValue" for="brushWidth">4</output></label>
+</div>
+<section id="drawingSurface" class="drawing-surface" aria-label="Общая бесконечная доска">
+<canvas id="drawingCanvas" aria-label="Рисование на общей доске"></canvas>
+</section>
+</main>
+<section id="boardColorMenu" class="board-color-menu" role="dialog" aria-label="Цвет маркера" hidden>
+<div id="boardColorGrid" class="board-color-grid" aria-label="Палитра"></div>
+</section>
+<script src="/static/js/board.js?v=20261130-draw-right"></script>
+<script src="/static/js/color-menu.js?v=20261105-button-titles"></script>
+</body></html>

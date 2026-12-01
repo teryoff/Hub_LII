@@ -1,0 +1,11 @@
+BoardLAN
+
+Описание
+Общая доска с маркером, ластиком, масштабированием и синхронизацией рисунка между пользователями.
+
+Конфиг
+Config/sites.json → sites[id=boardlan]. Рисунок - Config/boardlan_drawing.json.
+
+Параметры
+- port - порт сервиса (8887); autostart - запуск с Hub; name - имя карточки.
+- strokes - сохранённые штрихи; schema_version, revision и generation - служебные версии формата, рисунка и сброса.

@@ -1,0 +1,38 @@
+.home-modal {
+    position:fixed; inset:0; margin:auto; padding:0;
+    width:min(760px,calc(100% - 48px)); max-width:none;
+    max-height:calc(100dvh - 48px); overflow:hidden; min-width:0;
+    color:#f4f4f4; background:#202020; border:1px solid rgba(255,255,255,.12);
+    border-radius:8px; box-shadow:0 20px 60px rgba(0,0,0,.46);
+}
+.home-modal[open], .home-modal-form { display:flex; flex-direction:column; min-height:0; }
+.home-modal::backdrop { background:rgba(0,0,0,.72); }
+.home-modal-heading {
+    display:flex; flex:none; align-items:center; justify-content:space-between; gap:18px;
+    padding:16px 18px; background:#282828; border-bottom:1px solid rgba(255,255,255,.08);
+}
+.home-modal-heading h2 { margin:3px 0 0; color:#fff; font-size:18px; font-weight:800; overflow-wrap:anywhere; }
+.home-modal-heading .ui-button { flex:none; width:34px; height:34px; min-height:34px; padding:0; font-size:22px; }
+.home-modal-body { display:grid; gap:16px; min-height:0; padding:18px; overflow-y:auto; scrollbar-width:none; }
+.home-modal-body > p { margin:0; overflow-wrap:anywhere; }
+.home-modal-actions { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; }
+.home-modal-actions:not(:has(> :not([hidden]))) { display:none; }
+.home-modal-actions .warning:hover:not(:disabled) { border-color:#c96363; }
+.home-modal .dialog-field { display:grid; gap:7px; min-width:0; color:#9d9d9d; font-size:10px; font-weight:800; }
+.home-modal .dialog-field > span { text-transform:uppercase; }
+.home-modal .dialog-field :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+    width:100%; min-width:0; min-height:40px; padding:0 12px; color:#fff; outline:none;
+    background:#151515; border:1px solid rgba(255,255,255,.11); border-radius:6px;
+    font:600 13px "Segoe UI", sans-serif;
+}
+.home-modal .dialog-field textarea { padding-block:10px; resize:vertical; }
+.home-modal .dialog-field :is(input,select,textarea):focus { border-color:rgba(255,255,255,.28); }
+#dialog-fields { display:grid; gap:16px; min-width:0; }
+#dialog-fields > button { justify-self:start; }
+#dialog-feedback:empty,#home-icon-feedback:empty { display:none; }
+@media(max-width:768px) {
+    .home-modal { width:100%; height:100dvh; max-height:none; border:0; border-radius:0; }
+    .home-modal-form,.home-modal-body { flex:1; }
+    .home-modal-heading,.home-modal-body { padding:14px; }
+    .home-modal-body { align-content:start; }
+}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="zim-panel">
+    <div class="section-heading"><h1>САЙТЫ</h1></div>
+    {% if books %}
+    {% set empty_title = 'Выберите сайт' %}
+    {% include 'empty.html' %}
+    {% else %}
+    {% set empty_title = 'Архивы недоступны' if error else 'Архивы не найдены' %}
+    {% include 'empty.html' %}
+    {% endif %}
+</section>
+{% endblock %}

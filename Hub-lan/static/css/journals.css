@@ -1,0 +1,87 @@
+.journal-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:18px;
+}
+
+.journal-column{min-width:0}
+.journal-clear{order:1;min-height:28px}
+@media(hover:hover) and (pointer:fine){
+    .journal-clear:hover:not(:disabled,:active){transform:none}
+}
+#logs:focus{outline:none}
+
+.log-stream{
+    width:100%;
+    height:clamp(240px,calc(100dvh - 112px),100dvh);
+    padding:12px 14px 18px;
+    overflow-x:hidden;
+    overflow-y:auto;
+    scrollbar-width:none;
+    background:#282828;
+    border:1px solid rgba(255,255,255,.07);
+    border-radius:8px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+}
+
+.log-stream::-webkit-scrollbar{display:none}
+.log-stream .hub-placeholder{height:100%;min-height:0}
+
+.log-line{
+    width:100%;
+    min-height:28px;
+    margin:1px 0;
+    padding:5px 10px;
+    overflow:hidden;
+    color:rgba(226,222,234,.86);
+    font-family:Consolas, monospace;
+    font-size:12px;
+    line-height:18px;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    background:rgba(255,255,255,.018);
+    border-left:2px solid transparent;
+    border-radius:5px;
+}
+
+.log-line.log-critical{background:rgba(255,32,92,.105);border-left-color:#ff205c}
+.log-line.log-error{background:rgba(255,86,99,.07);border-left-color:#ff5663}
+.log-line.log-warning{background:rgba(255,209,92,.065);border-left-color:#ffd15c}
+.log-line.log-success,.log-line.log-start{border-left-color:#56e39f}
+.log-line.log-stop{border-left-color:#ff6973}
+.log-line.log-restart{border-left-color:#68a9ff}
+.log-date{color:#9587bd}
+.log-source{color:#54d9ec;font-weight:700}
+.log-ip{color:#8fa4ba}
+.log-token-critical{color:#ff205c;font-weight:900}
+.log-token-error{color:#ff6973;font-weight:900}
+.log-token-warning{color:#ffd15c;font-weight:800}
+.log-token-success,.log-token-start{color:#56e39f;font-weight:800}
+.log-token-stop{color:#ff6973;font-weight:800}
+.log-token-restart{color:#68a9ff;font-weight:800}
+.log-token-info{color:#9bb7ff;font-weight:700}
+.log-token-method{color:#54d9ec;font-weight:800}
+.log-token-like{color:#dca6ff;font-weight:800}
+.log-token-auth{color:#b79cff;font-weight:800}
+.log-token-action{color:#67d8ff;font-weight:800}
+.log-token-destructive{color:#ff8a68;font-weight:900}
+.log-token-http-1{color:#9bb7ff;font-weight:800}
+.log-token-http-2{color:#56e39f;font-weight:800}
+.log-token-http-3{color:#68a9ff;font-weight:800}
+.log-token-http-4{color:#ffd15c;font-weight:900}
+.log-token-http-5{color:#ff205c;font-weight:900}
+.auth-entry{padding:12px 10px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.07);border-left:2px solid #9bb7ff;font:12px/1.6 Consolas, monospace;overflow-wrap:anywhere}
+.auth-entry.log-success{border-left-color:#56e39f}
+.auth-entry.log-error{border-left-color:#ff6973;background:rgba(255,86,99,.04)}
+.auth-entry.log-warning{border-left-color:#ffd15c}
+.auth-entry-heading{color:#f4f2f8;margin-bottom:8px;font-weight:700;white-space:pre-wrap}
+.auth-fields{display:grid;grid-template-columns:145px minmax(0,1fr);gap:2px 12px}
+.auth-fields dt{color:#9d9d9d}
+.auth-fields dd{margin:0;white-space:pre-wrap;min-width:0}
+@media(max-width:768px){
+    .journal-grid{grid-template-columns:1fr;gap:14px}
+    .log-stream{height:clamp(220px,42dvh,420px);padding:9px}
+    .auth-entry{font-size:11px;padding:10px 8px}
+    .auth-fields{grid-template-columns:110px minmax(0,1fr);gap:3px 8px}
+    .log-line{margin:0;padding:4px 8px;font-size:10px;line-height:17px}
+}

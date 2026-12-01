@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+{% from 'placeholder.html' import hub_placeholder %}
+<html lang="ru">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>{{ page_title }}</title>
+    {% include 'favicon.html' %}
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}?v=20261119-touch-buttons">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hub-layout.css') }}?v=20261201-static-placeholder">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    
+    <script src="{{ url_for('static', filename='js/auth.js') }}?v=20261106-notice-ui"></script>
+    <script>
+
+        const REFRESH_MS =
+            {{ settings.ui.refresh_ms }};
+        const IS_ADMIN = {{ g.account.is_admin | tojson }};
+        const HUB_PERMISSIONS = {{ g.account.hub_permissions | tojson }};
+
+    </script>
+
+    <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
+    <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+</head>
+
+<body>
+
+<div class="header project-header">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+            <span class="breadcrumb-root">Hub_LII</span>
+            <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+            <span class="current" aria-current="page">Hub</span>
+        </nav>
+        <button id="hubMenuToggle" class="ui-button hub-menu-toggle" type="button"
+                aria-label="Открыть меню" aria-controls="hubSidebar" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+</div>
+
+<div class="hub-sidebar-backdrop" aria-hidden="true"></div>
+<div class="hub-layout">
+    <aside id="hubSidebar" class="hub-sidebar">
+        <div class="hub-heading"><h2>HUB</h2></div>
+        <nav id="hubNav" class="hub-nav" aria-label="Категории сервисов">
+            <button class="hub-nav-item" type="button" data-filter="all" aria-pressed="true">Все сервисы</button>
+        </nav>
+        {% if g.account.is_admin or not g.account.logout_disabled %}
+        <div class="hub-sidebar-footer">
+            {% if g.account.is_admin %}
+            <a class="hub-nav-item" href="{{ url_for('settings_page') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-5 0v6"/></svg>
+                Настройки
+            </a>
+            {% endif %}
+            <form class="auth-logout" action="{{ url_for('logout') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="hub-nav-item" type="submit">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m-2-8h12m-4-4 4 4-4 4"/></svg>
+                    Выйти
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </aside>
+
+    <main id="hubMain" class="hub-main">
+        <div class="hub-heading hub-view-heading">
+            <h1 id="hubViewTitle">Все сервисы</h1>
+        </div>
+
+        <div id="cards" class="cards"></div>
+        {{ hub_placeholder('hubEmpty', 'Загрузка сервисов', 'Нет доступных сервисов', 'Сервисы недоступны') }}
+
+        {% if g.account.is_admin %}
+        <section class="hub-metrics-board"
+                 aria-label="Hub statistics">
+            <div class="hub-metric-row hub-metric-empty-row"
+                 aria-hidden="true"></div>
+
+            <div class="hub-metric-row"
+                 data-metric="time"
+                 data-label="TIME"
+                 aria-label="Current time"></div>
+
+            <div class="hub-metric-row"
+                 data-metric="uptime"
+                 data-label="UPTIME"
+                 aria-label="Uptime"></div>
+
+            <div class="hub-metric-row"
+                 data-metric="online"
+                 data-label="SITES ONLINE"
+                 aria-label="Sites online"></div>
+
+            <div class="hub-metric-row"
+                 data-metric="offline"
+                 data-label="SITES OFFLINE"
+                 aria-label="Sites offline"></div>
+
+            <div class="hub-metric-row"
+                 data-metric="logs"
+                 data-label="LOGS"
+                 aria-label="Log entries"></div>
+
+            <div class="hub-metric-row hub-metric-empty-row"
+                 aria-hidden="true"></div>
+        </section>
+        {% endif %}
+
+
+    </main>
+</div>
+    {% if g.account.is_admin %}<script src="{{ url_for('static', filename='js/hub-metrics.js') }}"></script>{% endif %}
+    <script src="{{ url_for('static', filename='js/card-icons.js') }}?v=20261130-service-monitor"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=20261201-hub-states"></script>
+
+</body>
+
+</html>

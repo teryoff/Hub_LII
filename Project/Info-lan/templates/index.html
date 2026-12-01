@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/static/icons/info.ico">
+    <title>{{ page_title }}</title>
+    <link rel="stylesheet" href="/static/css/header.css?v=20261104-info-actions">
+    <link rel="stylesheet" href="/static/css/main.css?v=20261130-compact-top">
+    <link rel="stylesheet" href="/static/css/performance.css?v=20261201-module-processes">
+    <link rel="stylesheet" href="/static/css/sidebar.css?v=20261201-sidebar-counts">
+    <link rel="stylesheet" href="/static/css/disks.css?v=20261118-health-stripe">
+    <script src="/static/js/resilient-fetch.js"></script>
+    
+    <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
+    <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
+    <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+</head>
+<body data-is-admin="{{ 'true' if g.account.is_admin else 'false' }}"
+      data-can-wake="{{ 'true' if info_permissions.wake else 'false' }}"
+      data-can-restart="{{ 'true' if info_permissions.restart else 'false' }}"
+      data-can-shutdown="{{ 'true' if info_permissions.shutdown else 'false' }}"
+      data-can-wake-add="{{ 'true' if info_permissions.wake_add else 'false' }}"
+      data-can-wake-delete="{{ 'true' if info_permissions.wake_delete else 'false' }}"
+      data-can-client-add="{{ 'true' if info_permissions.client_add else 'false' }}"
+      data-can-client-delete="{{ 'true' if info_permissions.client_delete else 'false' }}">
+<header class="project-header">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+            <span class="breadcrumb-root">Hub_LII</span>
+            <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+            <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
+            <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+            <a class="breadcrumb-link breadcrumb-current" href="/">INFOLAN</a>
+        </nav>
+        <button title="Открыть или закрыть меню" id="infoMenuToggle" class="ui-button info-menu-toggle" type="button" aria-label="Открыть меню" aria-controls="infoSidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </header>
+
+    <main class="infolan-layout">
+        <aside id="infoSidebar" class="info-sidebar" aria-label="Разделы InfoLAN">
+            <div class="info-nav-heading"><h2>УСТРОЙСТВА</h2></div>
+            <nav id="infoNav" class="info-nav-list" aria-label="Разделы"></nav>
+            <div id="infoClientGroup" class="info-client-group" hidden>
+                <div class="info-nav-heading"><h2>КЛИЕНТЫ</h2></div>
+                <nav id="infoClientNav" class="info-nav-list" aria-label="Отдельные клиенты"></nav>
+            </div>
+            <div class="info-sidebar-bottom">
+                <label class="info-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="infoSearch" type="search" placeholder="Поиск устройств" aria-label="Поиск устройств" maxlength="200"><button title="Очистить поиск" id="infoSearchClear" type="button" aria-label="Очистить поиск" hidden>×</button></label>
+            </div>
+        </aside>
+        <section class="info-main">
+            <div class="info-view-heading">
+                <h1 id="infoViewTitle" tabindex="-1">СЕРВЕР</h1>
+                <div id="infoViewActions" class="info-view-actions" hidden>
+                    <button id="infoRestart" class="ui-button" type="button" title="Перезагрузить устройство" hidden>RESTART</button>
+                    <button id="infoShutdown" class="ui-button danger-button" type="button" title="Выключить устройство" hidden>SHUTDOWN</button>
+                    <button id="infoDeleteClient" class="ui-button danger-button" type="button" title="Удалить клиента" hidden>УДАЛИТЬ</button>
+                    {% if info_permissions.wake_add %}
+                    <button id="addWakeDevice" class="ui-button info-add-action" type="button" aria-label="Добавить WAKELAN" title="Добавить WAKELAN" hidden>+</button>
+                    {% endif %}
+                    {% if info_permissions.client_add %}
+                    <button id="downloadClient" class="ui-button info-icon-action" type="button" aria-label="Скачать клиент" title="Скачать клиент" hidden{% if not client_archive_available %} disabled{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span id="clientDownloadSpinner" class="download-spinner" aria-hidden="true" hidden></span></button>
+                    {% endif %}
+                </div>
+            </div>
+            <div id="infoResults" class="info-results">
+                <section id="wakeSection" hidden>
+                    <div class="info-group-heading" hidden><h2>WAKELAN</h2></div>
+                    <div id="wakeStats" class="wake-list" aria-live="polite"></div>
+                </section>
+                <section id="clientsSection">
+                    <div class="info-group-heading" hidden><h2>УСТРОЙСТВА</h2></div>
+                    <div id="clientGrid" class="client-grid" hidden></div>
+                    <template id="clientTileTemplate">
+                        <a class="client-tile">
+                            <span class="client-tile-head">
+                                <span class="client-icon"><img src="/static/icons/icon/client.png" alt="" draggable="false"></span>
+                                <strong class="client-name"></strong>
+                            </span>
+                            <span class="client-tile-divider" aria-hidden="true"></span>
+                            <dl class="client-tile-details">
+                                <div hidden><dt>СИСТЕМА</dt><dd data-field="os"></dd></div>
+                                <div hidden><dt>ИМЯ ХОСТА</dt><dd data-field="hostname"></dd></div>
+                                <div hidden><dt>IP ADDRESS</dt><dd data-field="ip"></dd></div>
+                                <div hidden><dt>MAC ADDRESS</dt><dd data-field="mac"></dd></div>
+                            </dl>
+                        </a>
+                    </template>
+                    <div id="nodesStats" class="client-list" aria-live="polite"></div>
+                </section>
+                <section id="disksSection" hidden><div id="diskGroups"></div></section>
+                <div id="infoEmpty" class="info-empty" role="status"></div>
+            </div>
+            <p id="clientDownloadError" role="alert" hidden></p>
+        </section>
+    </main>
+    <div id="infoSidebarBackdrop" class="info-sidebar-backdrop"></div>
+
+    <div id="commandDialog" class="command-overlay" hidden>
+        <section class="command-dialog" role="dialog" aria-modal="true" aria-labelledby="commandDialogTitle" aria-describedby="commandDialogText">
+            <div class="command-dialog-head">
+                <h2 id="commandDialogTitle">ПОДТВЕРЖДЕНИЕ</h2>
+                <button title="Закрыть" id="commandDialogClose" class="ui-button icon-button" type="button" aria-label="Закрыть">&times;</button>
+            </div>
+            <div class="command-dialog-body">
+                <p id="commandDialogText"></p>
+                <div id="commandDialogError" class="command-dialog-error" role="alert"></div>
+                <div class="command-dialog-actions">
+                    <button title="Подтвердить действие" id="commandDialogConfirm" class="ui-button danger-button" type="button">ПОДТВЕРДИТЬ</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    {% if info_permissions.wake_add or info_permissions.wake_delete or info_permissions.client_delete %}
+    <div id="managementDialog" class="command-overlay" hidden>
+        <form id="managementForm" class="command-dialog" role="dialog" aria-modal="true" aria-labelledby="managementTitle" novalidate>
+            <div class="command-dialog-head">
+                <h2 id="managementTitle">ДОБАВИТЬ WAKELAN</h2>
+                <button title="Закрыть" class="ui-button icon-button" data-management-close type="button" aria-label="Закрыть">&times;</button>
+            </div>
+            <div class="command-dialog-body">
+            <p id="managementText"></p>
+            <div id="wakeDeviceFields" class="management-fields">
+                <label>Название<input name="name" maxlength="120" autocomplete="off"></label>
+                <label>IP-адрес · необязательно<input name="ip" placeholder="192.168.0.10" inputmode="decimal" autocomplete="off"></label>
+                <label>MAC-адрес<input name="mac" placeholder="AA:BB:CC:DD:EE:FF" maxlength="17" autocomplete="off"></label>
+            </div>
+            <div id="managementError" class="command-dialog-error" role="alert"></div>
+            <div class="command-dialog-actions">
+                <button title="Добавить устройство WAKELAN" id="managementSave" class="ui-button" type="submit">ДОБАВИТЬ</button>
+            </div>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    <template id="moduleProcessesTemplate">
+        <details class="module-processes">
+            <summary>Процессы модулей</summary>
+            <p class="module-process-status" role="status">Загрузка процессов…</p>
+            <ul class="module-process-list"></ul>
+        </details>
+    </template>
+    <script src="/static/js/client-download.js?v=20261104-info-download"></script>
+<script src="/static/js/telemetry.js?v=20261201-module-processes"></script>
+<script src="/static/js/info-navigation.js?v=20261129-device-actions"></script>
+<script src="/static/js/info-disks.js?v=20261118-health-stripe"></script>
+<script src="/static/js/module-processes.js?v=20261201-module-processes"></script>
+<script src="/static/js/dashboard.js?v=20261201-module-processes"></script>
+    <script src="/static/js/management.js?v=20261128-dialog-close"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/static/icons/note.ico">
+    <title>{{ page_title }}</title>
+    <link rel="stylesheet" href="/static/css/header.css?v=20260902-1">
+    <link rel="stylesheet" href="/static/css/main.css?v=20261201-search-width">
+    <script src="/static/js/resilient-fetch.js"></script>
+    <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
+    <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+</head>
+<body data-can-publish="{{ can_publish|default(true)|tojson }}">
+    <header class="project-header">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+            <span class="breadcrumb-root">Hub_LII</span>
+            <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+            <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
+            <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+            <a class="breadcrumb-link breadcrumb-current" href="/">NOTELAN</a>
+        </nav>
+        <button id="notesMenu" class="ui-button icon-button notes-menu" type="button" aria-label="Открыть список записок" title="Открыть список записок" aria-controls="notesPanel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </header>
+
+    <main id="content">
+            <div class="notes-workspace" aria-label="Рабочая область NoteLAN">
+                <aside id="notesPanel" aria-labelledby="notesHeading">
+                    <div class="notes-section-heading">
+                        <h1 id="notesHeading">ЗАПИСКИ</h1>
+                        <button title="Новая записка" id="newNoteBtn" class="ui-button icon-button" type="button" aria-label="Новая записка">+</button>
+                    </div>
+
+                    <div id="notesList" aria-live="polite">
+                        <div id="personalNotes" class="note-links"></div>
+                        <section id="sharedNotesGroup" aria-labelledby="sharedNotesHeading" hidden>
+                            <div class="notes-section-heading"><h2 id="sharedNotesHeading">ОБЩИЕ ЗАПИСКИ</h2></div>
+                            <div id="sharedNotes" class="note-links"></div>
+                        </section>
+                        <p id="notesListStatus" class="notes-list-status" hidden></p>
+                    </div>
+                    <div class="notes-sidebar-bottom">
+                        <div class="notes-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="searchInput" type="search" placeholder="Поиск по запискам" aria-label="Поиск по запискам" autocomplete="off"><button id="searchClear" type="button" title="Очистить поиск" aria-label="Очистить поиск" hidden>×</button></div>
+                    </div>
+                </aside>
+                <div id="notesBackdrop" class="notes-backdrop" hidden></div>
+
+                <section id="editorPanel" aria-label="Редактор записки">
+                    <div id="emptyState">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18m4-14h4"/></svg>
+                        <strong id="emptyTitle" class="empty-title">НЕТ ЗАПИСКИ</strong>
+                    </div>
+
+                    <div id="editorWrap">
+                        <div class="editor-top">
+                            <h2 id="editorNoteTitle"></h2>
+                            <div class="document-actions">
+                                <button id="shareBtn" class="ui-button share-button" type="button" aria-label="Показать всем" aria-haspopup="dialog" aria-pressed="false" title="Показать всем">ВСЕМ</button>
+                                <button id="copyNoteLinkBtn" class="ui-button icon-button" type="button" aria-label="Скопировать ссылку на записку" title="Скопировать ссылку на записку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4m-6 6-1 1a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m2 8a3 3 0 0 0 4 0l4-4a3 3 0 0 0-4-4l-1 1"/></svg></button>
+                                <button title="Сохранить" id="saveBtn" class="ui-button icon-button" type="button" aria-label="Сохранить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v13H3V3h2Zm2 0v6h9V3M7 21v-7h10v7"/></svg></button>
+                                <button title="Удалить" id="deleteBtn" class="ui-button icon-button delete-button" type="button" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>
+                            </div>
+                        </div>
+
+                        <div class="editor-controls">
+                            <input id="titleInput" type="text" placeholder="Название записки" aria-label="Название записки" autocomplete="off">
+                            <div class="editor-actions">
+                                <div class="format-actions" role="toolbar" aria-label="Форматирование текста">
+                                    <button title="Нумерованный список" class="ui-button format-button" type="button" data-format="ordered" aria-label="Нумерованный список">1.</button>
+                                    <button title="Маркированный список" class="ui-button format-button" type="button" data-format="unordered" aria-label="Маркированный список">•</button>
+                                    <button title="Жирный" class="ui-button format-button" type="button" data-format="bold" aria-label="Жирный"><strong>B</strong></button>
+                                    <button title="Курсив" class="ui-button format-button" type="button" data-format="italic" aria-label="Курсив"><em>I</em></button>
+                                    <button title="Подчёркнутый" class="ui-button format-button" type="button" data-format="underline" aria-label="Подчёркнутый"><u>U</u></button>
+                                    <button title="Зачёркнутый" class="ui-button format-button" type="button" data-format="strike" aria-label="Зачёркнутый"><s>S</s></button>
+                                    <button title="Выделить цветом" class="ui-button format-button highlight-button" type="button" data-format="highlight" aria-label="Выделить цветом">A</button>
+                                    <label class="ui-button format-button color-button" aria-label="Цвет текста">
+                                        <span id="colorGlyph">A</span>
+                                        <input id="textColorInput" type="color" value="#e4c746" aria-label="Выбрать цвет текста">
+                                    </label>
+                                    <button title="Вставить ссылку" id="linkBtn" class="ui-button format-button" type="button" aria-label="Вставить ссылку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4m-6 6-1 1a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m2 8a3 3 0 0 0 4 0l4-4a3 3 0 0 0-4-4l-1 1"/></svg></button>
+                                    <button title="Цитата" class="ui-button format-button" type="button" data-format="quote" aria-label="Цитата">❝</button>
+                                    <button title="Код" class="ui-button format-button code-button" type="button" data-format="code" aria-label="Код">&lt;/&gt;</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="workspace">
+                            <div id="contentInput" contenteditable="true" role="textbox" aria-label="Текст записки" aria-multiline="true" data-placeholder="Текст записки" spellcheck="false"></div>
+                        </div>
+
+                        <div id="linkEditor" class="link-editor" hidden>
+                            <input id="linkTextInput" type="text" placeholder="Текст ссылки" autocomplete="off">
+                            <input id="linkUrlInput" type="url" placeholder="https://example.com" autocomplete="off" inputmode="url">
+                            <button title="Вставить ссылку" id="applyLinkBtn" class="ui-button icon-button" type="button" aria-label="Вставить ссылку">✓</button>
+                            <button title="Закрыть" id="closeLinkBtn" class="ui-button icon-button" type="button" aria-label="Закрыть">×</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+    </main>
+
+    <div id="confirmOverlay" class="note-dialog-overlay" hidden>
+        <section class="note-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+            <div class="dialog-heading">
+                <h2 id="confirmTitle">ПОДТВЕРЖДЕНИЕ</h2>
+                <button title="Закрыть" id="confirmCloseBtn" class="ui-button dialog-close" type="button" aria-label="Закрыть">×</button>
+            </div>
+            <div class="note-dialog-body">
+                <p id="confirmMessage"></p>
+                <div class="dialog-actions">
+                    <button title="Подтвердить действие" id="confirmAcceptBtn" class="ui-button" type="button">ДА</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    
+    <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
+    <script src="/static/js/main.js?v=20261201-save-notice"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+PhotoLAN
+
+Описание
+Личные и общие альбомы фото, видео и аудио. Поддерживает закрытые альбомы, избранное и восстановление из корзины.
+
+Конфиг
+Config/config.json → photolan. Личные настройки - Config/users/admin/photolan.json у администратора, <photo_folder>/<ID>/photolan.json у остальных (при фолбеке - Config/photolan/<ID>/photolan.json).
+
+Параметры
+- photo_folder - корень библиотеки. Если путь недоступен, используется Config/photolan/.
+- trash_folder - внешняя папка для окончательно удалённых из корзины файлов; пустой или недоступный путь использует Config/photolan/trash/. skip_trash - окончательное удаление без внешней корзины.
+- min_free_disk_gb - минимальный запас на диске для записи (20 ГБ).
+- max_upload_mb, max_cover_upload_mb, max_video_upload_mb, max_audio_upload_mb - лимиты файла по типам (400, 100, 6144 и 400 МБ).
+- video_cache_mb - бюджет подготовленных медиа (4096 МБ), video_prepare_timeout_seconds - предел подготовки (200 секунд).
+- preview_size - максимальная сторона превью (768 пикселей); scan_interval_seconds и maintenance_interval_seconds - интервалы сканирования и обслуживания (по 300 секунд).
+- Личный JSON: favorites, album_order и trash.auto_cleanup_enabled / retention_days (включено, 20 дней).
+- Config/hub_accounts.json → users.<ID>.photo_quota_gb - квота в ГБ. Учитываются корзина и файлы в общих альбомах, загруженные этим пользователем.
+- Альбомы лежат под photo_folder в папках <ID>/ и all/. Индекс SQLite, превью и входящие файлы хранятся отдельно для каждого альбома.

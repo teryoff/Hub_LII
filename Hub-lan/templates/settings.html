@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+{% from 'placeholder.html' import hub_placeholder %}
+<html lang="ru">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>HUB SETTINGS</title>
+
+    {% include 'favicon.html' %}
+
+    <link
+            rel="stylesheet"
+            href="{{ url_for('static', filename='css/style.css') }}?v=20261119-touch-buttons"
+    >
+
+    <link
+            rel="stylesheet"
+            href="{{ url_for('static', filename='css/hub-layout.css') }}?v=20261201-static-placeholder"
+    >
+    <link
+            rel="stylesheet"
+            href="{{ url_for('static', filename='css/settings.css') }}?v=20261201-dialog-dismiss"
+    >
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/journals.css') }}?v=20261201-journal-clear">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    
+    <script src="{{ url_for('static', filename='js/auth.js') }}?v=20261106-notice-ui"></script>
+    <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
+    <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+</head>
+
+<body>
+
+<div class="header project-header">
+    <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+            <span class="breadcrumb-root">Hub_LII</span>
+        <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+        <a class="breadcrumb-link" href="/">Hub</a>
+        <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+        <a class="breadcrumb-link breadcrumb-current" href="/settings">SETTINGS</a>
+    </nav>
+    <button id="settingsMenuToggle" class="hub-menu-toggle ui-button" type="button" aria-controls="settingsSidebar" aria-expanded="false" aria-label="Открыть меню">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+</div>
+
+{% set tabs = [
+    ('general', 'Общие', 'M4 6h16M9 3v6M4 12h16m-5-3v6M4 18h16M9 15v6'),
+    ('accounts', 'Аккаунты', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z'),
+    ('permissions', 'Разрешения', 'M12 22s7-3.5 7-9V6l-7-3-7 3v7c0 5.5 7 9 7 9Zm-3-10 2 2 4-4'),
+    ('startup', 'Запуск', 'M12 3v9m-4.9-6.1a8 8 0 1 0 9.8 0'),
+    ('catalogs', 'Каталоги', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z'),
+    ('maintenance', 'Обслуживание', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a6 6 0 0 1-7.9 7.9l-6.7 6.7a2.1 2.1 0 0 1-3-3l6.7-6.7a6 6 0 0 1 7.9-7.9Z'),
+    ('logs', 'Логи', 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 5h8m-8 4h8m-8 4h5'),
+] %}
+<div class="hub-sidebar-backdrop" aria-hidden="true"></div>
+<div class="hub-layout">
+    <aside id="settingsSidebar" class="hub-sidebar">
+        <div class="hub-heading"><h2>НАСТРОЙКИ</h2></div>
+        <nav id="settingsNav" class="hub-nav" aria-label="Разделы настроек">
+            {% for id, title, icon in tabs %}
+            <a href="#{{ id }}" class="hub-nav-item" {% if loop.first %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon }}"/></svg>
+                {{ title }}
+            </a>
+            {% endfor %}
+        </nav>
+        <div class="hub-sidebar-footer">
+            <a class="hub-nav-item" href="{{ url_for('index') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9m-9 12v-7h4v7"/></svg>
+                На главную
+            </a>
+            <form class="auth-logout" action="{{ url_for('logout') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button title="Выйти из аккаунта" class="hub-nav-item" type="submit">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m3-8h8m-4-4 4 4-4 4"/></svg>
+                    Выйти
+                </button>
+            </form>
+        </div>
+    </aside>
+
+<main id="settingsMain" class="hub-main settings-main">
+
+    <section id="general" class="settings-section settings-tab" aria-labelledby="general-title">
+        <div class="hub-heading"><h1 id="general-title" tabindex="-1">Общие</h1></div>
+        {{ hub_placeholder('general-placeholder', 'Загрузка настроек') }}
+        <div id="general-content" class="settings-block" hidden>
+            <div class="settings-field-grid">
+                <label class="settings-field">
+                    <span>REFRESH RATE (MS)</span>
+                    <input id="refresh-ms" type="number" min="250" step="250">
+                </label>
+            </div>
+
+            <div class="settings-actions">
+                <button title="Сохранить настройки Hub" id="save-settings" class="settings-action primary" type="button">
+                    SAVE
+                </button>
+                <button title="Скачать резервную копию конфигурации" id="backup-config" class="settings-action" type="button">BACKUP CONFIG</button>
+                <button title="Перезапустить Hub" id="restart-hub" class="settings-action warning" type="button">RESTART HUB</button>
+                <button title="Завершить все пользовательские сессии" id="reset-sessions" class="settings-action warning" type="button">СБРОСИТЬ ВСЕ СЕССИИ</button>
+                <button title="Очистить общую доску" id="reset-board" class="settings-action warning" type="button">СБРОСИТЬ ДОСКУ</button>
+                <button title="Удалить все файлы ShareLAN" id="reset-share" class="settings-action warning" type="button">СБРОСИТЬ SHARELAN</button>
+            </div>
+
+            <div id="settings-feedback" class="settings-feedback" aria-live="polite"></div>
+        </div>
+
+    </section>
+
+    <section id="catalogs" class="settings-section settings-tab" aria-labelledby="catalogs-title" hidden>
+        <div class="hub-heading"><h1 id="catalogs-title" tabindex="-1">Каталоги</h1></div>
+        <div class="settings-card-grid catalog-settings-grid">
+        {% for service, title, icon in [
+            ('musiclan', 'MUSICLAN', 'musik.png'),
+            ('animelan', 'ANIMELAN', 'anime.png'),
+            ('filmlan', 'FILMLAN', 'film.png'),
+            ('youtubelan', 'YTLAN', 'yt.png')
+        ] %}
+        <section class="card catalog-card is-loading" data-catalog="{{ service }}" aria-labelledby="{{ service }}-catalog-title">
+            <div class="card-head">
+                <div class="card-icon" aria-hidden="true"><img src="{{ url_for('static', filename='img/' ~ icon) }}" alt="" width="44" height="44" loading="lazy" decoding="async"></div>
+                <h2 id="{{ service }}-catalog-title" class="card-title">{{ title }}</h2>
+            </div>
+            <div class="card-divider" aria-hidden="true"></div>
+            <div class="card-meta catalog-status">
+                <span class="settings-card-spinner" aria-hidden="true"></span>
+                <span id="{{ service }}-catalog-status" class="catalog-status-text settings-card-status-text" role="status">Загрузка каталога</span>
+            </div>
+            <div class="card-controls">
+                <button title="Пересканировать каталог" data-catalog-scan class="settings-action warning" type="button" disabled>ПЕРЕСКАНИРОВАТЬ КАТАЛОГ</button>
+                <button title="Обновить состояние каталога" data-catalog-refresh class="settings-action" type="button" disabled>ОБНОВИТЬ СОСТОЯНИЕ</button>
+            </div>
+        </section>
+        {% endfor %}
+        </div>
+    </section>
+
+    <section id="accounts" class="settings-section settings-tab" aria-labelledby="accounts-title" hidden>
+        <div class="hub-heading"><h1 id="accounts-title" tabindex="-1">Аккаунты</h1></div>
+        {{ hub_placeholder('accounts-placeholder', 'Загрузка аккаунтов') }}
+        <div id="accounts-content" class="settings-block" hidden>
+        <div id="accounts-list" class="accounts-list"></div>
+        <form id="create-account" class="account-create" novalidate>
+            <div class="account-fields">
+                <label class="settings-field"><span>ЛОГИН</span><input name="username" autocomplete="off" maxlength="128" required></label>
+                <label class="settings-field"><span>ПАРОЛЬ</span><input name="password" type="password" autocomplete="new-password" maxlength="1024" required></label>
+            </div>
+            <div class="settings-actions">
+                <button title="Показать или скрыть пароль" id="show-account-password" class="settings-action" type="button" aria-pressed="false">ПОКАЗАТЬ ПАРОЛЬ</button>
+                <button title="Копировать логин и пароль" id="copy-account-data" class="settings-action" type="button">КОПИРОВАТЬ ЛОГИН И ПАРОЛЬ</button>
+                <button title="Создать аккаунт" class="settings-action primary" type="submit" disabled>СОЗДАТЬ АККАУНТ</button>
+            </div>
+            <fieldset class="account-permissions"><legend>ДОСТУП К СЕРВИСАМ</legend><div id="account-services"></div></fieldset>
+            <p id="accounts-feedback" class="settings-feedback" role="status"></p>
+        </form>
+        </div>
+    </section>
+
+    <section id="permissions" class="settings-section settings-tab" aria-labelledby="permissions-title" hidden>
+        <div class="hub-heading"><h1 id="permissions-title" tabindex="-1">Разрешения</h1></div>
+        {{ hub_placeholder('permissions-placeholder', 'Загрузка разрешений', 'Нет пользовательских аккаунтов') }}
+        <div id="permissions-content" class="settings-block" hidden>
+            <label class="settings-field permissions-picker">
+                <span>АККАУНТ</span>
+                <select id="permissions-account" disabled></select>
+            </label>
+            <div id="account-permission-rows"></div>
+            <p id="permissions-feedback" class="settings-feedback" role="status"></p>
+        </div>
+    </section>
+
+    <section id="startup" class="settings-section settings-tab" aria-labelledby="startup-title" hidden>
+        <div class="hub-heading"><h1 id="startup-title" tabindex="-1">Запуск</h1></div>
+        {{ hub_placeholder('startup-placeholder', 'Загрузка сервисов', 'Нет настроенных сервисов') }}
+        <p id="startup-feedback" class="settings-feedback" role="status"></p>
+        <div id="autostart-groups" class="autostart-groups"></div>
+    </section>
+
+    <section id="maintenance" class="settings-section settings-tab" aria-labelledby="maintenance-title" hidden>
+        <div class="hub-heading hub-view-heading">
+            <h1 id="maintenance-title" tabindex="-1">Обслуживание</h1>
+            <div class="hub-view-actions">
+                <button id="kill-all-button" class="ui-button global-action global-action-kill" type="button" title="Остановить все сервисы, которыми управляет Hub" disabled><span>KILL ALL</span><span class="settings-card-spinner" aria-hidden="true"></span></button>
+                <button id="restart-all-button" class="ui-button global-action global-action-restart" type="button" title="Перезапустить работающие сервисы" disabled><span>RESTART ALL</span><span class="settings-card-spinner" aria-hidden="true"></span></button>
+            </div>
+        </div>
+        {{ hub_placeholder('service-monitor-status', 'Загрузка состояния', 'Нет настроенных сервисов', 'Состояние сервисов недоступно') }}
+        <div id="service-monitor" class="settings-card-grid"></div>
+        <template id="service-monitor-card">
+            <div class="card service-monitor-card">
+                <div class="card-head">
+                    <div class="card-icon" aria-hidden="true"></div>
+                    <h2 class="card-title"></h2>
+                    <button class="ui-button service-card-edit" type="button" title="Изменить карточку" aria-label="Изменить карточку" aria-haspopup="dialog">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L20 8a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15Z"/></svg>
+                    </button>
+                </div>
+                <p class="card-description" hidden></p>
+                <div class="card-divider" aria-hidden="true"></div>
+                <div class="card-meta service-monitor-status">
+                    <span class="settings-card-spinner" aria-hidden="true"></span>
+                    <span class="service-monitor-uptime settings-card-status-text"></span>
+                </div>
+                <div class="card-controls">
+                    <button class="ui-button" data-action="start" type="button" title="Запустить сервис">ВКЛ</button>
+                    <button class="ui-button" data-action="stop" type="button" title="Остановить сервис">ВЫКЛ</button>
+                    <button class="ui-button" data-action="restart" type="button" title="Перезапустить сервис">РЕСТАРТ</button>
+                </div>
+            </div>
+        </template>
+    </section>
+
+    <section id="logs" class="settings-section settings-tab" aria-label="Логи" tabindex="-1" hidden>
+        <div class="journal-grid">
+            {% for kind, title, caption in [('auth', 'AUTH', 'Журнал авторизации'), ('log', 'LOG', 'Общий журнал')] %}
+            <section class="journal-column">
+                <div class="hub-heading">
+                    <h2>{{ title }}</h2>
+                    <button class="settings-action warning journal-clear" type="button" data-clear-journal="{{ kind }}" aria-haspopup="dialog" aria-label="Очистить {{ title }}" title="Очистить {{ title }}">ОЧИСТИТЬ</button>
+                </div>
+                <div id="{{ kind }}Logs" class="log-stream" role="region" aria-label="{{ caption }}" tabindex="0">
+                    {{ hub_placeholder(kind ~ '-journal-placeholder', 'Загрузка журнала', 'Нет записей', 'Журнал недоступен') }}
+                </div>
+            </section>
+            {% endfor %}
+        </div>
+    </section>
+
+</main>
+</div>
+<dialog id="service-card-editor" class="settings-dialog service-card-editor" aria-labelledby="service-card-editor-title">
+    <form novalidate>
+        <div class="settings-dialog-heading">
+            <h2 class="settings-panel-title" id="service-card-editor-title">КАРТОЧКА СЕРВИСА</h2>
+            <button type="button" class="ui-button settings-dialog-close" aria-label="Закрыть" title="Закрыть">&times;</button>
+        </div>
+        <div class="settings-dialog-body">
+            <label class="settings-field"><span>НАЗВАНИЕ</span><input name="name" type="text" autocomplete="off" maxlength="80" required></label>
+            <label class="settings-field"><span>ПОДПИСЬ</span><input name="description" type="text" autocomplete="off" maxlength="200"></label>
+            <p class="settings-feedback" role="status" hidden></p>
+            <button class="ui-button" type="submit">СОХРАНИТЬ</button>
+        </div>
+    </form>
+</dialog>
+<dialog id="admin-confirm" class="settings-dialog">
+    <form id="admin-confirm-form" novalidate>
+        <div class="settings-dialog-heading">
+        <h2 class="settings-panel-title" id="admin-confirm-title">ПОДТВЕРЖДЕНИЕ</h2>
+        <button title="Закрыть" id="admin-confirm-close" type="button" class="settings-action settings-dialog-close" aria-label="Закрыть">&times;</button>
+        </div>
+        <div class="settings-dialog-body">
+        <p id="admin-confirm-action"></p>
+        <label class="settings-field"><span>ПАРОЛЬ АДМИНИСТРАТОРА</span><input name="password" type="password" autocomplete="off" maxlength="1024" required></label>
+        <p id="admin-confirm-error" class="settings-feedback" role="status"></p>
+        <div class="settings-actions">
+            <button title="Подтвердить действие" type="submit" class="settings-action warning">ПОДТВЕРДИТЬ</button>
+        </div>
+        </div>
+    </form>
+</dialog>
+<script src="{{ url_for('static', filename='js/admin-confirm.js') }}?v=20261201-journal-clear"></script>
+<script src="{{ url_for('static', filename='js/settings-nav.js') }}?v=20261201-logs-no-heading"></script>
+<script src="{{ url_for('static', filename='js/settings.js') }}?v=20261201-hub-states"></script>
+<script src="{{ url_for('static', filename='js/card-icons.js') }}?v=20261130-service-monitor"></script>
+<script src="{{ url_for('static', filename='js/service-monitor.js') }}?v=20261201-hub-states"></script>
+<script src="{{ url_for('static', filename='js/catalog-settings.js') }}?v=20261201-catalog-size"></script>
+<script src="{{ url_for('static', filename='js/accounts.js') }}?v=20261201-dialog-dismiss"></script>
+<script src="{{ url_for('static', filename='js/journals.js') }}?v=20261201-journal-clear"></script>
+
+</body>
+</html>

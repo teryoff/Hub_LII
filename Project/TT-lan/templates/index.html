@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="ttlan-storage-prefix" content="{{ storage_prefix }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/static/icons/TT.ico">
+    <title>{{ page_title }}</title>
+    <link rel="stylesheet" href="/static/css/header.css?v=20261016-breadcrumb">
+    <link rel="stylesheet" href="/static/css/main.css?v=20261119-touch-buttons">
+    <script src="/static/js/resilient-fetch.js"></script>
+    <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
+    <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+</head>
+<body data-media-route='{{ media_route|default(none)|tojson }}'>
+    <header class="project-header">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+            <span class="breadcrumb-root">Hub_LII</span>
+            <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+            <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
+            <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+            <a class="breadcrumb-link breadcrumb-current" href="/">TIKTOKLAN</a>
+        </nav>
+    </header>
+
+    <main id="content">
+        <section class="tiktok-stage" aria-label="TikTok feed">
+            <div id="videoContainer" class="feed-shell">
+                <div id="mediaFrame" class="media-frame is-loading">
+                    <video
+                        id="videoPlayer"
+                        preload="metadata"
+                        playsinline
+                        webkit-playsinline
+                        controlslist="nodownload noplaybackrate noremoteplayback nofullscreen"
+                        disablepictureinpicture
+                        disableremoteplayback
+                        loop
+                        muted
+                    ></video>
+                    <img id="imagePlayer" alt="">
+                    <div id="videoInteractionLayer" class="video-interaction-layer" aria-hidden="true"></div>
+                    <div id="mediaStatus" class="media-status is-hidden" role="status"></div>
+                </div>
+
+                <div class="feed-sidebar" hidden>
+                    <div class="feed-controls" aria-label="Playback controls">
+                        <button title="Предыдущее видео" id="previousBtn" class="control-button" type="button" aria-label="Предыдущее видео"><svg class="rotated-skip-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M4 4h3v16H4zm15 0L8 12l11 8z"/></svg></button>
+                        <button title="Воспроизвести" id="playPauseBtn" class="control-button" type="button" aria-label="Воспроизвести"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-shape" fill="currentColor" stroke="none" d="M8 4v16l13-8Z"/><path class="pause-shape" fill="currentColor" stroke="none" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+                        <button title="Следующее видео" id="nextBtn" class="control-button" type="button" aria-label="Следующее видео"><svg class="rotated-skip-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M17 4h3v16h-3zM5 4l11 8L5 20z"/></svg></button>
+                        <button title="Добавить или убрать из избранного" id="likeBtn" class="control-button" type="button" aria-label="Нравится" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.7a5.2 5.2 0 0 0-7.4 0L12 6.1l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21l8.8-8.9a5.2 5.2 0 0 0 0-7.4Z"/></svg></button>
+                        <button title="Показывать только любимые видео" id="likedOnlyBtn" class="control-button" type="button" aria-label="Только любимые видео" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h17M3 10h17M3 15h9M3 20h9"/><path fill="currentColor" stroke="none" d="m16 14 7 4-7 4z"/></svg></button>
+                        <button title="Не нравится" id="dislikeBtn" class="control-button" type="button" aria-label="Не нравится" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4H7a2 2 0 0 0-2 1.6L3 13a2 2 0 0 0 2 2h5l-1 5c0 1 2 1.4 3 .2l4-5.2ZM16 4h5v11h-5"/></svg></button>
+                    </div>
+
+                    <div class="feed-footer">
+                        <div class="volume-tools" aria-label="Управление звуком">
+                            <div class="volume-slider-frame">
+                                <input id="volumeSlider" type="range" min="0" max="100" step="1" value="100" title="Громкость" aria-label="Громкость">
+                            </div>
+                            <button title="Выключить или включить звук" id="volumeBtn" class="control-button volume-button" type="button" aria-label="Выключить или включить звук"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5Z"/><path class="volume-waves" d="M15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14"/><path class="volume-muted-shape" d="m16 9 6 6m0-6-6 6"/></svg></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+
+    
+    <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
+    <script src="/static/js/feed-selection.js?v=20261023-marks"></script>
+    <script src="/static/js/player.js?v=20261118-music-controls"></script>
+</body>
+</html>

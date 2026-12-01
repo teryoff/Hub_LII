@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" href="/static/icons/home.ico">
+    <link rel="stylesheet" href="/static/css/header.css?v=20261014-shell">
+    <link rel="stylesheet" href="/static/css/ui-button.css?v=20261119-touch-buttons">
+    <link rel="stylesheet" href="/static/css/main.css?v=20261118-fonts">
+    <link rel="stylesheet" href="/static/css/settings-sidebar.css?v=20261201-sidebar-counts">
+    <link rel="stylesheet" href="/static/css/connections.css?v=20261118-fonts">
+    <link rel="stylesheet" href="/static/css/alerts.css?v=20261118-fonts">
+    <link rel="stylesheet" href="/static/css/automation.css?v=20261118-fonts">
+    <link rel="stylesheet" href="/static/css/device-icons.css?v=20261116-modal">
+    <link rel="stylesheet" href="/static/css/settings-dialog.css?v=20261118-fonts">
+    <title>{{ page_title }} · Настройки</title>
+    <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
+    <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+</head>
+<body class="settings-page" data-service="homelan" data-device-icon-default="{{ default_device_icon }}">
+<header class="project-header">
+    <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+        <span class="breadcrumb-root">Hub_LII</span>
+        <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+        <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
+        <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+        <a class="breadcrumb-link" href="/">HOMELAN</a>
+        <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+        <a class="breadcrumb-link breadcrumb-current" href="/settings">НАСТРОЙКИ</a>
+    </nav>
+    <button type="button" class="ui-button settings-menu-button" id="settings-menu-button" title="Открыть боковую панель" aria-label="Открыть боковую панель" aria-expanded="false" aria-controls="settings-sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg></button>
+</header>
+<div class="settings-sidebar-shade" id="settings-sidebar-shade" hidden></div>
+<main id="content">
+    <aside class="settings-sidebar" id="settings-sidebar" aria-label="Навигация настроек HomeLAN">
+        <div class="settings-heading"><h2>УСТРОЙСТВА</h2></div>
+        <nav id="home-system-rooms" class="settings-system-list" aria-label="Группы устройств"></nav>
+        <div class="settings-heading settings-heading-next"><h2>КОМНАТЫ</h2><button title="Добавить комнату" id="add-room" class="ui-button settings-heading-action" type="button" hidden>+</button></div>
+        <nav id="home-rooms" class="settings-room-list" aria-label="Комнаты"></nav>
+        <div class="settings-heading settings-heading-next"><h2>НАСТРОЙКИ</h2></div>
+        <nav class="settings-section-list" aria-label="Разделы настроек">
+            <a class="settings-section-link" href="#settings-connections" data-settings-section="settings-connections" title="Открыть подключения"{% if settings_rights is defined and not settings_rights.general %} hidden{% endif %}><span data-settings-icon="connections"></span><span>Подключения</span></a>
+            <a class="settings-section-link" href="#settings-scenarios" data-settings-section="settings-scenarios" title="Открыть сценарии"{% if settings_rights is defined and not settings_rights.scenarios %} hidden{% endif %}><span data-settings-icon="scenarios"></span><span>Сценарии</span></a>
+            <a class="settings-section-link" href="#settings-alerts" data-settings-section="settings-alerts" title="Открыть серверы уведомлений"{% if settings_rights is defined and not settings_rights.alerts %} hidden{% endif %}><span data-settings-icon="alerts"></span><span>Уведомления</span></a>
+            <a class="settings-section-link" href="#settings-components" data-settings-section="settings-components" title="Открыть компоненты HomeLAN"{% if settings_rights is defined and not settings_rights.components %} hidden{% endif %}><span data-settings-icon="components"></span><span>Компоненты</span></a>
+        </nav>
+        <div class="settings-sidebar-bottom">
+            <form class="settings-search" id="settings-search" role="search">
+                <span data-settings-icon="search"></span>
+                <input id="settings-search-input" type="search" placeholder="Поиск устройств" aria-label="Поиск устройств" autocomplete="off">
+                <button type="button" class="settings-search-clear" id="settings-search-clear" title="Очистить поиск" aria-label="Очистить поиск" hidden>×</button>
+            </form>
+        </div>
+    </aside>
+    <div class="settings-main" id="settings-main" tabindex="-1">
+    {% include 'alerts_settings.html' %}
+        <p id="home-feedback" role="status" aria-live="polite"></p>
+        <section id="settings-devices" class="is-active" data-settings-panel aria-label="Устройства">
+            <div class="settings-section-heading">
+                <h2 class="section-title"><span id="devices-heading">УСТРОЙСТВА</span></h2>
+                <div class="settings-heading-actions">
+                    <button type="button" class="ui-button" id="room-settings" title="Открыть настройки комнаты" hidden>НАСТРОЙКИ</button>
+                </div>
+            </div>
+            <div id="home-devices" class="device-grid"></div>
+            <div id="home-empty" class="settings-empty" data-settings-empty="all" data-empty-title="Загрузка устройств" role="status"></div>
+        </section>
+    {% include "connection_settings.html" %}
+    <section id="settings-scenarios" data-settings-panel aria-label="Сценарии">
+        <div class="settings-section-heading">
+            <h2 class="section-title">СЦЕНАРИИ</h2>
+            <div class="settings-heading-actions">
+                <button title="Добавить сценарий" id="scenario-add" class="ui-button" type="button" hidden>ДОБАВИТЬ СЦЕНАРИЙ</button>
+                <button title="Показать или скрыть источники API" id="api-source-toggle" class="ui-button" type="button" aria-expanded="false" hidden>ИСТОЧНИКИ API</button>
+            </div>
+        </div>
+        <div id="api-source-panel" hidden>
+            <div class="settings-section-heading">
+                <h3 class="section-title">ОБЩИЕ ИСТОЧНИКИ API</h3>
+                <div class="settings-heading-actions"><button title="Добавить источник API" id="api-source-add" class="ui-button" type="button">ДОБАВИТЬ API</button></div>
+            </div>
+            <p id="api-source-feedback" class="home-hint" role="status"></p>
+            <div id="api-source-list" class="device-grid"></div>
+            <div id="api-source-empty" class="settings-empty" data-settings-empty="sources" data-empty-title="Источников API пока нет" role="status"></div>
+        </div>
+        <p id="scenario-feedback" class="home-hint" role="status"></p>
+        <div id="scenario-list" class="device-grid"></div>
+        <div id="scenario-empty" class="settings-empty" data-settings-empty="scenarios" data-empty-title="Сценариев пока нет" role="status"></div>
+        <section id="graph-editor" class="graph-editor" hidden aria-label="Нодовый редактор сценария">
+            <h3 class="section-title">РЕДАКТОР СЦЕНАРИЯ</h3>
+            <div class="graph-toolbar">
+                <input id="graph-name" aria-label="Название сценария" maxlength="120" autocomplete="off">
+                <label><input id="graph-enabled" type="checkbox">Включён</label>
+                <label><input id="graph-manual" type="checkbox">Ручной запуск пользователям</label>
+                <button id="graph-check" type="button" class="ui-button" title="Проверить типы и связи">ПРОВЕРИТЬ</button>
+                <button id="graph-save" type="button" class="ui-button" title="Сохранить незавершённый граф">ЧЕРНОВИК</button>
+                <button id="graph-publish" type="button" class="ui-button" title="Проверить и опубликовать граф">ОПУБЛИКОВАТЬ</button>
+                <button id="graph-export" type="button" class="ui-button graph-transfer" title="Скачать конфиг сценария" aria-label="Скачать конфиг сценария">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>
+                </button>
+                <button id="graph-import" type="button" class="ui-button graph-transfer" title="Загрузить конфиг сценария" aria-label="Загрузить конфиг сценария">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg>
+                    <span class="graph-transfer-spinner" aria-hidden="true" hidden></span>
+                </button>
+                <input id="graph-import-file" type="file" accept=".json,application/json" hidden>
+            </div>
+            <div class="graph-settings">
+                <button id="graph-minus" type="button" class="ui-button" title="Уменьшить масштаб">−</button><span id="graph-zoom">100%</span>
+                <button id="graph-plus" type="button" class="ui-button" title="Увеличить масштаб">+</button>
+                <button id="graph-home" type="button" class="ui-button" title="Вернуться к первой ноде">К НАЧАЛУ</button>
+            </div>
+            <div id="graph-validation" class="graph-validation" role="status"></div>
+            <div id="graph-workspace" class="graph-workspace">
+                <button id="graph-fullscreen" class="ui-button graph-fullscreen-toggle" type="button"
+                        title="Развернуть на весь экран" aria-label="Развернуть на весь экран" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+                </button>
+                <div id="graph-palette" class="graph-palette" aria-label="Добавление узлов"></div>
+                <div id="graph-viewport" class="graph-viewport" tabindex="0" aria-label="Рабочее поле графа. Для перемещения зажмите правую кнопку мыши">
+                    <svg id="graph-wires" class="graph-wires" aria-hidden="true"></svg>
+                    <div id="graph-canvas" class="graph-canvas"></div>
+                    <svg id="graph-hover-wire" class="graph-wires graph-hover-wire" aria-hidden="true"></svg>
+                    <svg id="graph-route-handles" class="graph-wires graph-route-handles" aria-hidden="true"></svg>
+                </div>
+            </div>
+            <div id="graph-links" class="graph-links"></div>
+            <div class="graph-bottom">
+                <details open><summary>ПЕРЕМЕННЫЕ</summary><div id="graph-variables"></div><button id="graph-add-variable" type="button" class="ui-button" title="Объявить переменную">ДОБАВИТЬ</button></details>
+                <details open><summary>ОГРАНИЧЕНИЯ</summary><div id="graph-policy" class="graph-policy"></div></details>
+            </div>
+            <div class="graph-bottom">
+                <details open><summary>ТЕСТОВЫЕ УСТРОЙСТВА</summary><div id="graph-fixtures"></div><button id="graph-fixture-send" type="button" class="ui-button" title="Применить показания к тестовому запуску">ПРИМЕНИТЬ</button></details>
+                <details open>
+                    <summary>ТЕСТОВОЕ СОБЫТИЕ</summary>
+                    <select id="graph-test-entry" aria-label="Причина тестового запуска"></select>
+                    <select id="graph-test-gesture" aria-label="Нажатие кнопки сценария для теста" hidden>
+                        <option value="single">1 нажатие</option>
+                        <option value="double">2 нажатия</option>
+                        <option value="triple">3 нажатия</option>
+                        <option value="hold">Удержание</option>
+                    </select>
+                    <textarea id="graph-test-event" aria-label="Данные тестового события" rows="3">{"name":"test","value":true}</textarea>
+                    <button id="graph-event-send" type="button" class="ui-button" title="Передать событие ожидающему тестовому узлу">ПЕРЕДАТЬ</button>
+                </details>
+            </div>
+            <h3 class="section-title">ВЫПОЛНЕНИЕ</h3>
+            <div class="graph-debug-actions">
+                <button id="graph-debug" type="button" class="ui-button" title="Запустить черновик на тестовых устройствах">ТЕСТ</button>
+                <button id="graph-step" type="button" class="ui-button" title="Выполнить один узел">ШАГ</button>
+                <button id="graph-continue" type="button" class="ui-button" title="Продолжить тестовый запуск">ПРОДОЛЖИТЬ</button>
+                <button id="graph-pause" type="button" class="ui-button" title="Приостановить тестовый запуск">ПАУЗА</button>
+                <button id="graph-cancel" type="button" class="ui-button" title="Остановить выбранный запуск">ОСТАНОВИТЬ</button>
+                <input id="graph-seconds" type="number" value="10" min="0" max="86400" aria-label="Сдвиг тестового времени, секунд" style="width:80px">
+                <button id="graph-advance" type="button" class="ui-button" title="Перевести виртуальные часы вперёд">+ ВРЕМЯ</button>
+            </div>
+            <div id="graph-run-state" class="graph-run-state" role="status"></div>
+            <div id="graph-trace" class="graph-trace" aria-label="Журнал работы узлов"></div>
+        </section>
+    </section>
+    <section id="settings-components" data-settings-panel aria-label="Компоненты HomeLAN">
+        <h2 class="section-title">КОМПОНЕНТЫ HOMELAN</h2>
+        <div id="supervisor-components" class="device-grid"></div>
+        <div id="supervisor-empty" class="settings-empty" data-settings-empty="components" data-empty-title="Компоненты не найдены" role="status" hidden></div>
+        <p id="supervisor-feedback" class="home-hint" role="status"></p>
+        <section id="updates-section" aria-labelledby="updates-title" hidden>
+            <div class="settings-section-heading">
+                <h3 id="updates-title" class="section-title">ОБНОВЛЕНИЯ КОМПОНЕНТОВ</h3>
+                <div class="settings-heading-actions">
+                    <button title="Проверить наличие обновлений компонентов" id="updates-check" class="ui-button" type="button" disabled>ПРОВЕРИТЬ</button>
+                    <button title="Обновить компоненты HomeLAN" id="updates-apply" class="ui-button" type="button" disabled>ОБНОВИТЬ</button>
+                    <button title="Откатить обновление компонентов" id="updates-rollback" class="ui-button warning" type="button" hidden>ОТКАТИТЬ</button>
+                </div>
+            </div>
+            <div class="settings-empty settings-empty-compact" id="updates-status" role="status">
+                <div class="update-status-heading" data-settings-empty="updates" data-empty-title="Компоненты HomeLAN"></div>
+                <span id="updates-installed" hidden></span>
+                <span id="updates-summary" hidden></span>
+            </div>
+            <p id="updates-feedback" class="home-hint" role="status"></p>
+        </section>
+    </section>
+    </div>
+</main>
+<dialog id="home-dialog" class="home-modal" aria-labelledby="dialog-title">
+    <form id="home-form" class="home-modal-form" novalidate>
+        <div class="home-modal-heading"><h2 id="dialog-title"></h2><button title="Закрыть окно" type="button" id="dialog-close" class="ui-button" aria-label="Закрыть окно">&times;</button></div>
+        <div class="home-modal-body">
+            <div id="dialog-fields"></div>
+            <p id="dialog-feedback" class="home-hint" role="status"></p>
+            <div class="home-modal-actions" id="dialog-actions"><button title="Подтвердить действие" type="submit" id="dialog-save" class="ui-button">СОХРАНИТЬ</button></div>
+        </div>
+    </form>
+</dialog>
+
+<script src="/static/js/service-auth.js?v=20261127-csrf-recovery"></script>
+<dialog id="home-icon-dialog" class="home-modal" aria-labelledby="home-icon-title">
+    <form id="home-icon-form" class="home-modal-form" novalidate>
+        <div class="home-modal-heading"><h2 id="home-icon-title">ИЗМЕНИТЬ УСТРОЙСТВО</h2><button title="Закрыть настройки устройства" id="home-icon-close" class="ui-button" type="button" aria-label="Закрыть настройки устройства">&times;</button></div>
+        <div class="home-modal-body">
+            <label class="dialog-field"><span>НАЗВАНИЕ</span><input id="home-icon-device-name" type="text" autocomplete="off" maxlength="120" required></label>
+            <div id="home-icon-options" class="home-icon-grid" role="radiogroup" aria-label="Иконка устройства"></div>
+            <p id="home-icon-feedback" class="home-hint" role="status"></p>
+            <div class="home-modal-actions"><button title="Сохранить изменения" id="home-icon-save" class="ui-button" type="submit">СОХРАНИТЬ</button></div>
+        </div>
+    </form>
+</dialog>
+<script src="/static/js/settings-navigation.js?v=20261117-alerts"></script>
+<script src="/static/js/capabilities.js?v=20261105-button-titles"></script>
+<script src="/static/js/device-icons.js?v=20261116-modal"></script>
+<script src="/static/js/home.js?v=20261130-access-rules"></script>
+<script src="/static/js/connections.js?v=20261116-inline"></script>
+<script src="/static/js/history.js?v=20261116-inline"></script>
+<script src="/static/js/api-sources.js?v=20261031-notices"></script>
+<script src="/static/js/alerts.js?v=20261118-remove"></script>
+<script src="/static/js/lan.js?v=20261116-inline"></script>
+<script src="/static/js/automation.js?v=20261201-dialog-uppercase"></script>
+<script src="/static/js/monitoring.js?v=20261115-component-rail"></script>
+<script src="/static/js/updates.js?v=20261116-manual"></script>
+</body>
+</html>
+

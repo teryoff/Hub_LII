@@ -1,0 +1,16 @@
+/* Только декоративный хост. Стили интерфейса сайта не затрагиваются. */
+hub-christmas-decor {
+  position: fixed !important;
+  inset: 0 !important;
+  display: block;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  z-index: 2147483000 !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  overflow: hidden !important;
+  background: transparent !important;
+  contain: strict;
+}
+hub-christmas-decor[hidden] { display: none !important; }

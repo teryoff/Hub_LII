@@ -1,0 +1,25 @@
+.camera-fullscreen { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--text); background: var(--page); overflow: hidden; }
+.camera-fullscreen[open] { display: flex; flex-direction: column; }
+.camera-fullscreen-root { display: flex; flex: 1; flex-direction: column; min-height: 0; width: 100%; color: var(--text); background: var(--page); }
+.camera-fullscreen-root:fullscreen { height: 100dvh; }
+.camera-fullscreen::backdrop { background: #111; }
+.camera-fullscreen-header { display: flex; flex: none; align-items: center; gap: 16px; min-height: 58px; padding: 10px 18px; border-bottom: 1px solid var(--line); }
+.camera-fullscreen-header h2 { min-width: 0; margin-right: auto; font-size: 13px; }
+#cameraFullscreenCounter { flex: none; color: var(--muted); font-size: 12px; }
+.camera-fullscreen-stage { position: relative; flex: 1; min-height: 0; touch-action: pan-y; }
+.camera-fullscreen-slot { height: 100%; min-height: 0; }
+.camera-fullscreen-slot > .camera-card { display: flex; flex-direction: column; width: 100%; height: 100%; border-radius: 0; }
+.camera-fullscreen-slot .camera-header, .camera-fullscreen-slot .camera-footer { flex: none; }
+.camera-fullscreen-slot .camera-video { flex: 1; min-height: 0; aspect-ratio: auto !important; }
+.camera-fullscreen-slot .camera-canvas { position: absolute; inset: 0; object-fit: contain; }
+.camera-fullscreen-slot .camera-expand { display: none; }
+.camera-fullscreen-slot .camera-footer { grid-template-columns: minmax(0,1fr) auto; }
+.camera-fullscreen-slot .camera-title h2 { font-size: 16px; }
+.camera-fullscreen .camera-switch { top: 50%; }
+@media (max-width: 620px) {
+    .camera-fullscreen-header { gap: 8px; padding: 8px 12px; min-height: 54px; }
+    .camera-fullscreen-header h2 { font-size: 11px; }
+    .camera-fullscreen .camera-switch { width: 34px; height: 44px; margin-top: -22px; border-radius: 12px; }
+    .camera-fullscreen .camera-switch-previous { left: 6px; }
+    .camera-fullscreen .camera-switch-next { right: 6px; }
+}

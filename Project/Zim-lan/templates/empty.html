@@ -1,0 +1,10 @@
+<div class="zim-empty">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        {% if empty_icon|default('book') == 'search' %}
+        <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>
+        {% else %}
+        <rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M12 7h4M12 11h4"/>
+        {% endif %}
+    </svg>
+    <strong>{{ empty_title }}</strong>
+</div>

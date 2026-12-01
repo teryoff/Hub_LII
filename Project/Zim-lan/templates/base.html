@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="/static/icons/zim.ico">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}?v=20261118-fonts">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=20261129-hover-edges">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=20261201-search-width">
+    <script src="/static/js/resilient-fetch.js"></script>
+    
+    <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
+    <title>{{ page_title }}</title>
+    <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
+    <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+</head>
+<body class="zim-page {% block body_class %}{% endblock %}">
+<header class="project-header">
+    <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+        <span class="breadcrumb-root">Hub_LII</span><span class="breadcrumb-separator">&rsaquo;</span>
+        <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
+        <span class="breadcrumb-separator">&rsaquo;</span><a class="breadcrumb-link{% if not book %} breadcrumb-current{% endif %}" href="/"{% if not book %} aria-current="page"{% endif %}>ZIMLAN</a>
+        {% block breadcrumbs %}{% endblock %}
+    </nav>
+    <button title="Открыть или закрыть библиотеку" id="zimSidebarToggle" class="ui-button zim-menu-toggle" type="button" aria-controls="zimSidebar" aria-expanded="false" aria-label="Открыть библиотеку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+</header>
+<main id="content" class="zim-shell">
+    <aside id="zimSidebar" class="zim-sidebar" aria-label="Библиотека ZIM">
+        <div class="section-heading sidebar-heading">
+            <h2>БИБЛИОТЕКА ZIM</h2>
+        </div>
+        <nav class="book-navigation" aria-label="Сайты из архивов">
+        {% for item in books %}
+            {% if item.ready or not item.checked %}
+            <a class="book-link{% if book and book.id == item.id %} is-selected{% endif %}" href="{{ url_for('read_book', book_id=item.id) }}"{% if book and book.id == item.id %} aria-current="true"{% endif %} title="{{ item.title }}">
+                <span>{{ item.title }}</span>
+            </a>
+            {% else %}<div class="book-link is-unavailable" title="{{ item.error }}">{{ item.title }}</div>{% endif %}
+        {% endfor %}
+        </nav>
+        {% if book %}
+        <div class="zim-sidebar-bottom">
+            <form class="search-form zim-sidebar-search" action="{{ url_for('search') }}" method="get">
+                <input type="hidden" name="book" value="{{ book.id }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+                <input id="zimSearchInput" type="search" name="q" value="{{ query|default('') }}" placeholder="Поиск файлов" aria-label="Поиск файлов" maxlength="256" autocomplete="off">
+                <button title="Очистить поиск" id="zimSearchClear" class="zim-search-clear" type="button" aria-label="Очистить поиск"{% if not query %} hidden{% endif %}>×</button>
+            </form>
+        </div>
+        {% endif %}
+    </aside>
+    <section class="zim-main" aria-label="Содержимое сайта">
+        {% block content %}{% endblock %}
+    </section>
+</main>
+<div id="zimSidebarBackdrop" class="sidebar-backdrop" hidden></div>
+<div id="zimInitialErrors" hidden>
+    {% if error %}<span>{{ error }}</span>{% endif %}
+    {% if not book %}{% for item in books %}{% if item.error %}<span>{{ item.title }}: {{ item.error }}</span>{% endif %}{% endfor %}{% endif %}
+</div>
+<script src="{{ url_for('static', filename='js/error-notice.js') }}?v=20261031-notices"></script>
+<script src="{{ url_for('static', filename='js/navigation.js') }}?v=20261108-reader-expand"></script>
+</body>
+</html>

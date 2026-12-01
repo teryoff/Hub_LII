@@ -1,0 +1,361 @@
+.watch-player-slot {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.player-detached-placeholder {
+    display: grid;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    text-align: center;
+}
+
+.player-detached-placeholder svg {
+    width: 34px;
+    height: 34px;
+    fill: none;
+    stroke: #666;
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.player-detached-placeholder strong {
+    color: #9d9d9d;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.watch-view.is-wide .watch-layout { grid-template-columns: minmax(0, 1fr); }
+.watch-view.is-wide .watch-queue-panel { display: none; }
+
+.video-progress-ui {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    z-index: 4;
+    padding: 0 16px 8px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .2s ease, visibility 0s .2s;
+}
+
+.video-progress-ui::before {
+    position: absolute;
+    inset: auto 0 0;
+    height: 92px;
+    z-index: -1;
+    background: linear-gradient(transparent, #000c);
+    content: "";
+}
+
+.video-progress-ui:is(.is-visible, :has(#togglePlayback[aria-busy="true"])) {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+.video-progress-ui:is(.is-visible, :has(#togglePlayback[aria-busy="true"])) :is(button, input, .video-settings, .video-volume-popup) { pointer-events: auto; }
+
+.video-seek-control {
+    position: relative;
+    height: 14px;
+    flex: 0 0 14px;
+    margin-bottom: 0;
+}
+
+.video-seek-track {
+    position: absolute;
+    inset: 5px 0 auto;
+    height: 4px;
+    background: #fff3;
+    border-radius: 4px;
+}
+
+#videoSeekFill {
+    position: relative;
+    display: block;
+    width: 0;
+    height: 100%;
+    background: #ffcc00;
+    border-radius: inherit;
+}
+
+.video-buffered { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.video-buffered > span { position: absolute; top: 0; bottom: 0; background: #888; }
+
+#videoSeek, #desktopVolumeSlider {
+    appearance: none;
+    cursor: pointer;
+    border: 0;
+    margin: 0;
+}
+
+#videoSeek {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+}
+
+#videoSeek::-webkit-slider-thumb, #desktopVolumeSlider::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffcc00;
+}
+
+#videoSeek::-moz-range-thumb, #desktopVolumeSlider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 50%;
+    background: #ffcc00;
+}
+
+#playerControls, .video-transport {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+#playerControls { min-height: 44px; }
+.video-control-spacer { flex: 1; }
+
+.video-icon {
+    display: grid;
+    flex: 0 0 32px;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    color: #ffffff80;
+    background: none;
+    cursor: pointer;
+}
+
+.video-icon svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .video-icon:hover:not(:disabled) { color: #fff; }
+}
+.video-icon:is([aria-pressed="true"], [aria-expanded="true"]) { color: #ffcc00; }
+.video-icon:disabled { cursor: default; opacity: .35; }
+.video-icon:focus-visible, #videoSeek:focus-visible, #desktopVolumeSlider:focus-visible, .video-setting:focus-visible {
+    outline: 1px solid #ffcc00;
+    outline-offset: 2px;
+}
+
+.video-transport > .video-icon { width: 44px; height: 44px; flex-basis: 44px; }
+.video-transport > .video-icon svg { width: 20px; height: 20px; }
+#togglePlayback {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+    border-radius: 50%;
+    background: #ffcc00;
+    color: #222;
+    transition: transform .2s;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    #togglePlayback:hover:not(:disabled) { color: #222; transform: scale(1.05); }
+}
+#togglePlayback svg { width: 24px; height: 24px; }
+#togglePlayback:not(.is-playing) .pause-shape,
+#togglePlayback.is-playing .play-shape,
+#videoMute:not([aria-pressed="true"]) .volume-muted,
+#videoMute[aria-pressed="true"] .volume-waves,
+#videoFullscreen[aria-pressed="false"] .fullscreen-exit,
+#videoFullscreen[aria-pressed="true"] .fullscreen-enter { display: none; }
+
+#videoTiming {
+    padding-inline: 6px;
+    color: #e6e6e6;
+    font-size: 13px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.video-time {
+    position: absolute;
+    top: 5px;
+    z-index: 1;
+    padding: 10px;
+    color: #e6e6e6;
+    background: #1a1a1a;
+    border: 1px solid #4d4d4d;
+    border-radius: 12px;
+    font: 500 13px/18px "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    transition: opacity .3s;
+    pointer-events: none;
+    white-space: nowrap;
+}
+#videoElapsed {
+    left: var(--video-time-position, 24px);
+    min-width: 40px;
+    text-align: center;
+    transform: translate(-50%, calc(-100% - 8px));
+}
+#videoDuration { right: 0; transform: translateY(calc(-100% - 8px)); }
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+    #videoSeek:hover ~ .video-time { opacity: 1; }
+}
+@media (min-width: 761px) {
+    #videoSeek:is(:focus-visible, .is-seeking) ~ .video-time { opacity: 1; }
+    #videoSeek ~ #videoDuration.is-overlapped { opacity: 0; }
+}
+
+.desktop-volume-control { position: relative; z-index: 1; }
+.video-volume-popup {
+    display: none;
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 44px;
+    height: 126px;
+    transform: translateX(-50%);
+    border-radius: 12px;
+    background: #292929;
+    box-shadow: 0 0 20px #151515;
+}
+.desktop-volume-control:is(:hover, :focus-within) .video-volume-popup { display: block; }
+#desktopVolumeSlider {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 92px;
+    height: 4px;
+    transform: translate(-50%, -50%) rotate(-90deg);
+    background: linear-gradient(to right, #ffcc00 var(--desktop-volume-fill,100%), #555 var(--desktop-volume-fill,100%));
+    border-radius: 4px;
+}
+#desktopVolumeSlider::-webkit-slider-thumb { width: 10px; height: 10px; }
+#desktopVolumeSlider::-moz-range-thumb { width: 10px; height: 10px; }
+
+.video-settings {
+    position: absolute;
+    right: 16px;
+    bottom: 68px;
+    display: grid;
+    width: min(260px, calc(100% - 32px));
+    max-height: calc(100% - 76px);
+    padding: 6px;
+    overflow: auto;
+    border: 1px solid #383838;
+    border-radius: 14px;
+    background: #1c1c1cf2;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 16px 60px #0007;
+}
+#videoSettingsMain, #videoAudioMenu, #videoAudioOptions { display: grid; min-width: 0; }
+.video-setting, .video-audio-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    min-height: 36px;
+    gap: 12px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 7px;
+    background: none;
+    color: #ddd;
+    font-size: 13px;
+    cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+    .video-setting:hover:enabled, .video-audio-option:hover { background: #ffffff0c; }
+}
+.video-setting:disabled { opacity: .5; cursor: default; }
+.video-setting[data-label]::before { content: attr(data-label); }
+.video-setting[aria-busy="true"], .video-audio-option.is-pending { color: #ffcc00; }
+.video-audio-option { text-align: left; overflow-wrap: anywhere; }
+.video-audio-option[aria-pressed="true"]::after { content: "✓"; color: #ffcc00; }
+.video-audio-option:focus-visible { outline: 1px solid #ffcc00; outline-offset: -1px; }
+#videoAudioBack { justify-content: flex-start; font-weight: 600; }
+
+body.video-detached-window { margin: 0; background: #000 !important; }
+body.video-detached-window #playerWrapper {
+    width: 100vw;
+    height: 100dvh;
+    min-height: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+}
+body.video-detached-window #videoPlayer, .video-popup-surface {
+    background: #000;
+    object-fit: cover;
+}
+.video-popup-surface {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+}
+#videoPlayer.video-popup-source {
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    pointer-events: none;
+}
+body.video-detached-window :is(#videoFullscreen, #videoWide, #backToList) { display: none; }
+body.video-detached-window #togglePlayback { width: 64px; height: 64px; flex-basis: 64px; }
+body.video-detached-window #togglePlayback svg { width: 32px; height: 32px; }
+
+@media (max-width: 900px) {
+    .watch-player-slot { flex: none; aspect-ratio: 16 / 9; }
+}
+
+@media (max-width: 760px) {
+    .video-progress-ui { padding: 0 8px 3px; }
+    .video-progress-ui::before { height: 65px; }
+    .video-time { display: none; }
+    #videoTiming { font-size: 11px; padding-inline: 1px; }
+    #playerControls { min-height: 36px; }
+    .video-transport {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        gap: 14px;
+        transform: translate(-50%, -50%);
+    }
+    .video-transport > .video-icon { color: #fff; }
+    #togglePlayback { width: 64px; height: 64px; flex-basis: 64px; }
+    #togglePlayback svg { width: 32px; height: 32px; }
+    .video-icon svg { width: 22px; height: 22px; }
+    #videoWide { display: none; }
+    .video-settings { bottom: 54px; max-height: calc(100% - 60px); right: 8px; }
+    .video-setting { min-height: 30px; }
+    .desktop-volume-control { display: none; }
+    body.video-detached-window .desktop-volume-control { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .video-progress-ui, .video-time, #togglePlayback { transition: none; }
+}

@@ -1,0 +1,21 @@
+"""Pure account permissions for WhoLAN discovery and device management."""
+ACTIONS = ('scan', 'register', 'modify', 'delete', 'ping')
+
+
+def normalize_who_permissions(value):
+    value = value if isinstance(value, dict) else {}
+    return {key: value.get(key) is True for key in ACTIONS}
+
+
+def validate_who_permissions(value):
+    if (not isinstance(value, dict) or set(value) != set(ACTIONS)
+            or any(type(value[key]) is not bool for key in ACTIONS)):
+        raise ValueError('Некорректные права WhoLAN')
+    return normalize_who_permissions(value)
+
+
+def who_permissions_for(account):
+    account = account or {}
+    if account.get('is_admin') is True:
+        return dict.fromkeys(ACTIONS, True)
+    return normalize_who_permissions(account.get('who_permissions'))

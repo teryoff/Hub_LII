@@ -1,0 +1,10 @@
+.video-loading-indicator{
+    display:grid;
+    place-items:center;
+    font:400 24px/1 Consolas, monospace;
+    transform:translateY(4px);
+    pointer-events:none;
+    user-select:none;
+}
+#togglePlayback .video-loading-indicator[hidden],
+#togglePlayback[aria-busy="true"] > svg { display:none; }

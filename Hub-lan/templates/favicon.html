@@ -1,0 +1,6 @@
+<link rel="icon" type="image/svg+xml" sizes="any"
+      href="{{ url_for('static', filename='img/hub-cube-1.svg') }}?v=2"
+      data-favicon-interval="{{ hub_favicon_interval_ms() }}"
+      data-favicon-frame-two="{{ url_for('static', filename='img/hub-cube-2.svg') }}?v=2"
+      data-favicon-frame-three="{{ url_for('static', filename='img/hub-cube-3.svg') }}?v=2">
+<script defer src="{{ url_for('static', filename='js/favicon.js') }}"></script>

@@ -1,0 +1,40 @@
+/* Library tiles; the main player and its queue keep their existing layout. */
+/* Widen the scroll clip into the gap without moving the grid or its heading. */
+@media(min-width:701px) and (hover:hover) and (pointer:fine) {
+    .video-main:not(.is-watching) {
+        --catalog-tilt-gutter:28px;
+        margin-inline:calc(-1 * var(--catalog-tilt-gutter));
+        padding-inline:var(--catalog-tilt-gutter);
+        background:transparent;
+    }
+}
+@media(min-width:701px) and (max-width:1050px) and (hover:hover) and (pointer:fine) {
+    .video-main:not(.is-watching) { --catalog-tilt-gutter:20px; }
+}
+@media(min-width:1700px) and (hover:hover) and (pointer:fine) {
+    .video-main:not(.is-watching) { --catalog-tilt-gutter:36px; }
+}
+#episodes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 28px 20px; align-content: start; }
+#episodes .episode-card { display: block; min-height: 0; padding: 0; background: transparent; box-shadow: none; border-radius: 8px; transform: none; }
+.episode-card.is-loading-preview, .queue-item.is-loading-preview { visibility: hidden; }
+#episodes .episode-card:hover, #episodes .episode-card:active { background: transparent; transform: none; }
+#episodes .episode-card:focus-visible { outline: 1px solid #aaa; outline-offset: 4px; }
+#episodes .episode-thumb-wrap { display: block; min-height: 0; aspect-ratio: 16/9; }
+#episodes .collection-card .episode-thumb { pointer-events: none; user-select: none; -webkit-user-drag: none; }
+#episodes .episode-copy { display: block; padding: 10px 2px 0; }
+#episodes .episode-title { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.4; }
+#episodes .episode-meta { display: block; margin-top: 5px; font-size: 11px; line-height: 1.6; }
+#episodes .collection-card .episode-meta,
+#episodes .collection-card .episode-detail { display: none; }
+#episodes .episode-thumb-wrap.folder-placeholder { display: grid; place-items: center; }
+#episodes .folder-placeholder svg { width: 34px; height: 34px; fill: none; stroke: #666; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+#episodes .episode-button .episode-detail { display: none; }
+#episodes .episode-badge { z-index: 2; min-height: 0; padding: 2px 5px; font-size: 11px; line-height: 1.4; }
+.episode-hover-video { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; }
+.is-previewing .episode-hover-video { opacity: 1; }
+.episode-history-progress { position: absolute; inset: auto 0 0; z-index: 3; height: 3px; background: rgba(0,0,0,.35); pointer-events: none; }
+.episode-history-progress i { display: block; height: 100%; background: var(--accent,#ffcc00); }
+@media(min-width:1680px) { #episodes { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@media(min-width:2240px) { #episodes { grid-template-columns: repeat(5,minmax(0,1fr)); } }
+@media(max-width:1199px) { #episodes { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 26px 18px; } }
+@media(max-width:560px) { #episodes { grid-template-columns: minmax(0,1fr); gap: 25px; } }

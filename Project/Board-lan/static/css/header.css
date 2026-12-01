@@ -1,0 +1,98 @@
+.breadcrumb-nav,
+.breadcrumb-nav * {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+:root{
+    --project-header-height:48px;
+    --project-breadcrumb-top:8px;
+    --project-breadcrumb-left:8px;
+    --project-breadcrumb-height:32px;
+    --project-breadcrumb-gap:12px;
+}
+
+html,
+body{
+    background:#222222;
+    background-color:#222222;
+    background-image:none;
+}
+
+body{
+    box-sizing:border-box;
+    padding-top:var(--project-header-height);
+}
+
+.project-header{
+    position:fixed;
+    inset:0 0 auto 0;
+    z-index:10000;
+    display:flex;
+    align-items:center;
+    width:100%;
+    height:var(--project-header-height);
+    min-height:var(--project-header-height);
+    margin:0;
+    padding:0 8px;
+    box-sizing:border-box;
+    background:transparent;
+    border:0;
+    box-shadow:none;
+    backdrop-filter:none;
+    transform:none;
+    translate:none;
+    contain:none;
+    will-change:auto;
+}
+
+.breadcrumb-nav{
+    position:fixed;
+    top:var(--project-breadcrumb-top);
+    left:var(--project-breadcrumb-left);
+    z-index:10001;
+    display:flex;
+    align-items:center;
+    gap:var(--project-breadcrumb-gap);
+    width:auto;
+    max-width:calc(100vw - 16px);
+    height:var(--project-breadcrumb-height);
+    min-height:var(--project-breadcrumb-height);
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    overflow-x:auto;
+    overflow-y:hidden;
+    color:#9ca3af;
+    font-family:"Segoe UI",sans-serif;
+    font-size:14px;
+    font-weight:500;
+    letter-spacing:0;
+    line-height:1;
+    white-space:nowrap;
+    scrollbar-width:none;
+}
+
+.breadcrumb-nav::-webkit-scrollbar{display:none}
+
+.breadcrumb-nav > *{
+    position:static;
+    display:inline-flex!important;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 auto;
+    height:100%;
+    margin:0;
+    padding:0;
+    color:#9ca3af!important;
+    font:inherit!important;
+    line-height:1;
+    text-decoration:none;
+    vertical-align:middle;
+    transform:none;
+}
+
+.breadcrumb-nav > .breadcrumb-separator{font-size:16px!important}
+
+.breadcrumb-nav > .breadcrumb-current,
+.breadcrumb-nav > a:hover{color:#fff!important}

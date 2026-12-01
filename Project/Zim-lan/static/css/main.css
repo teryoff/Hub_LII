@@ -1,0 +1,70 @@
+:root { --content-bottom-gap:5px; --surface:#282828; --line:rgba(255,255,255,.08); --muted:#9d9d9d; color:#f4f4f4; font-family:"Segoe UI", sans-serif; }
+* { box-sizing:border-box; }
+body { margin:0; }
+h1,h2,p { margin:0; }
+html,body,* { scrollbar-width:none; }
+::-webkit-scrollbar { display:none; }
+a { color:inherit; }
+#content { display:grid; grid-template-columns:264px minmax(0,1fr); grid-template-rows:minmax(0,1fr); gap:24px; height:calc(100dvh - 48px); padding:28px 28px var(--content-bottom-gap); }
+.zim-page { height:100dvh; overflow:hidden; }
+.zim-sidebar,.zim-main { min-width:0; min-height:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; }
+.zim-main { display:flex; flex-direction:column; }
+.sidebar-heading { position:sticky; top:0; z-index:2; background:#222; }
+.book-link { display:flex; align-items:center; gap:10px; min-height:56px; margin-bottom:10px; padding:14px; color:#f4f4f4; font-size:13px; font-weight:700; line-height:1.25; text-decoration:none; background:#282828; border:1px solid var(--line); border-left-width:3px; border-radius:8px; box-shadow:inset 0 1px 0 rgba(255,255,255,.025); transition:background .16s ease,border-color .16s ease; }
+.book-link:hover,.book-link:focus-visible,.book-link.is-selected { color:#fff; background:#2d2d2d; border-color:rgba(255,255,255,.14); outline:0; }
+.book-link.is-selected { border-left-color:#ffcc00; }
+.book-link img { width:28px; height:28px; object-fit:contain; flex:0 0 auto; }
+.book-link span { min-width:0; overflow-wrap:anywhere; }
+.book-link.is-unavailable { color:var(--muted); }
+.sidebar-backdrop[hidden] { display:none; }
+.zim-panel { width:100%; }
+.zim-empty { display:grid; place-content:center; justify-items:center; gap:14px; min-height:55vh; padding:0; color:#888; font:14px "Segoe UI", sans-serif; text-align:center; background:transparent; border:0; border-radius:0; }
+.zim-empty svg { width:34px; height:34px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round; color:#666; }
+.zim-empty strong { font-size:12px; color:#9d9d9d; font-weight:800; text-transform:uppercase; }
+.section-heading { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.section-heading::after { content:""; height:1px; flex:1 1 auto; background:rgba(255,255,255,.08); }
+.section-heading h1,.section-heading h2 { flex:0 1 auto; min-width:0; margin:0; color:#fff; font-size:13px; font-weight:800; line-height:1.2; letter-spacing:0; overflow-wrap:anywhere; }
+.search-results a:hover { color:#7bacdf; }
+.search-caption { color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
+.pagination { display:flex; flex-wrap:wrap; gap:8px; padding:4px; }
+.ui-button { position:relative; display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:0 12px; color:#fff; font:700 10px "Segoe UI", sans-serif; letter-spacing:.35px; text-align:center; cursor:pointer; text-decoration:none; background:linear-gradient(45deg,rgba(24,24,24,.4) .89%,rgba(47,47,47,.6) 98.99%); border:1px solid rgba(255,255,255,.07); border-radius:16px; box-shadow:inset 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter:blur(10px) saturate(125%); transition:transform .2s ease,filter .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease; }
+@media (hover: hover) and (pointer: fine) {
+    .ui-button:hover:not(:disabled) { background:linear-gradient(45deg,rgba(38,38,38,.5) .89%,rgba(68,68,68,.66) 98.99%); border-color:rgba(255,255,255,.14); transform:translateY(-3px) scale(1.04); filter:brightness(1.08); }
+}
+.ui-button:active:not(:disabled) { transform:translateY(0) scale(.97); }
+.ui-button:disabled { cursor:wait; opacity:.55; transform:none; filter:none; }
+.ui-button:focus { outline:none; }
+.search-form { display:flex; align-items:center; gap:8px; min-width:0; }
+.search-form input:not([type=hidden]) { width:100%; min-width:0; padding:8px 10px; color:#f4f4f4; background:#222; border:1px solid rgba(255,255,255,.14); border-radius:6px; font:inherit; font-size:13px; }
+.search-form input:focus { outline:1px solid #5b8fd4; }
+.reader-page .zim-main { overflow:visible; }
+.reader-layout { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; }
+.reader-toolbar { display:flex; flex-direction:column; gap:0; padding-bottom:12px; }
+.reader-heading h1 { text-transform:uppercase; }
+.reader-expand { flex-shrink:0; order:1; }
+.reader-expanded { padding-top:0; }
+.reader-expanded .project-header,.reader-expanded .zim-sidebar,.reader-expanded .sidebar-backdrop,.reader-expanded .reader-toolbar { display:none; }
+.reader-expanded #content { display:block; height:100dvh; padding:0; }
+.reader-expanded .zim-main,.reader-expanded .reader-layout { width:100%; height:100%; }
+.reader-expanded #zimArticle { border-radius:0; }
+#zimArticle { display:block; width:100%; flex:1 1 auto; min-height:0; border:0; border-radius:8px; background:#fff; }
+.search-results { display:grid; gap:0; margin:12px 0 20px; }
+.search-results > a { padding:14px 0; border-bottom:1px solid var(--line); text-decoration:none; overflow-wrap:anywhere; }
+@media(max-width:1024px) {
+    #content { grid-template-columns:220px minmax(0,1fr); gap:18px; padding:20px 20px var(--content-bottom-gap); }
+}
+@media(max-width:768px) {
+    #content { display:flex; flex-direction:column; padding:12px 12px var(--content-bottom-gap); gap:0; }
+    .zim-main { flex:1 1 auto; }
+    .section-heading { margin-bottom:10px; }
+    .zim-sidebar { display:none; position:fixed; top:60px; bottom:var(--content-bottom-gap); left:12px; z-index:10002; width:min(320px,calc(100vw - 24px)); padding:14px; border:1px solid var(--line); border-radius:8px; background:#222; }
+    .library-is-open .zim-sidebar { display:block; }
+    .sidebar-heading::after { display:none; }
+    .sidebar-backdrop { position:fixed; inset:48px 0 0; z-index:10001; background:rgba(0,0,0,.72); }
+}
+@media(prefers-reduced-motion:reduce) { * { transition:none !important; } }
+
+body { font-size: 14px; }
+:where(button, input, select, textarea) { font-family: inherit; }
+button, input, select, textarea { font-size: 13px; }
+:where(pre, code, kbd, samp) { font-family: Consolas, monospace; }

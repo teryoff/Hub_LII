@@ -1,0 +1,12 @@
+<section id="settings-alerts" data-settings-panel>
+    <div class="settings-section-heading"><h3 class="section-title">УВЕДОМЛЕНИЯ · HOMELAN ALERTS</h3><button id="alerts-add" class="ui-button" type="button" title="Добавить VPS">ДОБАВИТЬ VPS</button></div>
+    <p id="alerts-package" class="home-hint"></p>
+    <p id="alerts-feedback" class="home-hint" role="status"></p>
+    <div id="alerts-empty" class="settings-empty" data-settings-empty="alerts" data-empty-title="Серверов уведомлений пока нет"></div>
+    <div id="alerts-list" class="connection-grid alerts-grid"></div>
+    <form id="alerts-create" class="device-card connection-card" hidden autocomplete="off" novalidate>
+        <h3>НОВЫЙ VPS</h3>
+        <div class="connection-fields"><label>Название<input name="name" maxlength="120" value="VPS" required></label><label>Публичный IP или домен<input name="host" maxlength="253" placeholder="alerts.example.org" required></label><label>Порт mTLS<input name="port" type="number" min="1" max="65535" value="8443" required></label></div>
+        <div class="connection-actions"><button type="button" class="ui-button" id="alerts-create-cancel">ОТМЕНА</button><button type="submit" class="ui-button">ДОБАВИТЬ</button></div>
+    </form>
+</section>

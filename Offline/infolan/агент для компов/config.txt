@@ -1,0 +1,6 @@
+# Шаблон: адрес и личный ключ заполняются при скачивании через InfoLAN.
+SERVER_SCHEME=http
+SEND_TO=
+SERVER_PORT=
+AGENT_ID=
+AGENT_KEY=

@@ -1,0 +1,57 @@
+{% extends '404.html' %}
+
+{% block error_favicon %}
+    <link rel="icon" type="image/x-icon" sizes="16x16 24x24 32x32 48x48 64x64" href="{{ url_for('static', filename='img/cube-ban.ico') }}">
+{% endblock %}
+
+{% block error_label %}{{ page_title }}{% endblock %}
+
+{% block error_breadcrumb_extra %}
+    <span class="separator" aria-hidden="true">&rsaquo;</span>
+    {% if remaining_ms is none %}
+    <span id="ban-timer" title="Блокировка бессрочная">3</span>
+    {% else %}
+    <span id="ban-timer" data-remaining-ms="{{ remaining_ms }}" title="Секунд до окончания блокировки">{{ (remaining_ms + 999) // 1000 }}</span>
+    {% endif %}
+{% endblock %}
+
+{% block error_style %}
+        #ban-timer { position: relative; top: 1px; font-variant-numeric: tabular-nums; }
+        .error-art { color: #e83737; }
+        .error-caption {
+            color: #ff4848;
+            text-shadow: 0 0 .35em #ff2020b0, 0 0 .8em #ff202070;
+        }
+{% endblock %}
+
+{% block error_scripts %}
+<script>
+(() => {
+    const timer = document.getElementById('ban-timer');
+    const started = performance.now();
+    const remainingMs = timer.dataset.remainingMs;
+    function tick() {
+        const elapsed = performance.now() - started;
+        if (remainingMs === undefined) {
+            const seconds = Math.floor(elapsed / 1000);
+            timer.textContent = seconds <= 3 ? String(3 - seconds) : '-' + (seconds - 4);
+            setTimeout(tick, Math.ceil(1000 - elapsed % 1000));
+            return;
+        }
+        const remaining = Math.max(0, Number(remainingMs) - elapsed);
+        timer.textContent = String(Math.ceil(remaining / 1000));
+        if (remaining > 0) setTimeout(tick, Math.ceil(remaining % 1000 || 1000));
+    }
+    tick();
+})();
+</script>
+{% endblock %}
+
+{% block error_caption %}
+<pre class="error-caption" role="img" aria-label="YOU BANNED">██╗   ██╗  ██████╗  ██╗   ██╗     ██████╗   █████╗  ███╗   ██╗ ███╗   ██╗ ███████╗ ██████╗
+╚██╗ ██╔╝ ██╔═══██╗ ██║   ██║     ██╔══██╗ ██╔══██╗ ████╗  ██║ ████╗  ██║ ██╔════╝ ██╔══██╗
+ ╚████╔╝  ██║   ██║ ██║   ██║     ██████╔╝ ███████║ ██╔██╗ ██║ ██╔██╗ ██║ █████╗   ██║  ██║
+  ╚██╔╝   ██║   ██║ ██║   ██║     ██╔══██╗ ██╔══██║ ██║╚██╗██║ ██║╚██╗██║ ██╔══╝   ██║  ██║
+   ██║    ╚██████╔╝ ╚██████╔╝     ██████╔╝ ██║  ██║ ██║ ╚████║ ██║ ╚████║ ███████╗ ██████╔╝
+   ╚═╝     ╚═════╝   ╚═════╝      ╚═════╝  ╚═╝  ╚═╝ ╚═╝  ╚═══╝ ╚═╝  ╚═══╝ ╚══════╝ ╚═════╝</pre>
+{% endblock %}

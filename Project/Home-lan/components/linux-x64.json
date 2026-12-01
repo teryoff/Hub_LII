@@ -1,0 +1,27 @@
+{
+    "id": "linux-x64-z2m-2_14_1-mosquitto-2_0_22",
+    "file": "linux-x64.zip",
+    "sha256": "cf3d8f80772e40a8f3af187716a4fe39d17d6dd35604fd795df271e14b980dcb",
+    "contents_sha256": "d96cccbc7d5cccaca3187e004c6d71d68b17f26a381c2de01cff1a08bfad7acc",
+    "platform": "linux",
+    "architecture": "x86_64",
+    "files": 6531,
+    "sources": {
+        "format": 1,
+        "architecture": "x86_64",
+        "zigbee2mqtt": "2.14.1",
+        "mosquitto": "2.0.22",
+        "images": {
+            "zigbee": {
+                "registry": "ghcr.io",
+                "repository": "koenkk/zigbee2mqtt",
+                "digest": "sha256:5be1023be48fbe3385812dbe31658fa34866d15706d7befac2390fe66f7f6814"
+            },
+            "broker": {
+                "registry": "registry-1.docker.io",
+                "repository": "library/eclipse-mosquitto",
+                "digest": "sha256:cba7cd79d4e48b2e668b599c100bc5bb612a2c85aada76ab5a27987ecc81e3d7"
+            }
+        }
+    }
+}

@@ -1,0 +1,100 @@
+/* Canonical project header for ShareLAN. */
+:root {
+    --project-page-background: #222222;
+    --project-header-height: 48px;
+    --project-breadcrumb-top: 8px;
+    --project-breadcrumb-left: 8px;
+    --project-breadcrumb-height: 32px;
+    --project-breadcrumb-gap: 12px;
+}
+html, body {
+    background: #222222 !important;
+    background-color: #222222 !important;
+    background-image: none !important;
+}
+body { padding-top: var(--project-header-height) !important; box-sizing: border-box; }
+body > #content { margin-top: 0 !important; }
+.project-header {
+    position: fixed !important;
+    inset: 0 0 auto 0 !important;
+    z-index: 10000 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    height: var(--project-header-height) !important;
+    min-height: var(--project-header-height) !important;
+    margin: 0 !important;
+    padding: 0 8px !important;
+    gap: 16px !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    transform: none !important;
+    translate: none !important;
+    contain: none !important;
+    will-change: auto !important;
+}
+.breadcrumb-nav, .breadcrumb-nav * { -webkit-user-select: none; user-select: none; }
+.breadcrumb-nav {
+    position: fixed !important;
+    inset: var(--project-breadcrumb-top) auto auto var(--project-breadcrumb-left) !important;
+    z-index: 10001 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: var(--project-breadcrumb-gap) !important;
+    width: auto !important;
+    max-width: calc(100vw - 16px) !important;
+    height: var(--project-breadcrumb-height) !important;
+    min-height: var(--project-breadcrumb-height) !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    color: #9ca3af !important;
+    font-family: "Segoe UI", sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    scrollbar-width: none !important;
+    transform: none !important;
+    translate: none !important;
+    contain: none !important;
+    will-change: auto !important;
+}
+.breadcrumb-nav::-webkit-scrollbar { display: none !important; }
+.breadcrumb-nav > * {
+    position: static !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #9ca3af !important;
+    font: inherit !important;
+    line-height: 1 !important;
+    text-decoration: none !important;
+    vertical-align: middle !important;
+    transform: none !important;
+}
+.breadcrumb-link { transition: color .16s ease; }
+.breadcrumb-nav > .breadcrumb-separator {
+    flex: 0 0 auto;
+    font-size: 16px !important;
+    line-height: 1 !important;
+}
+.breadcrumb-nav > .breadcrumb-current,
+.breadcrumb-nav > a:hover { color: #fff !important; }
+@media (max-width: 768px) {
+    .project-header { flex-wrap: wrap; gap: 8px 12px !important; }
+    .breadcrumb-nav { flex: 1 1 auto; }
+}

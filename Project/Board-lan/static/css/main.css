@@ -1,0 +1,64 @@
+:root {
+    color-scheme: dark;
+    --page: #222;
+    --surface: #282828;
+    --text: #f4f4f4;
+    --muted: #9d9d9d;
+    --line: rgba(255,255,255,.08);
+    --accent: #ffcc00;
+    --ui-button-background: linear-gradient(45deg,rgba(24,24,24,.4) .89%,rgba(47,47,47,.6) 98.99%);
+    --ui-button-border: rgba(255,255,255,.07);
+    --ui-button-shadow: inset 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+/* Hide scrollbars in nested panels without disabling scrolling. */
+html, body, * { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+* { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+html,body { width: 100%; height: 100%; margin: 0; background: var(--page); color: var(--text); font-family: "Segoe UI", sans-serif; overflow: hidden; scrollbar-width: none; }
+button,input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+[hidden] { display: none !important; }
+.ui-button {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    min-height: 32px; padding: 0 12px; color: #fff; font: inherit; font-size: 10px;
+    font-weight: 700; letter-spacing: .35px; text-align: center; cursor: pointer;
+    background: var(--ui-button-background); border: 1px solid var(--ui-button-border);
+    border-radius: 16px; box-shadow: var(--ui-button-shadow);
+    -webkit-backdrop-filter: blur(10px) saturate(125%); backdrop-filter: blur(10px) saturate(125%);
+    white-space: nowrap; text-decoration: none;
+    transition: transform .2s ease,filter .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+    .ui-button:hover:not(:disabled) {
+        color: #fff; background: linear-gradient(45deg,rgba(38,38,38,.5) .89%,rgba(68,68,68,.66) 98.99%);
+        border-color: rgba(255,255,255,.14); transform: translateY(-3px) scale(1.04); filter: brightness(1.08);
+    }
+}
+.ui-button:active:not(:disabled) { transform: translateY(0) scale(.97); }
+.ui-button:focus-visible { outline: none; }
+.ui-button:disabled { cursor: wait; opacity: .55; transform: none; filter: none; }
+.tool-button[aria-pressed=true],.board-color-button[aria-expanded=true] { border-color: rgba(255,255,255,.14); }
+.project-header { pointer-events: none; }
+.project-header .breadcrumb-nav { pointer-events: auto; }
+.board-workspace { position: fixed; inset: 0; }
+.board-toolbar { position: fixed; z-index: 10002; left: 50%; bottom: max(14px,env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; width: max-content; max-width: calc(100vw - 24px); padding: 10px 12px; gap: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 24px #0005; }
+.tool-group { display: flex; align-items: center; gap: 7px; }
+.width-control { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 9px; font-weight: 700; }
+.width-control input { width: 100px; accent-color: var(--accent); cursor: pointer; }
+.width-control output { width: 19px; color: var(--text); font-variant-numeric: tabular-nums; }
+.drawing-surface { position: absolute; inset: 0; overflow: hidden; background-color: #222; background-image: radial-gradient(circle,rgba(255,255,255,.13) 1px,transparent 1px); background-size: 24px 24px; isolation: isolate; touch-action: none; overscroll-behavior: none; }
+.drawing-surface canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.drawing-surface[data-tool=eraser] canvas { cursor: cell; }
+.drawing-surface.is-panning canvas { cursor: grabbing; }
+::-webkit-scrollbar { display: none; }
+@media(max-width:480px) {
+    .board-toolbar { bottom: max(10px,env(safe-area-inset-bottom)); padding: 9px; gap: 9px 12px; }
+    .width-control input { width: 90px; }
+}
+
+body { font-size: 14px; }
+:where(button, input, select, textarea) { font-family: inherit; }
+button, input, select, textarea { font-size: 13px; }
+:where(pre, code, kbd, samp) { font-family: Consolas, monospace; }

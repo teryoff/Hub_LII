@@ -1,0 +1,17 @@
+#home-devices .device-top { align-items: center; justify-content: flex-start; }
+#home-devices .device-name { flex: 1; }
+.home-device-icon { appearance: none; flex: 0 0 44px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; overflow: hidden; cursor: pointer; background: #1d1d1d; border: 1px solid rgba(255,255,255,.08); border-radius: 6px; color: #aaa; font: inherit; }
+.home-device-icon:disabled { opacity: 1; cursor: default; }
+.home-device-icon:hover:not(:disabled), .home-device-icon:focus-visible { border-color: rgba(255,255,255,.28); outline: none; }
+.home-device-icon img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.home-icon-fallback { font-size: 12px; font-weight: 800; }
+.home-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; min-height: 100px; }
+.home-icon-choice { display: grid; grid-template-rows: 60px auto; place-items: center; align-content: start; gap: 7px; min-width: 0; min-height: 100px; padding: 8px; overflow: hidden; cursor: pointer; background: #282828; border: 1px solid rgba(255,255,255,.08); border-radius: 6px; transition: background .16s ease, border-color .16s ease; }
+.home-icon-choice:hover { background: #303030; border-color: rgba(255,255,255,.18); }
+.home-icon-choice:focus-visible { outline: 1px solid #aaa; outline-offset: 1px; }
+.home-icon-choice.selected { background: #353535; border-color: rgba(255,255,255,.35); }
+.home-icon-preview { display: grid; place-items: center; width: 60px; height: 60px; max-width: 100%; }
+.home-icon-preview img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
+.home-icon-label { display: -webkit-box; width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; color: #aaa; font-size: 9px; font-weight: 800; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.home-icon-choice.selected .home-icon-label { color: #fff; }
+@media (prefers-reduced-motion: reduce) { .home-icon-choice { transition: none; } }

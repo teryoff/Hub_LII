@@ -1,0 +1,78 @@
+{% macro icon(name) %}<img class="connection-icon" src="/static/icons/components/connection-{{ name }}.png" width="43" height="43" alt="" draggable="false">{% endmacro %}
+<section id="settings-connections" data-settings-panel aria-label="Подключения">
+    <h2 class="section-title">ПОДКЛЮЧЕНИЯ</h2>
+    <div class="connection-grid">
+        <section class="device-card connection-card" id="zigbee-card" aria-labelledby="connection-zigbee-title" data-availability="unknown">
+            <div class="connection-head">{{ icon('zigbee') }}<div><h3 id="connection-zigbee-title">ZIGBEE</h3><p class="connection-status" id="connection-zigbee-status">Проверяем подключение</p></div></div>
+            <div class="device-divider"></div>
+            <form id="coordinator-form" novalidate>
+                <fieldset class="connection-fields" disabled>
+                    <label>IP координатора<input name="coordinator" inputmode="decimal" maxlength="15" required></label>
+                    <label>TCP-порт<input name="coordinator_port" type="number" min="1" max="65535" required></label>
+                </fieldset>
+                <div class="connection-actions"><p class="connection-status" role="status"></p><button type="submit" class="ui-button" title="Сохранить адрес Zigbee-координатора" disabled>СОХРАНИТЬ</button></div>
+            </form>
+            <div class="device-divider"></div>
+            <h4>ДОБАВЛЕНИЕ УСТРОЙСТВ</h4>
+            <div class="connection-pair">
+                <label>Длительность<select id="zigbee-duration"><option value="60">60 секунд</option><option value="120">120 секунд</option><option value="254">254 секунды</option></select></label>
+                <button type="button" class="ui-button" id="zigbee-join" title="Разрешить подключение устройств Zigbee" disabled>РАЗРЕШИТЬ</button>
+                <button type="button" class="ui-button warning" id="zigbee-close" title="Закрыть подключение устройств Zigbee" disabled>ЗАКРЫТЬ</button>
+            </div>
+            <p id="zigbee-pairing" class="connection-status" role="status"></p>
+            <p id="zigbee-error" class="connection-status" role="status"></p>
+            <p id="zigbee-result" class="connection-status" role="status"></p>
+        </section>
+        <section class="device-card connection-card" id="mqtt-card" aria-labelledby="connection-mqtt-title" data-availability="unknown">
+            <div class="connection-head">{{ icon('mqtt') }}<div><h3 id="connection-mqtt-title">MQTT</h3><p class="connection-status" id="connection-mqtt-status">Проверяем подключение</p></div></div>
+            <div class="device-divider"></div>
+            <form id="mqtt-form" novalidate>
+                <fieldset class="connection-fields" disabled>
+                    <label>Адрес брокера<input name="host"></label>
+                    <label>Порт MQTT<input name="port" type="number" min="1" max="65535" required></label>
+                    <label>Базовый топик<input name="base_topic" required></label>
+                    <label>Интеграция<select name="enabled"><option value="true">Включена</option><option value="false">Выключена</option></select></label>
+                    <label>Пользователь MQTT<input name="username" autocomplete="off"></label>
+                    <label>TLS<select name="tls"><option value="false">Выключен</option><option value="true">Включён</option></select></label>
+                    <label>Новый пароль<input name="password" type="password" placeholder="Пусто — не менять" autocomplete="new-password"></label>
+                    <label>Сохранённый пароль<select name="clear_password"><option value="false">Оставить</option><option value="true">Очистить</option></select></label>
+                </fieldset>
+                <div class="connection-actions"><p class="connection-status" role="status"></p><button type="submit" class="ui-button" title="Сохранить настройки MQTT" disabled>СОХРАНИТЬ</button></div>
+            </form>
+        </section>
+        <section class="device-card connection-card connection-wide" id="lan-card" aria-labelledby="connection-lan-title">
+            <div class="connection-head">{{ icon('lan') }}<div><h3 id="connection-lan-title">LAN / ESP</h3><p class="connection-status" id="connection-lan-status">Добавление устройства HomeLAN</p></div></div>
+            <div class="device-divider"></div>
+            <form id="lan-form" novalidate>
+                <fieldset class="connection-fields connection-lan-fields" disabled>
+                    <label>IP устройства<input name="host" inputmode="decimal" maxlength="15" required></label>
+                    <label>HTTP-порт<input name="port" type="number" min="1" max="65535" required></label>
+                    <label>Ключ устройства<input name="key" type="password" pattern="[0-9a-fA-F]{64}" placeholder="64 шестнадцатеричных символа" autocomplete="new-password" required></label>
+                </fieldset>
+                <div class="connection-actions">
+                    <p class="connection-status" role="status" id="lan-feedback"></p>
+                    <button type="button" class="ui-button" id="lan-scan" title="Искать устройства HomeLAN в локальной сети" disabled>СКАНИРОВАТЬ</button>
+                    <button type="button" class="ui-button" id="lan-edit-close" title="Вернуться к добавлению LAN-устройства" hidden>ЗАКРЫТЬ</button>
+                    <button type="submit" class="ui-button" id="lan-save" title="Добавить LAN-устройство" disabled>ДОБАВИТЬ</button>
+                </div>
+                <div class="connection-results" id="lan-results"></div>
+                <details class="connection-revoke" id="lan-revoke" hidden>
+                    <summary>Отозвать подключение</summary>
+                    <div class="connection-actions"><p class="connection-status">Карточка и комната сохранятся. Для повторного подключения понадобится ключ.</p><button type="button" class="ui-button warning" id="lan-revoke-confirm" title="Подтвердить отзыв подключения">ОТОЗВАТЬ</button></div>
+                </details>
+            </form>
+        </section>
+        <details class="device-card connection-card connection-wide" id="device-history">
+            <summary class="connection-head">{{ icon('history') }}<h3>ИСТОРИЯ УСТРОЙСТВ</h3></summary>
+            <div class="device-divider"></div>
+            <div class="connection-fields"><label>Устройство<select id="history-device"></select></label></div>
+            <div class="connection-actions">
+                <p class="connection-status" id="history-feedback" role="status"></p>
+                <button type="button" class="ui-button" id="history-reload" title="Обновить историю устройств">ОБНОВИТЬ</button>
+            </div>
+            <div id="history-events"></div>
+            <div id="history-empty" class="settings-empty settings-empty-compact" data-settings-empty="history" data-empty-title="История пока пуста" hidden></div>
+            <div class="connection-actions"><button type="button" class="ui-button" id="history-more" title="Загрузить предыдущие события" hidden>ЕЩЁ</button></div>
+        </details>
+    </div>
+</section>

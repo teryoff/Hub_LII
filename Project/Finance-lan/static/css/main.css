@@ -1,0 +1,522 @@
+:root{
+    --page:#222;
+    --surface:#262626;
+    --surface-raised:#2b2b2b;
+    --field:#1b1b1b;
+    --line:rgba(255,255,255,.09);
+    --line-strong:rgba(255,255,255,.16);
+    --text:#f3f3f3;
+    --muted:#929292;
+    --positive:#62b589;
+    --negative:#d56b73;
+    --accent:#d5b94f;
+    --info:#6fa7d8;
+    --ui-button-background:linear-gradient(45deg,rgba(24,24,24,.4) .89%,rgba(47,47,47,.6) 98.99%);
+    --ui-button-border:rgba(255,255,255,.07);
+    --ui-button-shadow:inset 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+html,
+body{
+    width:100%;
+    min-height:100%;
+    color:var(--text);
+    font-family:"Segoe UI",sans-serif;
+    background:var(--page);
+    background-color:var(--page);
+    background-image:none;
+    scrollbar-width:none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar{display:none}
+
+body{min-height:100vh;overflow-x:hidden}
+button,input,select{font:inherit}
+button,a{-webkit-user-select:none;user-select:none}
+a{text-decoration:none}
+[hidden]{display:none!important}
+
+input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+.ui-button{
+    position:relative;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:32px;
+    padding:0 12px;
+    color:#fff;
+    font:inherit;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.35px;
+    text-align:center;
+    cursor:pointer;
+    background:var(--ui-button-background);
+    border:1px solid var(--ui-button-border);
+    border-radius:16px;
+    box-shadow:var(--ui-button-shadow);
+    -webkit-backdrop-filter:blur(10px) saturate(125%);
+    backdrop-filter:blur(10px) saturate(125%);
+    transition:transform .2s ease,filter .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ui-button:hover:not(:disabled){
+        color:#fff;
+        background:linear-gradient(45deg,rgba(38,38,38,.5) .89%,rgba(68,68,68,.66) 98.99%);
+        border-color:rgba(255,255,255,.14);
+        transform:translateY(-3px) scale(1.04);
+        filter:brightness(1.08);
+    }
+}
+
+.ui-button:active:not(:disabled){transform:translateY(0) scale(.97)}
+.ui-button:focus,.ui-button:focus-visible{outline:none}
+.ui-button:disabled{cursor:wait;opacity:.55;transform:none;filter:none}
+#modeIncome.active{color:var(--positive);border-color:rgba(98,181,137,.36)}
+#modeExpense.active,.danger-button{color:var(--negative);border-color:rgba(213,107,115,.36)}
+.icon-button{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;font-size:17px}
+
+#fireworksCanvas{display:none!important}
+
+#content{
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+    width:100%;
+    min-height:calc(100vh - var(--project-header-height));
+    padding:28px;
+}
+
+.finance-overview{
+    width:100%;
+}
+
+#heroPanel{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:12px;
+}
+
+#heroPanel::after{
+    flex:1 1 auto;
+    height:1px;
+    content:"";
+    background:rgba(255,255,255,.08);
+}
+
+#heroPanel h1{
+    flex:0 1 auto;
+    min-width:0;
+    overflow:hidden;
+    color:#fff;
+    font-size:13px;
+    font-weight:800;
+    line-height:1.2;
+    letter-spacing:0;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+
+#summaryGrid,
+#periodGrid,
+#loanStats,
+#chartsGrid,
+#analyticsGrid{display:grid;gap:12px}
+
+#summaryGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#periodGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#loanStats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}
+#chartsGrid{grid-template-columns:minmax(0,2fr) minmax(280px,1fr)}
+#analyticsGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+.stat-card,
+.period-card,
+.chart-card,
+.loan-row{
+    min-width:0;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:8px;
+}
+
+.stat-card,.period-card{padding:14px}
+.stat-card span,.period-card>span,.card-head span,#loanStats span,#loanForm label span,#entryForm label span,.date-field>span{
+    display:block;
+    color:var(--muted);
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:.5px;
+}
+
+.stat-card strong{
+    display:block;
+    margin-top:7px;
+    overflow:hidden;
+    font-size:clamp(20px,2.2vw,30px);
+    line-height:1.1;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+
+.balance-card strong{color:var(--accent)}
+.stat-card small{display:block;margin-top:6px;color:#777;font-size:11px}
+
+.period-card{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.period-card div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+.period-card b{font-size:13px}
+.period-card b:first-child{color:var(--positive)}
+.period-card b:last-child{color:var(--negative)}
+
+#loanPanel,
+#tablePanel{
+    width:100%;
+    padding:16px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:8px;
+}
+
+.loan-head,.table-head,.card-head,.entry-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+}
+
+.loan-head,.table-head{margin-bottom:14px}
+.loan-head h2,.table-head h2,.entry-head h2{font-size:16px;letter-spacing:0}
+
+#loanStats article{
+    min-width:0;
+    padding:12px;
+    background:var(--surface-raised);
+    border:1px solid var(--line);
+    border-radius:6px;
+}
+
+#loanStats strong{
+    display:block;
+    margin-top:6px;
+    overflow:hidden;
+    font-size:20px;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+
+#loanStats article:first-child strong{color:var(--negative)}
+#loanStats article:last-child strong{color:var(--positive)}
+
+#loanWorkspace{display:grid;grid-template-columns:minmax(340px,500px) minmax(0,1fr);gap:14px;align-items:start}
+
+#loanForm{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+    padding:12px;
+    background:#202020;
+    border:1px solid var(--line);
+    border-radius:7px;
+}
+
+#loanForm label,#entryForm label,.date-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+#loanForm .loan-note,#loanPaymentBox,#loanSaveBtn,#loanDeleteBtn{grid-column:1/-1}
+
+#loanForm input,
+#loanForm select,
+.table-tools select,
+#entryForm input,
+#entryForm select{
+    width:100%;
+    min-width:0;
+    height:38px;
+    padding:0 10px;
+    color:var(--text);
+    background:var(--field);
+    border:1px solid var(--line);
+    border-radius:6px;
+    outline:none;
+}
+
+select option{color:var(--text);background:var(--field)}
+#loanForm input:focus,#loanForm select:focus,.table-tools select:focus,#entryForm input:focus,#entryForm select:focus{border-color:var(--line-strong)}
+
+#loanSaveBtn,#loanDeleteBtn,#loanPayBtn{width:100%}
+#loanDeleteBtn,#deleteEntryBtn{display:none}
+#loanForm.editing #loanDeleteBtn,#entryForm.editing #deleteEntryBtn{display:inline-flex}
+#loanForm.simple-loan .loan-advanced-field{display:none}
+
+#loanPaymentBox{
+    display:none;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+    padding:12px;
+    background:#242424;
+    border:1px solid var(--line);
+    border-radius:6px;
+}
+
+#loanForm.editing #loanPaymentBox{display:grid}
+.loan-payment-title,#loanPaymentBox .loan-payment-note,#loanPayBtn{grid-column:1/-1}
+.loan-payment-title{color:var(--info);font-size:10px;font-weight:800;letter-spacing:.5px}
+
+#loansList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.loan-row{padding:12px;cursor:pointer;transition:border-color .16s ease,background .16s ease}
+.loan-row:hover{background:var(--surface-raised);border-color:var(--line-strong)}
+.loan-row.closed{opacity:.58}
+.loan-row-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.loan-title{min-width:0;overflow:hidden;font-size:13px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.loan-type{flex:0 0 auto;padding:3px 7px;color:var(--info);font-size:9px;font-weight:800;border:1px solid rgba(111,167,216,.25);border-radius:10px}
+.loan-money{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;color:var(--muted);font-size:11px}
+.loan-money b{display:block;margin-top:2px;overflow:hidden;color:var(--text);font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.loan-progress{height:5px;margin-top:10px;overflow:hidden;background:#181818;border-radius:3px}
+.loan-progress span{display:block;height:100%;background:var(--info);border-radius:inherit}
+.loan-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;color:#777;font-size:10px;font-weight:700}
+.loan-last-payment{color:var(--info)}
+
+.chart-card{min-height:300px;padding:14px;overflow:hidden}
+.card-head{margin-bottom:10px}
+.card-head b{color:var(--muted);font-size:9px;letter-spacing:.4px}
+canvas{display:block;width:100%}
+#flowChart{height:250px}
+#categoryChart{height:205px}
+#balanceChart,#categoryBarsChart,#profitChart{height:235px}
+#categoryLegend{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.legend-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:8px;color:#c8c8c8;font-size:11px}
+.legend-dot{width:8px;height:8px;border-radius:50%}
+
+.table-head{align-items:flex-start}
+.table-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.table-tools select{width:auto;max-width:220px}
+.category-filter-control{position:relative;width:180px;max-width:220px}
+.category-filter-button{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    width:100%;
+    height:38px;
+    padding:0 10px;
+    overflow:hidden;
+    color:var(--text);
+    font-size:12px;
+    text-align:left;
+    cursor:pointer;
+    background:var(--field);
+    border:1px solid var(--line);
+    border-radius:6px;
+}
+.category-filter-button span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.category-filter-button:focus,.category-filter-button:focus-visible{outline:none;border-color:var(--line-strong)}
+.ui-dropdown{
+    position:absolute;
+    z-index:50;
+    overflow:hidden;
+    color:#f5f5f5;
+    background:#222;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:12px;
+    box-shadow:0 16px 38px rgba(0,0,0,.32);
+}
+.ui-dropdown[hidden]{display:none!important}
+.category-filter-menu{
+    top:calc(100% + 4px);
+    right:0;
+    width:max(100%,220px);
+    max-width:calc(100vw - 16px);
+}
+.ui-dropdown__list{
+    position:relative;
+    max-height:320px;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:none;
+}
+.ui-dropdown__list::-webkit-scrollbar{display:none}
+.ui-dropdown__item{
+    display:flex;
+    align-items:center;
+    width:100%;
+    height:38px;
+    padding:0 12px;
+    overflow:hidden;
+    color:#d8d8d8;
+    font:inherit;
+    font-size:12px;
+    font-weight:600;
+    line-height:1;
+    text-align:left;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    cursor:pointer;
+    background:transparent;
+    border:0;
+    border-radius:8px;
+    box-shadow:none;
+}
+.ui-dropdown__item:hover,
+.ui-dropdown__item:focus-visible,
+.ui-dropdown__item.is-active{color:#fff;background:rgba(255,255,255,.09);outline:0}
+#importStatus{min-height:16px;margin-bottom:10px;color:var(--muted);font-size:11px;font-weight:700}
+#importStatus.ok{color:var(--positive)}
+#importStatus.error{color:var(--negative)}
+#transactionsList{display:flex;flex-direction:column;gap:7px}
+.transaction-row{
+    display:grid;
+    grid-template-columns:90px 82px minmax(0,1fr) 150px 100px;
+    align-items:center;
+    gap:10px;
+    min-width:0;
+    padding:10px 12px;
+    cursor:pointer;
+    background:var(--surface-raised);
+    border:1px solid var(--line);
+    border-radius:7px;
+    transition:border-color .16s ease,background .16s ease;
+}
+.transaction-row:hover{background:#303030;border-color:var(--line-strong)}
+.tx-date,.tx-category{color:var(--muted);font-size:11px}
+.tx-type{font-size:10px;font-weight:800}
+.tx-type.income,.tx-amount.income{color:var(--positive)}
+.tx-type.expense,.tx-amount.expense{color:var(--negative)}
+.tx-title{min-width:0;overflow:hidden;color:var(--text);font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.tx-amount{text-align:right;font-size:12px;font-weight:800}
+.empty-list{padding:24px;color:var(--muted);font-size:12px;text-align:center;border:1px dashed var(--line-strong);border-radius:7px}
+
+#entryOverlay{
+    position:fixed;
+    inset:0;
+    z-index:11000;
+    display:none;
+    place-items:center;
+    padding:16px;
+    background:rgba(0,0,0,.68);
+}
+
+#entryOverlay.open{display:grid}
+#entryForm{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    width:min(500px,100%);
+    max-height:calc(100dvh - 32px);
+    padding:16px;
+    overflow-y:auto;
+    background:var(--surface);
+    border:1px solid var(--line-strong);
+    border-radius:8px;
+    box-shadow:0 18px 44px rgba(0,0,0,.36);
+    scrollbar-width:none;
+}
+#entryForm::-webkit-scrollbar{display:none}
+.entry-head{align-items:flex-start}
+.entry-head span{color:var(--muted);font-size:10px;font-weight:800}
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#saveEntryBtn,#deleteEntryBtn{width:100%}
+
+.date-input-wrap{position:relative;display:flex!important;color:var(--text)!important;font-size:inherit!important}
+.custom-date-input{padding-right:42px!important;cursor:pointer}
+.date-picker-trigger{
+    position:absolute;
+    top:1px;
+    right:1px;
+    width:36px;
+    height:36px;
+    color:var(--muted);
+    font-size:18px;
+    line-height:1;
+    cursor:pointer;
+    background:transparent;
+    border:0;
+    border-left:1px solid var(--line);
+}
+.date-picker-trigger:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.date-picker-trigger:focus-visible{outline:1px solid var(--line-strong);outline-offset:-2px}
+
+.date-picker{
+    position:fixed;
+    z-index:12000;
+    width:min(304px,calc(100vw - 16px));
+    padding:12px;
+    color:var(--text);
+    background:#262626;
+    border:1px solid var(--line-strong);
+    border-radius:8px;
+    box-shadow:0 18px 44px rgba(0,0,0,.48);
+}
+.date-picker button{
+    color:var(--text);
+    cursor:pointer;
+    background:transparent;
+    border:0;
+}
+.date-picker-head{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:6px}
+.date-picker-head strong{overflow:hidden;font-size:12px;text-align:center;text-overflow:ellipsis;white-space:nowrap}
+.date-picker-head button{width:34px;height:34px;font-size:24px;border-radius:6px}
+.date-picker-head button:hover,.date-picker-actions button:hover{background:rgba(255,255,255,.06)}
+.date-picker-week,.date-picker-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.date-picker-week{margin:9px 0 5px;color:var(--muted);font-size:9px;font-weight:800;text-align:center}
+.date-picker-week span{padding:4px 0}
+.date-picker-day{aspect-ratio:1;min-width:0;font-size:11px;border-radius:5px!important}
+.date-picker-day:hover{background:rgba(255,255,255,.08)}
+.date-picker-day.outside{color:#666}
+.date-picker-day.today{color:var(--accent);box-shadow:inset 0 0 0 1px rgba(213,185,79,.45)}
+.date-picker-day.selected{color:#171717;background:var(--accent);font-weight:800;box-shadow:none}
+.date-picker-actions{display:flex;justify-content:space-between;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+.date-picker-actions button{min-height:30px;padding:0 9px;color:var(--muted);font-size:9px;font-weight:800;border-radius:6px}
+.date-picker-actions button:last-child{color:var(--accent)}
+
+@media(max-width:1100px){
+    #summaryGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #loanWorkspace,#chartsGrid,#analyticsGrid{grid-template-columns:1fr}
+    #loansList{grid-template-columns:1fr}
+}
+
+@media(max-width:760px){
+    #content{gap:10px;padding:8px}
+    #heroPanel{margin-bottom:10px}
+    #periodGrid{grid-template-columns:1fr}
+    #loanStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #loanPanel,#tablePanel{padding:10px}
+    .table-head{align-items:stretch;flex-direction:column}
+    .table-tools{display:grid;grid-template-columns:1fr 1fr}
+    .table-tools select{width:100%;max-width:none}
+    .category-filter-control{width:100%;max-width:none}
+    .category-filter-menu{right:auto;left:0;width:100%}
+    .transaction-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px}
+    .tx-title{grid-column:1/-1;white-space:normal}
+    .tx-amount{grid-column:2;grid-row:1/span 2}
+    .chart-card{min-height:270px;padding:10px}
+    #flowChart,#balanceChart,#categoryBarsChart,#profitChart{height:220px}
+}
+
+@media(max-width:520px){
+    #summaryGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .stat-card,.period-card{padding:11px}
+    .stat-card strong{font-size:20px}
+    #loanForm,#loanPaymentBox{grid-template-columns:1fr}
+    #loanForm label,#loanPaymentBox label{grid-column:1/-1}
+    .table-tools{grid-template-columns:1fr}
+    .loan-head{align-items:flex-start}
+    #loanStats strong{font-size:17px}
+    #entryForm{padding:12px}
+}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Hide scrollbars in nested panels without disabling scrolling. */
+html, body, * { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+body { font-size: 14px; }
+:where(button, input, select, textarea) { font-family: inherit; }
+button, input, select, textarea { font-size: 13px; }
+:where(pre, code, kbd, samp) { font-family: Consolas, monospace; }

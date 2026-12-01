@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0"
+    >
+    <link rel="icon" href="/static/icons/ludka.ico">
+    <title>{{ page_title }}</title>
+    <link
+            rel="stylesheet"
+    href="/static/css/header.css?v=20261016-breadcrumb"
+    >
+    <link
+            rel="stylesheet"
+            href="/static/css/main.css?v=20261118-fonts"
+    >
+    <script src="/static/js/resilient-fetch.js"></script>
+    
+    <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
+    <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
+    <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+</head>
+<body data-service="lydkalan">
+
+<header class="project-header">
+    <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+        <span class="breadcrumb-root">Hub_LII</span>
+        <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+        <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
+        <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+        <a class="breadcrumb-link breadcrumb-current" href="/">LYDKA-LAN</a>
+    </nav>
+</header>
+
+<main id="content">
+    <section class="wheel-panel">
+        <div class="wheel-tabs-wrap">
+            <button title="Предыдущее колесо"
+                    id="prevWheel"
+                    class="wheel-nav"
+                    type="button"
+            >
+                <
+            </button>
+            <div id="wheelTabs" class="wheel-tabs"></div>
+            <button title="Следующее колесо"
+                    id="nextWheel"
+                    class="wheel-nav"
+                    type="button"
+            >
+                >
+            </button>
+        </div>
+
+        <div class="wheel-name-row">
+            <input
+                    id="wheelName"
+                    type="text"
+                    autocomplete="off"
+                    maxlength="60"
+                    placeholder="wheel name"
+            >
+            <button title="Добавить колесо"
+                    id="addWheel"
+                    type="button"
+            >
+                ADD WHEEL
+            </button>
+            <button title="Удалить колесо"
+                    id="deleteWheel"
+                    type="button"
+            >
+                DELETE
+            </button>
+        </div>
+
+        <div class="wheel-wrap">
+            <div class="pointer"></div>
+            <button title="Крутить колесо"
+                    id="centerSpin"
+                    class="wheel-hub"
+                    type="button"
+            >
+                <span>SPIN</span>
+            </button>
+            <div id="wheel" class="wheel">
+                <div class="wheel-empty">
+                    ADD CHOICES
+                </div>
+            </div>
+        </div>
+
+        <div class="result-box">
+            <span>RESULT</span>
+            <strong id="resultText">---</strong>
+        </div>
+
+        <button title="Крутить колесо" id="spinButton" class="spin-button">
+            LETS GO GEMBLING
+        </button>
+    </section>
+
+    <aside class="control-panel">
+        <div class="panel-title">
+            RUST WHEEL SETUP
+        </div>
+
+        <form id="choiceForm" class="choice-form">
+            <input
+                    id="choiceInput"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="new choice"
+            >
+            <input
+                    id="weightInput"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    placeholder="%"
+            >
+            <button title="Выбрать цвет"
+                    id="colorButton"
+                    class="color-button"
+                    type="button"
+                    aria-label="color"
+            ></button>
+            <button title="Добавить вариант" type="submit">
+                ADD
+            </button>
+        </form>
+
+        <div id="colorMenu" class="color-menu hidden">
+            <div id="colorGrid" class="color-grid"></div>
+            <div class="color-custom-row">
+                <span>CUSTOM</span>
+                <input
+                        id="customColor"
+                        type="text"
+                        maxlength="7"
+                        placeholder="#b7791f"
+                >
+            </div>
+        </div>
+
+        <div id="choiceList" class="choice-list"></div>
+
+        <div class="history-title">
+            HISTORY
+        </div>
+        <div id="historyList" class="history-list"></div>
+    </aside>
+</main>
+
+<script src="/static/js/app.js?v=20261106-action-notices"></script>
+</body>
+</html>

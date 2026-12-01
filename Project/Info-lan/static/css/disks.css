@@ -1,0 +1,45 @@
+.disk-host { margin-bottom:24px; }
+.disk-group-heading { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.disk-group-heading h2 { margin:0; font-size:13px; font-weight:800; text-transform:uppercase; }
+.disk-group-heading::after { content:""; height:1px; background:var(--line); flex:1; }
+.disk-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:14px; align-items:start; }
+.disk-card { min-width:0; padding:18px; background:#282828; border:1px solid var(--line); border-left:3px solid #777; border-radius:8px; }
+.disk-card[data-health-state="ok"] { border-left-color:#48bd8e; }
+.disk-card[data-health-state="warning"] { border-left-color:#fc0; }
+.disk-card[data-health-state="failed"],.disk-card[data-health-state="unavailable"] { border-left-color:#ff6868; }
+.disk-card-head { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.disk-card-icon { display:block; width:44px; height:44px; flex:0 0 44px; object-fit:cover; background:#222; border:1px solid var(--line); border-radius:6px; user-select:none; -webkit-user-drag:none; }
+.disk-card-head > div { min-width:0; flex:1; }
+.disk-card h3 { font-size:15px; margin:0 0 5px; overflow-wrap:anywhere; }
+.disk-card-head span,.disk-client-state { color:#999; font-size:11px; overflow-wrap:anywhere; }
+.disk-client-state { text-align:right; max-width:100px; }
+.disk-usage { padding-top:14px; border-top:1px solid var(--line); }
+.disk-usage > div:first-child { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:11px; color:#bbb; }
+.disk-meter { height:4px; background:#414141; border-radius:3px; overflow:hidden; margin:9px 0; }
+.disk-meter i { height:100%; display:block; background:#fc0; border-radius:inherit; }
+.disk-usage > span,.disk-checked { font-size:10px; color:#999; }
+.disk-checked { margin-top:15px; }
+.disk-physical { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+.disk-physical-head { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:11px; color:#aaa; }
+.disk-state { font-size:11px; color:#aaa; }
+.disk-state.ok { color:#48bd8e; }
+.disk-state.warning { color:#fc0; }
+.disk-state.failed { color:#ff6868; }
+.disk-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:18px 0 0; }
+.disk-facts dt { color:#969696; font-size:10px; margin-bottom:4px; }
+.disk-facts dd { margin:0; color:#eee; font-size:12px; overflow-wrap:anywhere; }
+.disk-note { font-size:12px; line-height:1.5; color:#aaa; margin:12px 0 0; }
+.disk-smart-wait { min-height:120px; margin-top:14px; padding:16px 0; border-top:1px solid var(--line); }
+.disk-warnings { padding-left:16px; color:#bbb; font-size:11px; line-height:1.6; }
+.disk-attributes { margin-top:16px; }
+.disk-attributes summary { cursor:pointer; color:#ddd; font-size:11px; font-weight:700; }
+.disk-table-scroll { overflow:auto; margin-top:12px; }
+.disk-attributes table { border-collapse:collapse; width:100%; font-size:10px; white-space:nowrap; }
+.disk-attributes th,.disk-attributes td { padding:7px; text-align:left; border-bottom:1px solid var(--line); }
+.disk-attributes th { color:#999; font-weight:normal; }
+@media(max-width:700px) {
+    .disk-card { padding:14px; }
+    .disk-grid { grid-template-columns:minmax(0,1fr); }
+    .disk-card-head { gap:10px; }
+    .disk-physical-head { flex-wrap:wrap; }
+}

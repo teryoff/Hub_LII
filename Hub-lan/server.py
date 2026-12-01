@@ -1,0 +1,1131 @@
+import os
+import sys
+import threading
+from time import monotonic, sleep, time
+from pathlib import Path
+from urllib.parse import urlsplit
+from flask import (
+    Flask,
+    g,
+    has_request_context,
+    jsonify,
+    render_template,
+    request,
+    url_for
+)
+
+from modules.config_loader import (
+    load_settings,
+    save_settings
+)
+
+from modules.site_loader import (
+    load_sites
+)
+
+from modules.status_checker import (
+    is_online
+)
+
+from modules.project_launcher import (
+    is_project_running,
+    has_startup_process,
+    launch_project,
+    reap_exited_projects,
+    startup_process_times,
+    stop_project
+)
+
+import socket
+
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+sys.path.append(
+    str(BASE_DIR / "Common")
+)
+
+from common_config import CONFIG_DIR, JsonStructureError, json_file_lock
+BACKUP_DIR = CONFIG_DIR / "backups"
+from common_config import get_site_project_path
+from common_config import get_site_startup_files
+from common_config import load_sites_data
+from common_config import update_site_card, update_sites_data
+from common_config import get_service_title
+from service_addresses import service_url
+from common_config import install_flask_error_logging
+from audit_logging import log_event, log_service_started
+from modules.auth import install_auth
+from modules.music_catalog import install_music_catalog_routes
+from modules.video_catalog import install_video_catalog_routes
+from modules.board import install_board_routes
+from modules.share import install_share_routes
+from modules.journals import install_journal_routes
+from modules.start_guard import serialize_starts, serialize_lifecycle
+from modules.autostart import AutostartSupervisor
+from modules.config_backup import create_backup
+
+
+SERVICE_ID = "hub"
+
+
+def get_site_port(site):
+
+    port = site.get("port")
+
+    if port in (None, ""):
+        return None
+
+    return int(port)
+
+
+def is_site_running(site):
+    port = get_site_port(site)
+
+    if port is None:
+        path = get_site_project_path(site)
+        return bool(path and is_project_running(path, discover=True, remembered=False))
+
+    # All built-in Flask services listen on 0.0.0.0, so a single loopback
+    # probe is both sufficient and far faster than checking every LAN alias.
+    # Do not fall back to a process scan here: /api/status polls every tile.
+    return is_online(
+        "127.0.0.1",
+        port
+    )
+
+
+def prepare_site_for_api(site, local_ip):
+
+    site = dict(site)
+    site["name"] = (
+        site.get("name") or
+        site.get("title") or
+        site.get("id") or
+        "SERVICE"
+    )
+    site["description"] = site.get("description") or ""
+
+    if get_site_port(site) is None:
+        for key in ('port', 'host', 'url'):
+            site.pop(key, None)
+    else:
+        site["url"] = service_url(site['id'], fallback_host=local_ip, fallback_port=site['port'])
+        site["host"] = urlsplit(site["url"]).hostname or local_ip
+
+    return public_site_fields(site)
+
+
+def public_site_fields(site):
+    if g.account["is_admin"]:
+        return site
+    keys = {"id", "name", "title", "description", "category", "icon", "host", "port", "url"}
+    return {key: value for key, value in site.items() if key in keys}
+
+
+def visible_sites():
+    sites = load_sites()
+    if g.account["is_admin"]:
+        return sites
+    allowed = g.account["allowed_services"]
+    from account_auth import ADMIN_ONLY_SERVICES
+    return [site for site in sites if site.get("id") in allowed and site.get("id") not in ADMIN_ONLY_SERVICES]
+
+
+def get_local_ip():
+
+    try:
+
+        sock = socket.socket(
+            socket.AF_INET,
+            socket.SOCK_DGRAM
+        )
+
+        sock.connect(
+            ("8.8.8.8", 80)
+        )
+
+        ip = sock.getsockname()[0]
+
+        sock.close()
+
+        return ip
+
+    except:
+
+        return "127.0.0.1"
+
+settings = load_settings()
+
+
+def get_server_ip():
+
+    network = load_settings().get(
+        "network",
+        {}
+    )
+
+    server_ip = (
+        network.get(
+            "server",
+            ""
+        )
+    ).strip()
+
+    if server_ip:
+        return server_ip
+
+    lan_prefix = (
+        network.get(
+            "lan_prefix",
+            ""
+        )
+    )
+
+    if not lan_prefix:
+        # No configured subnet: use this host's routing, never a developer LAN.
+        return get_local_ip()
+
+    try:
+
+        host_ips = socket.gethostbyname_ex(
+            socket.gethostname()
+        )[2]
+
+        for ip in host_ips:
+
+            if ip.startswith(
+                lan_prefix
+            ):
+
+                return ip
+
+    except:
+
+        pass
+
+    try:
+
+        gateway_ip = (
+            lan_prefix +
+            "1"
+        )
+
+        sock = socket.socket(
+            socket.AF_INET,
+            socket.SOCK_DGRAM
+        )
+
+        sock.connect(
+            (gateway_ip, 80)
+        )
+
+        ip = sock.getsockname()[0]
+
+        sock.close()
+
+        if ip.startswith(
+            lan_prefix
+        ):
+
+            return ip
+
+    except:
+
+        pass
+
+    return get_local_ip()
+
+
+def stop_hub_with_guard_error():
+
+    full_message = "[BOOT] START FAILED"
+
+    print("=" * 70)
+    print(full_message)
+    print("=" * 70)
+
+    try:
+        write_common_log(
+            "hublan",
+            "LOCAL",
+            "BOOT",
+            "START FAILED"
+        )
+
+    except Exception:
+
+        pass
+
+    raise SystemExit(1)
+
+
+def validate_hub_start_guard():
+
+    if settings.get(
+        "pass",
+        False
+    ):
+
+        return
+
+    guard = settings["startup_guard"]
+    file_name = Path(guard["file"]).name
+    expected_size = guard["size"]
+
+    target_file = (
+        CONFIG_DIR /
+        file_name
+    )
+
+    if not target_file.is_file():
+
+        stop_hub_with_guard_error()
+
+    if not isinstance(
+        expected_size,
+        int
+    ):
+
+        stop_hub_with_guard_error()
+
+    actual_size = target_file.stat().st_size
+
+    if actual_size != expected_size:
+
+        stop_hub_with_guard_error()
+
+
+validate_hub_start_guard()
+
+app = Flask(__name__)
+
+
+@app.template_global()
+def hub_favicon_interval_ms():
+    return load_settings()['ui']['favicon_interval_ms']
+
+
+# Optional Project/!theme; this site remains independent of Common for decoration.
+try:
+    from pathlib import Path as _ThemePath
+    _theme_file = _ThemePath(__file__).resolve().parents[1] / 'Project' / '!theme' / 'site.py'
+    if _theme_file.is_file():
+        from runpy import run_path as _theme_run
+        _theme_run(str(_theme_file))['install'](app)
+except Exception as _theme_error:
+    app.logger.warning('Optional theme unavailable (%s)', type(_theme_error).__name__)
+# End optional theme.
+install_auth(app)
+install_music_catalog_routes(app)
+install_video_catalog_routes(app)
+install_board_routes(app)
+install_share_routes(app)
+install_journal_routes(app)
+
+HUB_STARTED_MONOTONIC = monotonic()
+LOG_METRICS_LOCK = threading.Lock()
+LOG_METRICS_CACHE = {
+    "size": 0,
+    "count": 0
+}
+
+install_flask_error_logging(
+    app,
+    "hublan"
+)
+
+def write_log(action, text=""):
+    client_ip = request.remote_addr if has_request_context() else "server"
+    log_event(SERVICE_ID, action, text, client_ip)
+
+
+autostart_supervisor = AutostartSupervisor(
+    sites=load_sites, online=is_site_running, project_path=get_site_project_path,
+    startup_files=get_site_startup_files, has_process=has_startup_process,
+    launch=launch_project, log=write_log, reap=reap_exited_projects,
+)
+
+
+def get_log_count():
+    log_file = CONFIG_DIR / "log.txt"
+    with LOG_METRICS_LOCK, json_file_lock(log_file):
+        try:
+            file = log_file.open('rb')
+        except FileNotFoundError:
+            LOG_METRICS_CACHE.update(identity=None, size=0, count=0)
+            return 0
+        with file:
+            stat = os.fstat(file.fileno())
+            identity = (stat.st_dev, stat.st_ino)
+            if identity != LOG_METRICS_CACHE.get('identity') or stat.st_size < LOG_METRICS_CACHE['size']:
+                LOG_METRICS_CACHE.update(identity=identity, size=0, count=0)
+            file.seek(LOG_METRICS_CACHE['size'])
+            for chunk in iter(lambda: file.read(128 * 1024), b''):
+                LOG_METRICS_CACHE['count'] += chunk.count(b'\n')
+            LOG_METRICS_CACHE['size'] = stat.st_size
+        return LOG_METRICS_CACHE["count"]
+
+
+def create_config_backup():
+    target = create_backup(CONFIG_DIR, BACKUP_DIR)
+
+    write_log(
+        "CONFIG_BACKUP_CREATED",
+        f"name={target.name}"
+    )
+
+    return target
+
+
+@app.route("/")
+def index():
+
+    return render_template(
+
+        "index.html",
+
+        settings=load_settings(),
+
+        page_title=get_service_title(
+            SERVICE_ID,
+            "HUB"
+        )
+
+    )
+
+
+@app.route("/api/sites")
+def api_sites():
+
+    sites = visible_sites()
+
+    local_ip = get_server_ip()
+
+    return jsonify(
+        [
+            prepare_site_for_api(
+                site,
+                local_ip
+            )
+            for site in sites
+        ]
+    )
+
+
+@app.get("/api/sites/config")
+def api_sites_config():
+    return jsonify(load_sites_data())
+
+
+@app.patch("/api/sites/<site_id>/card")
+def api_update_site_card(site_id):
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or set(payload) != {"name", "description"}:
+        return jsonify(error="Укажите название и подпись сервиса"), 400
+    try:
+        card = update_site_card(site_id, payload["name"], payload["description"])
+    except JsonStructureError:
+        raise
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    except KeyError:
+        return jsonify(error="Сервис не найден"), 404
+    write_log("SERVICE_CARD_UPDATED", f"service_id={site_id}")
+    return jsonify(card)
+
+
+@app.route(
+    "/api/autostart",
+    methods=["POST"]
+)
+@serialize_lifecycle
+def api_set_autostart():
+
+    payload = request.get_json(
+        silent=True
+    ) or {}
+    raw_ids = payload.get("ids")
+    enabled = payload.get("enabled")
+
+    if (
+        not isinstance(raw_ids, list) or
+        not raw_ids or
+        not isinstance(enabled, bool)
+    ):
+
+        write_log(
+            "ACTION_FAILED",
+            "operation=AUTOSTART_CHANGED status=400 reason=invalid_request"
+        )
+
+        return jsonify({
+            "success": False,
+            "message": "ids list and enabled boolean are required",
+        }), 400
+
+    requested_ids = {
+        str(site_id).strip().lower()
+        for site_id in raw_ids
+        if str(site_id).strip()
+    }
+    updated = []
+    missing = []
+
+    def update_autostart(data):
+
+        known_ids = set()
+
+        for site in data.get("sites", []):
+
+            site_id = str(
+                site.get("id") or ""
+            ).strip()
+            known_ids.add(site_id.lower())
+
+            if site_id.lower() not in requested_ids:
+
+                continue
+
+            site["autostart"] = enabled
+            updated.append(site_id)
+
+        missing.extend(
+            sorted(requested_ids - known_ids)
+        )
+
+    update_sites_data(update_autostart)
+
+    for site_id in updated:
+        autostart_supervisor.resume(site_id)
+
+    if updated:
+
+        write_log(
+            "AUTOSTART_CHANGED",
+            f"enabled={enabled} service_ids={','.join(updated)}"
+        )
+
+    return jsonify({
+        "success": not missing,
+        "updated": updated,
+        "missing": missing,
+        "enabled": enabled,
+    })
+
+@app.route(
+    "/api/autostart/<site_id>",
+    methods=["POST"]
+)
+@serialize_lifecycle
+def api_toggle_autostart(site_id):
+
+    state = {
+        "found": False,
+        "autostart": False,
+    }
+
+    def toggle_autostart(data):
+
+        for site in data.get(
+            "sites",
+            []
+        ):
+
+            if site.get("id") != site_id:
+
+                continue
+
+            site["autostart"] = not site.get(
+                "autostart",
+                False
+            )
+            state["found"] = True
+            state["autostart"] = site["autostart"]
+            break
+
+    update_sites_data(toggle_autostart)
+
+    if state["found"]:
+
+        autostart_supervisor.resume(site_id)
+
+        write_log(
+            "AUTOSTART_CHANGED",
+            f"service_id={site_id} enabled={state['autostart']}"
+        )
+
+        return jsonify({
+            "success": True,
+            "id": site_id,
+            "autostart": state["autostart"]
+        })
+
+    return jsonify({
+        "success": False,
+        "message": "SITE NOT FOUND"
+    }), 404
+
+@app.route("/api/settings")
+def api_settings():
+
+    return jsonify(
+        load_settings()
+    )
+
+
+@app.route(
+    "/api/backups/create",
+    methods=["POST"]
+)
+def api_backup_create():
+
+    path = create_config_backup()
+
+    return jsonify({
+
+        "success": True,
+
+        "path": str(path),
+
+        "name": path.name
+
+    })
+
+
+@app.route("/api/status")
+def api_status():
+
+    result = {}
+
+    for site in visible_sites():
+
+        result[
+            site["id"]
+        ] = is_site_running(site)
+
+    return jsonify(
+        result
+    )
+
+
+@app.route("/api/hub-metrics")
+def api_hub_metrics():
+
+    return jsonify({
+        "uptime_seconds": max(
+            0,
+            int(monotonic() - HUB_STARTED_MONOTONIC)
+        ),
+        "log_count": get_log_count()
+    })
+
+
+@app.get("/api/service-uptimes")
+def api_service_uptimes():
+    sites = load_sites()
+    targets = {}
+    for site in sites:
+        path = get_site_project_path(site)
+        if path is not None:
+            targets[site["id"]] = (path, get_site_startup_files(site))
+    started = startup_process_times(targets)
+    now = time()
+    result = []
+    for site in sites:
+        identity = site["id"]
+        created = started.get(identity)
+        port = get_site_port(site)
+        running = created is not None if port is None else is_site_running(site)
+        state = "running" if running else "starting" if created is not None else "stopped"
+        result.append({
+            "id": identity,
+            "name": site.get("name") or site.get("title") or identity,
+            "description": site.get("description") or "",
+            "state": state,
+            "uptime_seconds": max(0, int(now - created)) if running and created is not None else None,
+            "manageable": identity in targets,
+        })
+    return jsonify(result)
+
+
+@app.route(
+    "/api/settings",
+    methods=["POST"]
+)
+def api_save_settings():
+
+    candidate = request.get_json(silent=True)
+
+    if not isinstance(candidate, dict):
+
+        write_log(
+            "ACTION_FAILED",
+            "operation=SETTINGS_SAVED status=400 reason=invalid_json_object"
+        )
+
+        return jsonify({
+
+            "success": False,
+
+            "message": "SETTINGS MUST BE A JSON OBJECT"
+
+        }), 400
+
+    try:
+
+        save_settings(candidate)
+
+    except JsonStructureError as error:
+
+        write_log(
+            "ACTION_FAILED",
+            f"operation=SETTINGS_SAVED status=400 error={type(error).__name__}"
+        )
+
+        return jsonify({
+
+            "success": False,
+
+            "message": str(error)
+
+        }), 400
+
+    write_log(
+        "SETTINGS_SAVED",
+        "fields=" + ",".join(sorted(candidate))
+    )
+
+    return jsonify({
+
+        "success": True
+
+    })
+
+@app.route(
+    "/api/start/<site_id>",
+    methods=["POST"]
+)
+@serialize_starts
+def api_start(site_id):
+
+    sites = load_sites()
+
+    for site in sites:
+
+        if site["id"] != site_id:
+
+            continue
+
+        project_path = get_site_project_path(
+            site
+        )
+
+        if project_path is None:
+
+            write_log(
+                "ACTION_FAILED",
+                f"operation=SERVICE_START service_id={site_id} reason=path_not_set"
+            )
+
+            return jsonify({
+
+                "success": False,
+
+                "message": "SITE PATH NOT SET"
+
+            })
+
+        if is_site_running(site):
+
+            autostart_supervisor.resume(site_id)
+            write_log(
+                "ACTION_FAILED",
+                f"operation=SERVICE_START service_id={site_id} reason=already_running"
+            )
+
+            return jsonify({
+
+                "success": True,
+
+                "message": "ALREADY RUNNING"
+
+            })
+
+        if has_startup_process(project_path, get_site_startup_files(site)):
+            autostart_supervisor.resume(site_id)
+            return jsonify(success=True, message="ALREADY STARTING")
+
+        autostart_supervisor.resume(site_id)
+        success, message = launch_project(
+
+            str(project_path),
+
+            get_site_startup_files(site),
+            service_id=site["id"]
+
+        )
+
+        if success:
+            write_log("SERVICE_START", f"service_id={site['id']}")
+        else:
+            write_log(
+                "ACTION_FAILED",
+                f"operation=SERVICE_START service_id={site['id']} reason={str(message)[:120]}"
+            )
+
+        return jsonify({
+
+            "success": success,
+
+            "message": message if g.account["is_admin"] else ("STARTED" if success else "START FAILED")
+
+        })
+
+    write_log(
+        "ACTION_FAILED",
+        f"operation=SERVICE_START service_id={site_id} reason=site_not_found"
+    )
+    return jsonify({
+
+        "success": False,
+
+        "message": "SITE NOT FOUND"
+
+    })
+
+@app.route(
+    "/api/restart/<site_id>",
+    methods=["POST"]
+)
+
+@serialize_lifecycle
+def api_restart(site_id):
+
+    sites = load_sites()
+
+    for site in sites:
+
+        if site["id"] != site_id:
+
+            continue
+
+        project_path = get_site_project_path(
+            site
+        )
+
+        if project_path is None:
+
+            write_log(
+                "ACTION_FAILED",
+                f"operation=SERVICE_RESTART service_id={site_id} reason=path_not_set"
+            )
+
+            return jsonify({
+
+                "success": False,
+
+                "message": "SITE PATH NOT SET"
+
+            })
+
+        autostart_supervisor.resume(site_id)
+        stop_project(
+            project_path,
+            get_site_port(site)
+        )
+
+        success, message = launch_project(
+
+            str(project_path),
+
+            get_site_startup_files(site),
+            service_id=site["id"]
+
+        )
+
+        if success:
+            write_log("SERVICE_RESTART", f"service_id={site['id']}")
+        else:
+            write_log(
+                "ACTION_FAILED",
+                f"operation=SERVICE_RESTART service_id={site['id']} reason={str(message)[:120]}"
+            )
+
+        return jsonify({
+
+            "success": success,
+
+            "message": message
+
+        })
+
+    write_log(
+        "ACTION_FAILED",
+        f"operation=SERVICE_RESTART service_id={site_id} reason=site_not_found"
+    )
+    return jsonify({
+
+        "success": False,
+
+        "message": "SITE NOT FOUND"
+
+    })
+
+@app.route(
+    "/api/stop/<site_id>",
+    methods=["POST"]
+)
+@serialize_lifecycle
+def api_stop(site_id):
+
+    sites = load_sites()
+
+    for site in sites:
+
+        if site["id"] != site_id:
+
+            continue
+
+        project_path = get_site_project_path(
+            site
+        )
+
+        if project_path is None:
+
+            write_log(
+                "ACTION_FAILED",
+                f"operation=SERVICE_STOP service_id={site_id} reason=path_not_set"
+            )
+
+            return jsonify({
+
+                "success": False,
+
+                "message": "SITE PATH NOT SET"
+
+            })
+
+        autostart_supervisor.pause(site_id)
+        success = stop_project(
+            project_path,
+            get_site_port(site)
+        )
+
+        if success:
+            write_log("SERVICE_STOP", f"service_id={site['id']}")
+        else:
+            write_log(
+                "ACTION_FAILED",
+                f"operation=SERVICE_STOP service_id={site['id']} reason=not_running_or_stop_failed"
+            )
+
+        return jsonify({
+            "success": success
+        })
+
+    write_log(
+        "ACTION_FAILED",
+        f"operation=SERVICE_STOP service_id={site_id} reason=site_not_found"
+    )
+    return jsonify({
+
+        "success": False
+
+    })
+
+
+@app.route(
+    "/api/stop-all",
+    methods=["POST"]
+)
+@serialize_lifecycle
+def api_stop_all():
+
+    stopped = []
+    skipped = []
+
+    for site in load_sites():
+
+        autostart_supervisor.pause(site['id'])
+        project_path = get_site_project_path(
+            site
+        )
+
+        if project_path is None:
+
+            skipped.append(
+                site["id"]
+            )
+
+            continue
+
+        if stop_project(
+            project_path,
+            get_site_port(site)
+        ):
+
+            stopped.append(
+                site["id"]
+            )
+
+    write_log(
+        "STOP_ALL",
+        "stopped=" + (",".join(stopped) if stopped else "none") +
+        " skipped=" + (",".join(skipped) if skipped else "none")
+    )
+
+    return jsonify({
+
+        "success": True,
+
+        "stopped": stopped,
+
+        "skipped": skipped
+
+    })
+
+
+@app.route(
+    "/api/restart-all",
+    methods=["POST"]
+)
+@serialize_lifecycle
+def api_restart_all():
+    running_sites = []
+
+    # Take the snapshot before stopping anything. Offline services must stay
+    # offline: this endpoint only restarts services that were already alive.
+    for site in load_sites():
+
+        if not is_site_running(site):
+
+            continue
+
+        project_path = get_site_project_path(
+            site
+        )
+
+        if project_path is not None:
+
+            running_sites.append(
+                (site, project_path)
+            )
+
+    for site, project_path in running_sites:
+
+        autostart_supervisor.resume(site['id'])
+        stop_project(
+            project_path,
+            get_site_port(site)
+        )
+
+    if running_sites:
+
+        sleep(0.25)
+
+    restarted = []
+    failed = {}
+
+    for site, project_path in running_sites:
+
+        success, message = launch_project(
+            str(project_path),
+            get_site_startup_files(site),
+            service_id=site["id"]
+        )
+
+        if success:
+
+            restarted.append(
+                site["id"]
+            )
+
+        else:
+
+            failed[site["id"]] = message
+
+    write_log(
+        "RESTART_ALL",
+        "restarted=" + (",".join(restarted) if restarted else "none") +
+        " failed=" + (",".join(sorted(failed)) if failed else "none")
+    )
+
+    return jsonify({
+
+        "success": not failed,
+
+        "restarted": restarted,
+
+        "failed": failed
+
+    })
+
+@app.route(
+    "/restart-hub",
+    methods=["POST"]
+)
+def restart_hub():
+
+    write_log(
+        "HUB_RESTART"
+    )
+
+    def replace_process():
+        sleep(0.75)
+        server_file = str(Path(__file__).resolve())
+        os.chdir(str(Path(server_file).parent))
+        os.execv(sys.executable, [sys.executable, "-B", server_file])
+
+    threading.Thread(target=replace_process, name="hub-restart", daemon=True).start()
+
+    return jsonify({
+        "success": True
+    })
+
+@app.errorhandler(404)
+def page_not_found(error):
+    return render_template(
+        "404.html",
+        page_title=get_service_title(
+            f"{SERVICE_ID}_404",
+            "ВЫ НЕ ДОЛЖНЫ ПОКИДАТЬ ПРЕДЕЛЫ ИМПЕРИИ СУДАРЬ"
+        ),
+    ), 404
+
+@app.route("/settings")
+def settings_page():
+
+    return render_template(
+        "settings.html"
+    )
+
+def autostart_sites():
+    autostart_supervisor.tick()
+
+
+def delayed_autostart_sites():
+    autostart_supervisor.run(initial_delay=5)
+
+if __name__ == "__main__":
+    host = settings["hub"]["host"]
+
+    port = settings["hub"]["port"]
+
+    print("=" * 50)
+    print("Hub_LII")
+    print("=" * 50)
+    print(f"HOST: {host}")
+    print(f"PORT: {port}")
+    print("=" * 50)
+    log_service_started(SERVICE_ID, host, port)
+    threading.Thread(
+        target=delayed_autostart_sites,
+        name="hub-autostart",
+        daemon=True
+    ).start()
+    app.run(
+        host=host,
+        port=port,
+        debug=False
+    )

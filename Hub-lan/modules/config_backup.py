@@ -1,0 +1,197 @@
+"""Archive configuration and service catalogs with consistent SQLite snapshots."""
+from contextlib import closing
+from datetime import datetime
+import os
+from pathlib import Path
+from shutil import copymode
+import sqlite3
+import stat
+import tempfile
+from time import monotonic
+from uuid import uuid4
+import zipfile
+
+from common_config import json_file_lock
+from audit_logging import log_event
+from home_documents import CONFIG_NAMES
+from home_network_backup import DIRECTORY, PREVIOUS, refresh, snapshot_lock, verify
+from service_folders import SERVICES as STORAGE_FOLDERS
+
+
+HOME_FILES = {
+    *(Path(name + '.json') for name in CONFIG_NAMES),
+    Path('homelan_history/homelan_state.json'),
+    Path('.homelan-transaction.json'),
+}
+SQLITE_SUFFIXES = {'.sqlite', '.sqlite3', '.db'}
+SQLITE_SIDECARS = ('-wal', '-shm', '-journal')
+EXCLUDED_FOLDERS = {Path(name) for name in (*STORAGE_FOLDERS, DIRECTORY, PREVIOUS, 'backups')}
+EXCLUDED_FOLDERS.add(Path('chatlan_catalog/models'))
+
+
+def is_reparse_point(path):
+    attributes = path.lstat()
+    return stat.S_ISLNK(attributes.st_mode) or bool(
+        getattr(attributes, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    )
+
+
+def is_sqlite(path):
+    if path.suffix.lower() not in SQLITE_SUFFIXES or is_reparse_point(path):
+        return False
+    if not stat.S_ISREG(path.lstat().st_mode):
+        return False
+    with path.open('rb') as stream:
+        return stream.read(16) == b'SQLite format 3\x00'
+
+
+def is_sqlite_sidecar(path):
+    for suffix in SQLITE_SIDECARS:
+        if path.name.endswith(suffix):
+            database = path.with_name(path.name.removesuffix(suffix))
+            return database.exists() and is_sqlite(database)
+    return False
+
+
+def raise_walk_error(error):
+    raise error
+
+
+def config_entries(config_dir, backup_dir):
+    for current, directories, filenames in os.walk(config_dir, followlinks=False, onerror=raise_walk_error):
+        current = Path(current)
+        at_root = current == config_dir
+        directories[:] = [
+            name for name in sorted(directories)
+            if (current / name).relative_to(config_dir) not in EXCLUDED_FOLDERS
+            and not (at_root and name.startswith(('.homelan-network-building-', '.log-trim-')))
+            and current / name != backup_dir
+            and not is_reparse_point(current / name)
+        ]
+        if not at_root:
+            yield current, True
+        for name in sorted(filenames):
+            path = current / name
+            relative = path.relative_to(config_dir)
+            if relative in HOME_FILES or is_sqlite_sidecar(path):
+                continue
+            if (at_root or relative.parts[0] in {'users', 'hub_catalog', 'infolan_catalog', 'homelan_history'}) and (
+                name.endswith(('.json.tmp', '.json.lock'))
+                or at_root and (name in {'log.txt.lock', 'auth_log.txt.lock'}
+                    or name.endswith('.lock') and name.startswith(('homelan-', '.user-storage-', '.sharelan-')))
+            ):
+                continue
+            if not is_reparse_point(path) and stat.S_ISREG(path.lstat().st_mode):
+                yield path, False
+
+
+def snapshot_sqlite(path, destination):
+    for suffix in SQLITE_SIDECARS:
+        sidecar = path.with_name(path.name + suffix)
+        if sidecar.is_symlink() or sidecar.exists() and (
+            is_reparse_point(sidecar) or not stat.S_ISREG(sidecar.lstat().st_mode)
+        ):
+            raise OSError('SQLite sidecar must be a regular file: ' + sidecar.name)
+
+    last_progress = monotonic()
+    fewest_remaining = float('inf')
+
+    def check_progress(status, remaining, total):
+        nonlocal last_progress, fewest_remaining
+        if status == sqlite3.SQLITE_OK and remaining < fewest_remaining:
+            last_progress = monotonic()
+            fewest_remaining = remaining
+        elif status != sqlite3.SQLITE_DONE and monotonic() - last_progress > 15:
+            raise TimeoutError('SQLite backup is not making progress: ' + path.name)
+
+    with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as source, \
+            closing(sqlite3.connect(destination)) as target:
+        source.backup(target, pages=128, progress=check_progress, sleep=0.05)
+        target.execute('PRAGMA journal_mode=DELETE')
+        if target.execute('PRAGMA quick_check').fetchone() != ('ok',):
+            raise sqlite3.DatabaseError('SQLite backup integrity check failed: ' + path.name)
+
+
+def write_group(archive, config_dir, files):
+    for relative in sorted(files):
+        path = config_dir / relative
+        if path.exists() and not is_reparse_point(path) and stat.S_ISREG(path.lstat().st_mode):
+            archive.write(path, relative)
+
+
+def write_config(archive, config_dir, backup_dir, staging):
+    # Keep multi-document transactions and the Home network manifest together.
+    with json_file_lock(config_dir / 'homelan-documents'), snapshot_lock(config_dir):
+        history = config_dir / 'homelan_history'
+        if (history.exists() or history.is_symlink()) and is_reparse_point(history):
+            raise OSError('HomeLAN history directory must be local')
+        write_group(archive, config_dir, HOME_FILES)
+        network = config_dir / DIRECTORY
+        if network.exists():
+            manifest = verify(network)
+            paths = [network / name for name in ('manifest.json', *manifest['files'])]
+            for directory in sorted({parent for path in paths for parent in path.parents
+                                     if parent.is_relative_to(network)}):
+                archive.write(directory, directory.relative_to(config_dir))
+            for path in paths:
+                archive.write(path, path.relative_to(config_dir))
+
+    database_copy = staging / 'database.sqlite3'
+    for path, directory in config_entries(config_dir, backup_dir):
+        relative = path.relative_to(config_dir)
+        if directory:
+            archive.write(path, relative)
+        elif is_sqlite(path):
+            snapshot_sqlite(path, database_copy)
+            copymode(path, database_copy)
+            archive.write(database_copy, relative)
+            database_copy.unlink()
+        elif path.parent == config_dir and path.name in {'log.txt', 'auth_log.txt'}:
+            with json_file_lock(path):
+                if is_reparse_point(path):
+                    raise OSError('Config file changed to a link during backup: ' + relative.as_posix())
+                archive.write(path, relative)
+        else:
+            if is_reparse_point(path):
+                raise OSError('Config file changed to a link during backup: ' + relative.as_posix())
+            archive.write(path, relative)
+
+
+def create_backup(config_dir, backup_dir):
+    config_dir, backup_dir = Path(config_dir).absolute(), Path(backup_dir).absolute()
+    stamp = datetime.now().strftime('%d.%m.%Y-%H.%M.%S') + '-' + uuid4().hex
+    target = backup_dir / f'backup-config-{stamp}.zip'
+    stage = 'prepare_archive'
+    try:
+        if config_dir == backup_dir:
+            raise ValueError('Config backup output must use a separate directory')
+        config_dir.mkdir(parents=True, exist_ok=True)
+        if is_reparse_point(config_dir) or (
+            (backup_dir.exists() or backup_dir.is_symlink()) and is_reparse_point(backup_dir)
+        ):
+            raise OSError('Config and backup directories must be local')
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        stage = 'home_network'
+        refresh(config_dir, force=True)
+        stage = 'write_archive'
+        with tempfile.TemporaryDirectory(prefix='.building-', dir=backup_dir) as folder:
+            staging = Path(folder)
+            temporary = staging / 'config.zip'
+            with zipfile.ZipFile(temporary, 'x', compression=zipfile.ZIP_DEFLATED,
+                                 compresslevel=1, strict_timestamps=False) as archive:
+                temporary.chmod(0o600)
+                write_config(archive, config_dir, backup_dir, staging)
+            stage = 'verify_archive'
+            with zipfile.ZipFile(temporary) as archive:
+                if archive.testzip() is not None:
+                    raise OSError('Config backup verification failed')
+            stage = 'publish_archive'
+            temporary.rename(target)
+    except Exception as error:
+        if isinstance(error, sqlite3.Error):
+            stage = 'sqlite_snapshot'
+        code = getattr(error, 'sqlite_errorname', None) or getattr(error, 'errno', None) or '-'
+        log_event('hub', 'CONFIG_BACKUP_FAILED', f'stage={stage} exception={type(error).__name__} code={code} level=ERROR')
+        error.project_logged = True
+        raise
+    return target

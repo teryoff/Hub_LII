@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }}</title>
+    <meta name="zim-reader-error" content="Страница не найдена">
+    <link rel="icon" type="image/x-icon" sizes="16x16 24x24 32x32 48x48 64x64" href="/static/icons/cube-404.ico">
+    <style>
+        html, body { margin: 0; background: #222222; }
+        .error-breadcrumb {
+            position: fixed;
+            top: 8px;
+            left: 8px;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            height: 32px;
+            color: #9ca3af;
+            font: 500 14px/1 "Segoe UI", sans-serif;
+            white-space: nowrap;
+            user-select: none;
+        }
+        .error-breadcrumb a { color: inherit; text-decoration: none; }
+        .error-breadcrumb .separator { font-size: 16px; }
+        .error-breadcrumb .current, .error-breadcrumb a:hover { color: #fff; }
+        main {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            overflow: hidden;
+            padding: 48px 12px;
+        }
+        .error-content {
+            display: grid;
+            justify-items: center;
+            gap: 18px;
+            flex: 0 0 auto;
+            font: 700 16px/1.2 Consolas, monospace;
+            text-size-adjust: none;
+            -webkit-text-size-adjust: none;
+            user-select: none;
+        }
+        .error-art, .error-caption {
+            margin: 0;
+            font: inherit;
+            font-variant-ligatures: none;
+            white-space: pre;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .error-art { color: rgb(200, 80, 200); }
+        .error-caption {
+            color: #ff38a9;
+            line-height: 1;
+            text-align: left;
+            text-shadow: 0 0 .6em #ff38a980;
+        }
+        .error-return {
+            display: grid;
+            grid-template-columns: repeat(121, 1ch);
+            grid-auto-rows: 1em;
+            width: max-content;
+            color: inherit;
+            text-decoration: none;
+            pointer-events: none;
+        }
+        .error-return span { display: block; line-height: 1; text-align: center; pointer-events: auto; }
+        .error-return:focus-visible { outline: 1px solid currentColor; outline-offset: 5px; }
+    </style>
+</head>
+<body>
+<nav class="error-breadcrumb" aria-label="Breadcrumb">
+    <span>Hub_LII</span><span class="separator" aria-hidden="true">&rsaquo;</span>
+    <a href="{{ hub_url() }}">Hub</a><span class="separator" aria-hidden="true">&rsaquo;</span>
+    <span class="current">404</span>
+</nav>
+<main>
+<div class="error-content">
+<pre class="error-art" role="img" aria-label="ASCII-арт страницы 404" draggable="false">                                                ..',;:cldxkkOkkkkkkxddolc;'..
+                                           ..,:oxkkO00KKKK00KXKXXXNNNNXNXXKKK0kdl:;'..
+                                       .,:ldkkO0KKKKXXXNWNWWWWWPIANOCONCERWWWWWWWWNNX0kdl;'.
+                                   .,coxkO0KKXXNWWWWWTONO.1(1957)SONATAFORPIANO(1958)SONWWNXOdc,.
+                               .':odxk0XNNNNWWWWATAFORCLARINETANDPIANO,OP.1(1959)INVENTIONSFOWRWXkl,.
+                            .,cdxkOKXNWWWWWPIANO,OP.2(1961-1962)STRINGQUARTETNO.1INAMAJOR,OP.3(1WWWNKxc.
+                         .,coxk0KXNNW969-1970)PIANOCONCERTONO.2,OP.4(1966-1971)STRINGQUARTETNO.2INCMWWNXkl'
+                      ..:odxk0XNNWWAJOWR,OP.5(1973-1975)OPERA,THEMERCHANTOFVEWWNICE(1968-1982)PIANOCONCEWNXkc.
+                    .'coxkO0KXNWWWRTONO.1(1957)SONATAFORPIANO(1958)SONATAFORCLARINETANDPIANO,OP.1(1959)INVWWNKx;.
+                  .;odxkO0XNNNWENTIONSFORPIANO,OP.2(1961-1962)STRINGQUARTETNO.1INAMAJOR,OP.3(1969-1970)PIANOCWWNKo.
+                .:oxkk00KKXNWONCERTONWO.2,OP.4(1966-1971)STRINGQUARTETNO.2INCMAJOR,OP.5(1973-1975)OPERA,THEMERCWWWNo.
+             .,coxkkOO0XX00NWHANTOFVWWWENICE(1968-1982)PIANOCONCERTONO.1(1957)SONATAFORPIANO(1958)SONATAFORCLARINWWWKc.
+            ,clodxkkOOXWXKNETANDPIANO,OP.1WW(1959)INVENTIONSFORPIANO,OP.2(1961-1962)STRINGQUARTETNO.1INAMAJOR,OP.3(19W0,
+          ,ccllodxdxkOK6X0KW9-1970)PIANOCWWWONCERTONO.2,OP.4(1966-1971)STRINGQUARTETNO.2INCMAJOR,OP.5(1973-1975)OPERA,WNl
+        .:lclodxxxxxkkO0XNWTHEMERCHANWWTOWNWWWWFVENICE(1968-1982)PIANOCONCERTONO.1(1957)SONATAFORPIANO(1958)SONATAFORCLAWd
+       '::cclooodxxxOK0oOXWRINWWWWWETWWWWWWANWDPIANO,OP.1(1959)INVENTIONSFORPIANO,OP.2(1961-1962)STRINGQUARTETNO.1INAMAJOWx
+     .,;;;:cllllllldkOOxOKNWWNXNR,WWOP.WWWWWWNWWWW3(1969-1970)PIANOCONCERTONO.2,OP.4(1966-1971)STRINGQUARTETNO.2INCMAJOR,ONl
+    .',;;,;:llclclc:dxoxOXNNWXxOXWP.5(1973-WWWWWWW1W975)OPERA,THEMERCHANTOFVENICE(1968-1982)PIANOCONCERTONO.1(1957)SONATAFO0,
+   ..',,,',::::c,,,;cdoxOKKXXKkxkKNWRPIANO(1WNW9W58)SWWWONATAFORCLARINETANDPIANO,OP.1(1959)INVENTIONSFORPIANO,OP.2(1961-196Nx
+  .....'...,,',;'''',lxxOKKXKKXKK0K0XW2WNWW)SWWWWTRINWXXNWWWGQUARTETNO.1INAMAJOR,OP.3(1969-1970)PIANOCONCERTONO.2,OP.4(1966-X,
+ .............',''''',:llkkkkkkkkxkOO0NW1WNW971WWWWWW)WWWWNNNWWWSTRINGQUARTETNO.2INCMAJOR,OP.5(1973-1975)OPERA,THEMERCHANTOFVd
+ ..............'''''''',;;cclloooolodxkOKNWXXWNNNWENWWICEWWN(1968-1982)PIANOCONCERTONO.1(1957)SONATAFORPIANO(1958)SONATAFORCWK.
+.............'''',,,,,,,;:lc;,',,;::clldOKWWXXXNXXNNWWWLAWNWRINWETANDPIANO,OP.1(1959)INVENTIONSFORPIANO,WOWP.2(1961-1962)STRIN,
+............'',,,;,,,,,,;,ldo;,'...',;:clkKNWWXXXK0NNWWNNNXNWWWWWWNGQUARTETNO.1INAMAJOR,OP.3(1969-1970)PIANOCONCERTONOW.2,OPWK:
+...........',,;;;;;;;;;,,';clc;,'''....';cok0NWXKXKXXNNXXXNNW.4(1966-1971)STRINGQUARTETNO.2INCMAJOR,OP.5(1973-1975)OPERA,THEWXd
+..........',,,;;;;;;;;;;;,,lol:;,,'''''..';ox0KXXKKXXKK0XXXNNNWWWMERCHANTOFVENICE(1968-1982)PIANOCONCERTONO.1(1957)SONATAFORPWK,
+.........'',;;;;;;;,;;;;,;,,:c::;,,'''''...,cok0XXXKKXK0O0XXNNNWWIANO(1958)SONATAFORCLARINETANDPIANO,OP.1(1959)INVENTIWWONSFONX0.
+........'',,;;;;;;;;,,,,,;;,,cc:;;,,''''''...;:d0KXK0K0OOO0K0XWRPIWANO,WOPWW.2(1961-1962)STRINGQUARTETNO.1INAMWWAJOWWWR,OP.3(1WNk.
+ ........',,;;;,,;;;,,',,,,,,,::;;,,,,''''.....;dNK0KKK0OOO0O0KKKKXXXXWNNNNNNNW969-1970)PIANOCONCERTONO.2,OPWWWWWWNXXXKWW.4(1966W0,
+ .......',,;'.''.';;,,''.',,'',,,,;,,,,,''......,dOOKKKKKKKKOOO0000K00KOOOOkkO0XXXXNWW-1971)STRINGQUARTEWWTNWNNNXOl:cxXO.2INCMAJOWXc
+ ......''',,',,'''..'.','.''.'''''',,,,,'''......;lOK00XXXNKKKKK0OkkkkOOOOO00Ok0000000KXNWWR,OWWWPWW.5WWWWWWWNNNK:''':oxkxoccccokKNXc
+ .....'''''',,,,''''..','....''''''',,,',''.......:kKXNNNNXXXKKKKK0O0O0000OkxdddodddxxdxkOKXNW(1WWWWWWNXKOKK0kkko,''',,,,,,,,,,,,,lkk'
+  .....'..'',,,,''''''...'''...'..'''''''''''.....cKNNWW9WNNWWWWWWWWWWWNXd:,..':clolooooddddxkKXNNNXK0OO0KOdol;,;,,;,,;;;;;;;;;,,,,,ol
+  .......''',,'''''',,,,,,''....................'.oXWW73-1W975)OPERA,WWWTXdoxkxolc;;;;;','..,:cdOOO0Okdxxol;;;;;;;;;,,;;;;;;;;;,,,,;;o.
+  .......'''''','''''',,''''.'............'.....';ONHEMERCHANTOFWKOdolc::;,,''..........';,,,,,,c;ccl:,:c;;;,,,;;;;::::::;;;;;,,,,';,;
+  .........''''''''',,',''''''''................,dXWWVENICWN0xl:;.   .,,,,'''''''...'''........'.,lxOk::c,,'.'',;;::ccccc::::;,'',,,;,
+  ............''',,,,,','''''.'................;xXWE(1NX0kl:,,,,,,'.  .,,,,,,,,,,''',,'.........:xXW968kol'..'',;;:::cc::::cc::::::kKc
+   ...........'''',''''''''''.'...............,dk0XK0kdo:,'........'.  .,;,,,;;;;,,''''........;lOXW-19WNx...'',,;;::cccccc::clllcdWW:
+   ............''''''''''''''.................,codol:;,,,'.     ........',;;,,',,,;,''.......;:,ckKW82)PI0....',,,;:cccc;;ccccclccoXN;
+    .............'''''''''''''................,l:;,'',;,,'....        ...'''...'...,'''...':x0O;lOXWANOCON'...''',;:cclc::::::::ccc0N;
+     .................'''......................'...,;;;,,''....       .....'.............,xWXNXdcONNCERTO0.....'',;::ccc::;;;:cdoc:xN:
+     .............................................';;;;,,,'.....      ....'','     .... ..oWWWWk;dNNWO.1(Wl.....'',;;:::lc..,dXWNXkOWl
+     ............................................',;;;,,,,''....      ....'...           .dN195KdlX7)SONATWx.......',,;lOXl'dWAFORXXPO.
+      ....................................'......co:;;;,,,''....     ........ .          .0WWWIXOl0WANO(1958Nxcc,..,llokK)SONATAFOWRCXo
+        .................................'......;OLd::;;,,'....     ...........         .xARIWWXNxKWWNETANDPIANOWN0dXNWNW,OP.1(1959)INK:
+        .......................................':kNx::;,,,'...   .......''''. .       .:KVENTW0KW00KWWIONSFORPKdXWIN0NXNANO,OP.2(1961WWK.
+       ........................................';lWO;;;,''..  ...........,'''''.     .x-1962NKK0WWWNWNk:;;cdN0'.,K)STRINGQUARTETNO.1IWNAk
+       ...... .................................';,kNo;,...    ....  ..   ..',;lo,..'kWMAJWWOW00OOKNKOd...........oR,OP.3(19WWNKXKKK0KW69W;
+       .......  ......................... ......:;:XW0c.   ..''..   .';:ldxk0NW-1WW970W)PNWWXkdoodXK:'...........,WIANOCONNXK0kdoxKNWCERTO.
+       .......................  ......... ......,::dNOW0o:cok0KNNKc..xWWNO.2,OP.4(1966-1971NOocl:lXl..............N)STRIN00O0O0NWKx0XXNWKo
+        ........................... . .. .'.''..':loxXGQUARTETNO.2IWNCMWAJOR,OP.5(1973-NNXKxl::;,,:........'......k19WNkc,dkkk0OkkxddO0k:.
+          ............'''''.............'cll:ccc:codxkKN75)OPERA,THEMERCHANTOFVWNNWENICNNKkl:;;,..,...............,NKd,'doooooolc:oxxxdl'
+                      ..'..'',,''.'.'',,;oOOdoldkkOKK0KXNE(1968-19WNXXNXX0xdxO00K0kKNXNNKOxc;,''..,...............,X0okNOdolc;,,;::cokOd.
+                 ..     .'',:cc:,,''','',oXNXXOk0NWW8WNXK0KK0Okxdol::c:::lc,,,:::cc:ox0Kkkl;,'..............  ....o2WWXxkxoc;,'...';lxk'
+                .        ..'''''.....','.,kKNWWNXXN)PWWIWWNX0xoc:codl:cc::;;'......';cdddl;,,'..   ......  .......xANKOOOOko:,,',,,',:'
+              .. ...     ..........,;,'...'cdKNNOWWCONWCENXXX0O000kkkxddxxddc,......':xOxc,,'...   .',,......... ,0RXK0Okxl;::,,.....
+              .......  ...      ...','......',:oxOO00XWTWOXOXXWNKkO0OkxkO000Ooc,....';oko;,''.,'.  ..'.. .........0NOKxxdlcc;.
+              .......               ...............;;,':cokdxO0KOdlcclollldOKK0d,...'lxxc;''..c,    ...  .........x.10ddcdo,
+               ........               .....................':oxddo;'''.',:lk0KNNKl,;lkOO:,'..;c.   ..... .........O(1WKX0k;
+                ..........               ................,,;;:,'''..''..';clx0NNNKx;oKKx;''::::'',...':kNk...... 'N957)WKo.
+                  ....                     .............;l::;''..''',''..';::coOXO;,:OKx:;lxxl;c.....,xONSd..   .xONATAFW,
+                                                .........;xxc'....''''','..';:lOX0'';lol:ckKOxdxdc;'.'cldkOK0c;c0WORPIANO;
+                                                          .. ........''',,'';lokX0'';;cclxXW(N0OdOXNkol,....;dXX1958)SOKKN'
+                                                                 ......',;clld0OKO;,:loox0WNATAFW0NORCW:... .oNLARINETAW;kK.
+                                                                 ......';dxOKXXK0dcdxO0olokWNDPIANWO,OPx..'.:N.1(1959W)IO'xd
+                                                                 ......''lxxXWWWWXOO0XWWooOXXNVEWNTIONSK;c.:KFORPWWWWWIAN0;Od
+                                                                  .....'':oc0WWXNWNXXXWOKcX,OP.W2Wk0(19WdclNW61-1962WW)STRK:;
+                                                                   ...';oxo:xXNXNNIWKOXNWxKGNWQUWWocAWR0...dWNNTETNOW.1INWNk'
+                                                                    .:xdxKNKdXN0KKWN0xOWNxKANNMAJWOWRWWWl..lWNW,OP.3WWNX0lok:
+                                                                     ....',:ddkkdx0NOd0K0kKWWW(WWN19WNXWW,.,O0KKN0old:,..:K0;
+                                                                               .....'';oc:xX0OKK0Olodxodk.  'c;'.        .'c.
+                                                                           ....  .    ..   .cdl'..    ...    .
+                                                                           ...,....  .OXc  ;OXNK'
+                                                                              ...    .:xo. 'ckKNk
+                                                                                      .,:....;ll:</pre>
+<pre class="error-caption"><a class="error-return" href="/" aria-label="На главную" draggable="false"><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>╗</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>╗</span><span> </span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>╗</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>╗</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span>
+<span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>╔</span><span>═</span><span>═</span><span>═</span><span>═</span><span>╝</span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>╔</span><span>═</span><span>═</span><span>═</span><span>═</span><span>╝</span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>╔</span><span>═</span><span>═</span><span>═</span><span>█</span><span>█</span><span>╗</span><span>╚</span><span>═</span><span>═</span><span>█</span><span>█</span><span>╔</span><span>═</span><span>═</span><span>╝</span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>╔</span><span>═</span><span>═</span><span>═</span><span>═</span><span>╝</span><span>█</span><span>█</span><span>╔</span><span>═</span><span>═</span><span>═</span><span>█</span><span>█</span><span>╗</span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>╔</span><span>═</span><span>═</span><span>█</span><span>█</span><span>╗</span>
+<span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>╔</span><span>█</span><span>█</span><span>╗</span><span> </span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>╔</span><span>█</span><span>█</span><span>╗</span><span> </span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span>█</span><span>█</span><span>║</span>
+<span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>╔</span><span>═</span><span>═</span><span>╝</span><span> </span><span> </span><span>╚</span><span>█</span><span>█</span><span>╗</span><span> </span><span>█</span><span>█</span><span>╔</span><span>╝</span><span>█</span><span>█</span><span>╔</span><span>═</span><span>═</span><span>╝</span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span>╚</span><span>█</span><span>█</span><span>╗</span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>╔</span><span>═</span><span>═</span><span>╝</span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>║</span><span>╚</span><span>█</span><span>█</span><span>╗</span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span>█</span><span>█</span><span>║</span>
+<span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span>╚</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╔</span><span>╝</span><span> </span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╗</span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span> </span><span>╚</span><span>█</span><span>█</span><span>█</span><span>█</span><span>║</span><span>╚</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╔</span><span>╝</span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span>█</span><span>█</span><span>║</span><span> </span><span> </span><span> </span><span> </span><span> </span><span>╚</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╔</span><span>╝</span><span>╚</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╔</span><span>╝</span><span>█</span><span>█</span><span>║</span><span> </span><span>╚</span><span>█</span><span>█</span><span>█</span><span>█</span><span>║</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>█</span><span>╔</span><span>╝</span>
+<span>╚</span><span>═</span><span>═</span><span>═</span><span>═</span><span>═</span><span>═</span><span>╝</span><span>╚</span><span>═</span><span>═</span><span>═</span><span>═</span><span>═</span><span>═</span><span>╝</span><span> </span><span> </span><span>╚</span><span>═</span><span>═</span><span>═</span><span>╝</span><span> </span><span> </span><span>╚</span><span>═</span><span>═</span><span>═</span><span>═</span><span>═</span><span>═</span><span>╝</span><span>╚</span><span>═</span><span>═</span><span>═</span><span>═</span><span>═</span><span>═</span><span>╝</span><span> </span><span> </span><span>╚</span><span>═</span><span>╝</span><span> </span><span> </span><span>╚</span><span>═</span><span>═</span><span>═</span><span>╝</span><span> </span><span>╚</span><span>═</span><span>═</span><span>═</span><span>═</span><span>═</span><span>╝</span><span> </span><span> </span><span> </span><span> </span><span>╚</span><span>═</span><span>╝</span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span>╚</span><span>═</span><span>╝</span><span> </span><span> </span><span> </span><span> </span><span> </span><span> </span><span>╚</span><span>═</span><span>═</span><span>═</span><span>═</span><span>═</span><span>╝</span><span> </span><span> </span><span>╚</span><span>═</span><span>═</span><span>═</span><span>═</span><span>═</span><span>╝</span><span> </span><span>╚</span><span>═</span><span>╝</span><span> </span><span> </span><span>╚</span><span>═</span><span>═</span><span>═</span><span>╝</span><span>╚</span><span>═</span><span>═</span><span>═</span><span>═</span><span>═</span><span>╝</span><span> </span></a></pre>
+</div>
+</main>
+<script>
+(() => {
+    const main = document.querySelector('main');
+    const content = document.querySelector('.error-content');
+    function fit() {
+        const style = getComputedStyle(main);
+        const width = main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const height = main.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        const scale = Math.max(0, Math.min(width / content.scrollWidth, height / content.scrollHeight));
+        content.style.transform = 'scale(' + scale + ')';
+    }
+    fit();
+    new ResizeObserver(fit).observe(main);
+    document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>

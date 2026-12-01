@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ page_title }}</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/notice.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=20261130-heading-lines">
+    <script defer src="{{ url_for('static', filename='js/notice.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/service-auth.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/markdown.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+</head>
+<body>
+    <header class="project-header">
+        <nav class="breadcrumb-nav" aria-label="Навигация">
+            <span class="breadcrumb-root">Hub_LII</span>
+            <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+            <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
+            <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
+            <a class="breadcrumb-link breadcrumb-current" href="/" aria-current="page">CHATLAN</a>
+        </nav>
+    </header>
+    <main class="chat-layout">
+        <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Закрыть историю" hidden></button>
+        <aside class="chat-sidebar" id="chatSidebar" aria-labelledby="chatListTitle">
+            <div class="section-line sidebar-heading">
+                <h2 id="chatListTitle">ДИАЛОГИ</h2>
+                <button class="ui-button icon-button" type="button" id="newChat" title="Новый диалог" aria-label="Новый диалог">+</button>
+            </div>
+            <nav class="chat-list" id="chatList" aria-label="История диалогов"></nav>
+        </aside>
+        <section class="chat-workspace" aria-labelledby="chatTitle">
+            <div class="section-line chat-toolbar">
+                <button id="sidebarToggle" class="ui-button mobile-history" type="button" aria-controls="chatSidebar" aria-expanded="false">История</button>
+                <h1 id="chatTitle">НОВЫЙ ДИАЛОГ</h1>
+                <label class="model-choice">
+                    <span>Модель</span>
+                    <select id="modelSelect" aria-label="Модель" disabled></select>
+                </label>
+                <button id="deleteChat" class="ui-button" type="button" hidden>Удалить</button>
+            </div>
+            <div class="dialog-scroll" id="dialogScroll">
+                <div class="dialog-content">
+                    <button class="ui-button older" id="olderMessages" type="button" hidden>Ранние сообщения</button>
+                    <div class="message-list" id="messages" role="log" aria-label="Сообщения" aria-live="off"></div>
+                    <div id="emptyState" class="chat-empty"><h2>Чем помочь?</h2></div>
+                </div>
+            </div>
+            <form id="composer" class="composer">
+                <div id="pendingFiles" class="pending-files" aria-label="Прикреплённые файлы" hidden></div>
+                <div class="composer-field">
+                    <input id="textFiles" type="file" multiple hidden accept="text/*,.md,.json,.jsonl,.csv,.log,.yaml,.yml,.xml,.toml,.ini,.conf,.py,.js,.ts,.sh,.ps1,.bat,.c,.cpp,.h,.go,.rs,.java,.sql">
+                    <button id="attach" class="ui-button" type="button" aria-label="Прикрепить текстовый файл">Файл</button>
+                    <textarea id="prompt" rows="2" maxlength="16000" placeholder="Напиши сообщение…" aria-label="Сообщение"></textarea>
+                    <button id="send" class="ui-button send-button" type="submit" disabled>Отправить</button>
+                    <button id="stop" class="ui-button" type="button" hidden>Остановить</button>
+                </div>
+                <div id="chatStatus" class="chat-status" role="status"></div>
+            </form>
+        </section>
+    </main>
+    <dialog id="deleteDialog" aria-labelledby="deleteTitle">
+        <form method="dialog">
+            <h2 id="deleteTitle">Удалить диалог?</h2>
+            <div class="dialog-actions">
+                <button class="ui-button" value="cancel" autofocus>ОТМЕНА</button>
+                <button class="ui-button delete-confirm" value="delete">УДАЛИТЬ</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>

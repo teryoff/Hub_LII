@@ -1,0 +1,20 @@
+const CARD_ICON_FILES = {
+    infolan: "info.png",
+    camlan: "cam.png",
+    wholan: "who.png",
+    musiclan: "musik.png",
+    sharelan: "share.png",
+    notelan: "note.png",
+    financelan: "finans.png",
+    animelan: "anime.png",
+    youtubelan: "yt.png",
+    filmlan: "film.png",
+    ttlan: "TT.png",
+    lydkalan: "ludka.png",
+    drivelan: "drive.png",
+    homelan: "home.png",
+    zimlan: "zim.png",
+    boardlan: "board.png",
+    photolan: "photo.png",
+    chatlan: "chat.png"
+};
