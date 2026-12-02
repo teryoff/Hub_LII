@@ -34,6 +34,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible {
     margin-bottom: calc(-1 * var(--sidebar-bottom-gap));
     padding: 0 18px var(--sidebar-bottom-gap) 0;
     border-right: 1px solid rgba(255,255,255,.08);
+    background: #222;
 }
 .chat-sidebar::-webkit-scrollbar, .dialog-scroll::-webkit-scrollbar { display: none; }
 .section-line { display: flex; gap: 12px; align-items: center; min-height: 28px; min-width: 0; }
@@ -61,18 +62,18 @@ button:focus-visible, select:focus-visible, textarea:focus-visible {
 }
 .ui-button:active:not(:disabled) { background: #373737; }
 .icon-button { order: 1; width: 25px; min-height: 25px; padding: 0; font-size: 17px; }
-.chat-list { display: grid; gap: 4px; }
+.chat-list { display: grid; gap: 5px; }
 .chat-item {
-    padding: 7px 10px;
+    padding: 0 12px;
     text-align: left;
     border: 1px solid transparent;
     border-left: 3px solid transparent;
     background: transparent;
     border-radius: 8px;
     color: #b4b4b4;
-    min-height: 36px;
+    min-height: 43px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 650;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -170,8 +171,11 @@ dialog h2 { font-size: 15px; margin: 0 0 18px; }
     .chat-sidebar { padding-right: 26px; }
 }
 @media (max-width: 1050px) {
-    .chat-layout { grid-template-columns: 180px minmax(0, 1fr); gap: 20px; }
+    .chat-layout { grid-template-columns: 210px minmax(0, 1fr); gap: 20px; }
     .chat-sidebar { padding-right: 12px; }
+}
+@media (min-width:701px) and (max-width:1050px) {
+    .chat-item { padding-left:10px; font-size:11px; }
 }
 @media (max-width: 700px) {
     .chat-layout { display: block; padding: 0 10px max(8px, env(safe-area-inset-bottom)); }
@@ -183,15 +187,16 @@ dialog h2 { font-size: 15px; margin: 0 0 18px; }
         left: 0;
         bottom: 0;
         z-index: 100;
-        width: min(260px, 81vw);
+        width: 226px;
         margin-bottom: 0;
-        padding: 18px 12px 12px;
+        padding: 18px 18px 16px;
         border-right: 0;
         background: #222;
         visibility: hidden;
         transform: translateX(-100%);
     }
     .chat-sidebar[data-open] { visibility: visible; transform: none; }
+    .chat-item { min-height:45px; }
     .sidebar-backdrop { display: block; position: fixed; z-index: 99; inset: var(--project-header-height) 0 0; border: 0; background: #0008; }
     .mobile-history { display: block; }
     .chat-toolbar { flex-wrap: wrap; gap: 6px; padding-bottom: 4px; }

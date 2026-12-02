@@ -70,6 +70,7 @@
     coverButton.onclick = () => setPlayerOpen(overlay.hidden);
     byId('musicPlayerClose').onclick = () => setPlayerOpen(false);
     menu.onclick = () => setSidebar(!sidebar.classList.contains('is-open'));
+    matchMedia('(max-width:700px)').addEventListener('change', () => setSidebar(false));
     scrim.onclick = () => setSidebar(false);
     sidebar.addEventListener('click',event => { if(event.target.closest('[data-library-section],.music-library-nav-shortcut')) setSidebar(false); });
     byId('musicSearchForm').addEventListener('submit',() => setSidebar(false));

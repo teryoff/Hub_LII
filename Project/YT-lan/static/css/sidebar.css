@@ -19,7 +19,7 @@ body:not(.video-watching) #content {
 #sidebar {
     position:static; top:auto; display:flex; flex-direction:column;
     min-height:0; height:auto; background:#222;
-    margin-bottom:calc(-1 * var(--content-bottom-gap)); padding:0 18px var(--content-bottom-gap) 0;
+    margin-bottom:calc(-1 * var(--content-bottom-gap)); padding:0 18px 0 0;
     border:0; border-right:1px solid rgba(255,255,255,.08); border-radius:0;
     box-shadow:none;
 }
@@ -62,19 +62,19 @@ body:not(.video-watching) :is(.video-toolbar,.title-stack) { min-height:28px; }
     #sidebar { padding-right:26px; }
 }
 @media(max-width:1050px) and (min-width:701px) {
-    body:not(.video-watching) #content { display:grid; grid-template-columns:180px minmax(0,1fr); gap:20px; padding-right:20px; }
+    body:not(.video-watching) #content { display:grid; grid-template-columns:210px minmax(0,1fr); gap:20px; padding-right:20px; }
     #sidebar { position:static; width:auto; padding-right:12px; transform:none; transition:none; }
     #sidebar .folder { padding-left:10px; font-size:11px; }
     .sidebar-toggle,.sidebar-backdrop,body.sidebar-open .sidebar-backdrop { display:none; }
 }
 @media(max-width:768px) {
-    #sidebar .sidebar-header,.video-toolbar { margin-bottom:10px; }
+    .video-toolbar { margin-bottom:10px; }
 }
 @media(max-width:700px) {
     body:not(.video-watching) #content { display:block; padding:0 14px var(--content-bottom-gap); }
     #sidebar {
         display:none; position:fixed; inset:48px auto 0 0; z-index:10200;
-        width:226px; height:auto; margin-bottom:0; padding:18px 18px 8px; background:#222;
+        width:226px; height:auto; margin-bottom:0; padding:18px 18px 0; background:#222;
         border-right:0; transform:none; transition:none;
     }
     body.sidebar-open #sidebar { display:flex; }

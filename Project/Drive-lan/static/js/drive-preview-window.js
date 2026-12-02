@@ -20,7 +20,7 @@ function assetButton(label, action) {
     return button;
 }
 
-export function createPreview({dialog, title, subtitle, content, footer, canDownload}) {
+export function createPreview({dialog, title, subtitle, content, footer, statusTemplate, canDownload}) {
     let request = null, player = null;
     function clear() {
         request?.abort();
@@ -34,6 +34,12 @@ export function createPreview({dialog, title, subtitle, content, footer, canDown
     }
     function onStatus(message, error) {
         if (error) ProjectNotice.error(message, {key:"drive-preview"});
+    }
+
+    function showPlaceholder(message) {
+        const status = statusTemplate.content.firstElementChild.cloneNode(true);
+        status.querySelector("strong").textContent = message;
+        content.replaceChildren(status);
     }
 
     dialog.addEventListener("close", () => { if (!dialog.open) clear(); });
@@ -52,12 +58,11 @@ export function createPreview({dialog, title, subtitle, content, footer, canDown
         updateMeta(entry);
         if (canDownload) footer.append(assetButton("СКАЧАТЬ", () => location.assign(downloadUrl(root.id, entry.path))));
         footer.hidden = !footer.childElementCount;
+        const supported = SUPPORTED.has(entry.kind);
+        dialog.classList.toggle("is-compact", !supported);
+        showPlaceholder(supported ? "ЗАГРУЗКА ПРЕДПРОСМОТРА" : "ПРЕДПРОСМОТР НЕДОСТУПЕН");
         dialog.showModal();
-        if (!SUPPORTED.has(entry.kind)) {
-            content.append(createElement("p", "preview-message", "ПРЕДПРОСМОТР НЕДОСТУПЕН"));
-            return;
-        }
-        content.append(createElement("p", "preview-message", "ЗАГРУЗКА ПРЕДПРОСМОТРА"));
+        if (!supported) return;
         try {
             const data = await requestJson(endpoint("/api/preview", root.id, entry.path), {signal});
             if (signal.aborted || !dialog.open) return;
@@ -114,7 +119,7 @@ export function createPreview({dialog, title, subtitle, content, footer, canDown
             }
         } catch (error) {
             if (signal.aborted || !dialog.open) return;
-            content.replaceChildren(createElement("p", "preview-message", error.message));
+            showPlaceholder(error.message);
             onStatus(error.message, true);
         }
     }

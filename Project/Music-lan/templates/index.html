@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="/static/css/header.css?v=20261104-ui-clean">
     <link rel="stylesheet" href="/static/css/ui-button.css?v=20261119-touch-buttons">
     <link rel="stylesheet" href="/static/css/library.css?v=20261201-title-line-height">
-    <link rel="stylesheet" href="/static/css/music-shell.css?v=20261202-search-position">
+    <link rel="stylesheet" href="/static/css/music-shell.css?v=20261203-sidebar">
     <link rel="stylesheet" href="/static/css/music-player.css?v=20261130-connect-button">
     <link rel="stylesheet" href="/static/css/track-card.css?v=20261129-spectrum">
     <link rel="stylesheet" href="/static/css/mobile-player.css?v=20261130-cover-tap">
@@ -131,8 +131,10 @@
 </div>
 <div id="musicQueue" class="music-popover" popover="manual" role="dialog" aria-label="Очередь" hidden><div id="musicQueueItems"></div></div>
 <div id="musicEqualizer" class="music-popover" popover="manual" role="dialog" aria-label="Настройки звука" hidden>
-    <h2>Настройки звука</h2>
-    <button class="music-popover-close" type="button" title="Закрыть настройки звука" aria-label="Закрыть настройки звука" data-close>×</button>
+    <header>
+        <h2>Настройки звука</h2>
+        <button class="ui-button music-popover-close" type="button" title="Закрыть настройки звука" aria-label="Закрыть настройки звука" data-close>×</button>
+    </header>
     <div id="musicEqualizerBands" class="music-eq-grid">
         <label id="musicConnectVolumeBand" class="music-eq-band" hidden>
             <output>—</output>
@@ -143,8 +145,10 @@
 </div>
 <dialog id="musicShare" class="music-dialog"><header><h2>Поделиться треком</h2><button class="ui-button" type="button" title="Закрыть" aria-label="Закрыть" data-close>×</button></header><canvas width="720" height="960" aria-label="Карточка трека"></canvas><button id="musicShareSave" class="ui-button" type="button" title="Сохранить карточку трека">СОХРАНИТЬ КАРТОЧКУ</button></dialog>
 <div id="musicConnectDevices" class="music-popover" popover="manual" role="dialog" aria-labelledby="musicConnectTitle" hidden>
-    <h2 id="musicConnectTitle">Устройства воспроизведения</h2>
-    <button class="music-popover-close" type="button" title="Закрыть список устройств" aria-label="Закрыть список устройств" data-close>×</button>
+    <header>
+        <h2 id="musicConnectTitle">Устройства воспроизведения</h2>
+        <button class="ui-button music-popover-close" type="button" title="Закрыть список устройств" aria-label="Закрыть список устройств" data-close>×</button>
+    </header>
     <p id="musicConnectStatus" role="status" hidden></p>
     <div id="musicConnectList"></div>
 </div>
@@ -152,7 +156,7 @@
 window.MusicLibraryRoutes = {{ library_routes|tojson }};
 </script>
 {% for script in ['player-popovers','equalizer','playback-queue','playback-timeline','mobile-session','artwork','playback-state','cover-spectrum','library-likes','library-breadcrumbs','track-rows','desktop-player','mobile-player-sheet','music-parallax','track-card'] %}
-<script defer src="/static/js/{{ script }}.js?v={{ '20261130-connect-button' if script == 'desktop-player' else '20261127-buffered-cover' if script == 'artwork' else '20261117-cover-hold' if script == 'mobile-player-sheet' else '20261127-buffered-cover' if script == 'track-card' else '20261108-sequential-tracks' if script == 'track-rows' else '20261108-favorite-folders' if script == 'library-breadcrumbs' else '20261130-spectrum-flip' if script == 'cover-spectrum' else '20261130-connect-repeat' if script == 'mobile-session' else '20261130-connect-popover' if script == 'player-popovers' else '20261127-artist-mix' if script == 'playback-queue' else '20261130-mobile-volume' }}"></script>
+<script defer src="/static/js/{{ script }}.js?v={{ '20261203-sidebar' if script == 'desktop-player' else '20261127-buffered-cover' if script == 'artwork' else '20261117-cover-hold' if script == 'mobile-player-sheet' else '20261127-buffered-cover' if script == 'track-card' else '20261108-sequential-tracks' if script == 'track-rows' else '20261108-favorite-folders' if script == 'library-breadcrumbs' else '20261130-spectrum-flip' if script == 'cover-spectrum' else '20261130-connect-repeat' if script == 'mobile-session' else '20261130-connect-popover' if script == 'player-popovers' else '20261127-artist-mix' if script == 'playback-queue' else '20261130-mobile-volume' }}"></script>
 {% endfor %}
 <script defer src="/static/js/music-mix.js?v=20261128-jam-four-rows"></script>
 <script defer src="/static/js/music-startup.js?v=20261119-shell-first" data-player-scripts="

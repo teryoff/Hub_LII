@@ -3,7 +3,7 @@
     display: grid;
     grid-template-columns: 210px minmax(0, 1fr);
     gap: 28px;
-    padding: 0 28px 0 16px;
+    padding: 0 28px 0 18px;
 }
 
 .hub-sidebar {
@@ -13,7 +13,7 @@
     display: flex;
     flex-direction: column;
     height: calc(100dvh - var(--project-header-height));
-    padding: 0 18px 18px 0;
+    padding: 0 18px 16px 0;
     overflow: auto;
     border-right: 1px solid var(--hub-line);
     background: #222;
@@ -65,10 +65,10 @@
 .hub-nav-item {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     width: 100%;
     min-height: 43px;
-    padding: 6px 12px;
+    padding: 0 12px;
     overflow-wrap: anywhere;
     border: 1px solid transparent;
     border-left: 3px solid transparent;
@@ -109,6 +109,7 @@
     stroke-linecap: round;
     stroke-linejoin: round;
 }
+.hub-nav-item svg { width:17px; height:17px; }
 
 .hub-view-actions {
     order: 2;
@@ -188,8 +189,9 @@
 }
 
 @media (min-width: 701px) and (max-width: 1050px) {
-    .hub-layout { grid-template-columns: 180px minmax(0, 1fr); gap: 20px; padding-right: 20px; }
+    .hub-layout { grid-template-columns: 210px minmax(0, 1fr); gap: 20px; padding-right: 20px; }
     .hub-sidebar { padding-right: 12px; }
+    .hub-nav-item { padding-left:10px; font-size:11px; }
 }
 
 @media (max-width: 700px) {
@@ -204,7 +206,7 @@
         z-index: 10200;
         width: 226px;
         height: calc(100dvh - var(--project-header-height));
-        padding: 18px 18px 12px;
+        padding: 18px 18px 16px;
         border-right: 0;
     }
     .hub-nav-item { min-height: 45px; }

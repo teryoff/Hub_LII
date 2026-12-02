@@ -1,7 +1,7 @@
 import { downloadUrl, endpoint, requestJson } from "./drive-api.js";
 import { createDriveDialogs } from "./drive-dialogs.js?v=20261201-explorer";
 import { fileIcon } from "./drive-icons.js?v=20261201-explorer";
-import { createPreview } from "./drive-preview-window.js?v=20261201-explorer";
+import { createPreview } from "./drive-preview-window.js?v=20261203-layout";
 import { createElement, formatBytes, formatDate, normalizePath, typeLabel } from "./drive-utils.js?v=20261201-file-details";
 
 const $ = id => document.getElementById(id);
@@ -9,12 +9,12 @@ const dialogs = createDriveDialogs($("driveDialog"));
 const canDownload = document.body.dataset.canDownload === "true";
 const preview = createPreview({
     dialog: $("previewDialog"), title: $("previewTitle"), subtitle: $("previewMeta"),
-    content: $("previewContent"), footer: $("previewFooter"), canDownload,
+    content: $("previewContent"), footer: $("previewFooter"), statusTemplate: $("drivePreviewStatus"), canDownload,
 });
 const sidebar = $("driveSidebar");
 const main = document.querySelector(".drive-main");
 const diskBadges = new Map();
-const mobile = matchMedia("(max-width: 760px)");
+const mobile = matchMedia("(max-width: 700px)");
 const menu = $("fileActions");
 const menuButtons = [...menu.querySelectorAll("button")];
 let roots = [], pins = [], defaultRoot = "", folder = null, entries = [];
@@ -179,6 +179,7 @@ function renderTools() {
 function showEmpty(text) {
     $("driveEmptyText").textContent = text;
     $("driveEmpty").hidden = !text;
+    $("driveFilePanel").hidden = Boolean(text);
 }
 
 function pinFor(root, entry) {

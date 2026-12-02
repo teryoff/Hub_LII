@@ -82,6 +82,7 @@ input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0
 #modeIncome.active{color:var(--positive);border-color:rgba(98,181,137,.36)}
 #modeExpense.active,.danger-button{color:var(--negative);border-color:rgba(213,107,115,.36)}
 .icon-button{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;font-size:17px}
+#entryClose{flex:0 0 34px;width:34px;min-width:34px;height:34px;min-height:34px;font-size:22px}
 
 #fireworksCanvas{display:none!important}
 

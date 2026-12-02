@@ -8,7 +8,7 @@
 .settings-sidebar {
     display:flex; flex-direction:column; min-height:0; overflow:auto;
     margin-bottom:calc(-1 * var(--sidebar-bottom-gap));
-    padding:0 18px var(--sidebar-bottom-gap) 0; border-right:1px solid rgba(255,255,255,.08); background:#222;
+    padding:0 18px 0 0; border-right:1px solid rgba(255,255,255,.08); background:#222;
 }
 .settings-heading { display:flex; align-items:center; flex-shrink:0; gap:12px; min-height:28px; margin-bottom:12px; }
 .settings-heading h2 { flex:none; margin:0; color:#fff; font-size:13px; font-weight:800; line-height:normal; }
@@ -47,7 +47,7 @@
     padding:0 11px; margin-top:12px; background:#1c1c1c; border:1px solid rgba(255,255,255,.08); border-radius:6px; color:#737373;
 }
 .settings-search svg { display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
-.settings-search > span { flex:none; }
+.settings-search > span { flex:none; width:14px; height:14px; }
 .settings-search input {
 min-width:0; width:100%; padding:1px 2px; outline:none; border:0; background:none; color:#eee;
     font:11px/1.8 "Segoe UI", sans-serif; box-shadow:none;
@@ -92,23 +92,23 @@ min-width:0; width:100%; padding:1px 2px; outline:none; border:0; background:non
     .settings-sidebar { padding-right:26px; }
 }
 @media(max-width:1050px) {
-    .settings-page #content { grid-template-columns:180px minmax(0,1fr); gap:20px; }
+    .settings-page #content { grid-template-columns:210px minmax(0,1fr); gap:20px; }
     .settings-sidebar { padding-right:12px; }
     .settings-room-select,.settings-section-link { padding-left:10px; font-size:11px; }
 }
 @media(max-width:768px) {
-    .settings-heading,.settings-main > section > .section-title { margin-bottom:10px; }
+    .settings-main > section > .section-title { margin-bottom:10px; }
 }
 @media(max-width:700px) {
     .settings-page #content { display:block; padding:0 14px 5px; }
     .settings-sidebar {
         display:none; position:fixed; inset:48px auto 0 0; z-index:10200; width:226px;
-        margin-bottom:0; padding:18px 18px 8px; border-right:0;
+        margin-bottom:0; padding:18px 18px 0; border-right:0;
     }
     .settings-sidebar.is-open { display:flex; }
     .settings-main { height:100%; }
     .settings-heading,.settings-main > section > .section-title { min-height:34px; }
-    .settings-room-select,.settings-section-link { min-height:45px; font-size:12px; }
+    .settings-room-select,.settings-section-link { min-height:45px; padding-left:12px; font-size:12px; }
     .settings-room-list .settings-room-select { min-height:36px; font-size:11px; }
     .settings-menu-button { display:inline-flex; width:32px; min-height:32px; padding:0; }
     .settings-menu-button svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; }
