@@ -1,11 +1,13 @@
 /Config/*
 !/Config/z.jpg
 /Updater/
+/.hub-update/
 /Исходные стили/
 /Offline/wheels/
 /Project/Home-lan/components/*.zip
 /Project/Home-lan/components/icudt*.dat
 **/.venv/
+**/gta6/
 **/runtime/
 **/node_modules/
 **/__pycache__/

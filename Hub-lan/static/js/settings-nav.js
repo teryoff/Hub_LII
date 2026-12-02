@@ -1,5 +1,5 @@
 (() => {
-    const nav = document.getElementById('settingsNav');
+    const nav = document.getElementById('settingsSidebar');
     const main = document.getElementById('settingsMain');
     const toggle = document.getElementById('settingsMenuToggle');
     const backdrop = document.querySelector('.hub-sidebar-backdrop');

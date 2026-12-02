@@ -61,6 +61,7 @@ from modules.video_catalog import install_video_catalog_routes
 from modules.board import install_board_routes
 from modules.share import install_share_routes
 from modules.journals import install_journal_routes
+from modules.updates import install_update_routes, update_in_progress
 from modules.start_guard import serialize_starts, serialize_lifecycle
 from modules.autostart import AutostartSupervisor
 from modules.config_backup import create_backup
@@ -322,6 +323,7 @@ install_video_catalog_routes(app)
 install_board_routes(app)
 install_share_routes(app)
 install_journal_routes(app)
+install_update_routes(app)
 
 HUB_STARTED_MONOTONIC = monotonic()
 LOG_METRICS_LOCK = threading.Lock()
@@ -1105,6 +1107,8 @@ def autostart_sites():
 
 
 def delayed_autostart_sites():
+    while update_in_progress():
+        sleep(1)
     autostart_supervisor.run(initial_delay=5)
 
 if __name__ == "__main__":

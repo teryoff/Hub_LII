@@ -1,0 +1,16 @@
+.update-panel { min-width: 0; }
+.update-panel + .update-panel { margin-block-start: 12px; }
+.update-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin: 0; }
+.update-details dt { font-size: 10px; font-weight: 800; color: #a4a4a4; }
+.update-details dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.update-source { grid-column: 1 / -1; }
+.update-warning { padding-left: 10px; border-left: 2px solid #ffcc00; overflow-wrap: anywhere; }
+.update-file-group { margin: 8px 0; font-size: 13px; }
+.update-file-group summary { cursor: pointer; }
+.update-files, .update-log { max-height: 18rem; overflow: auto; margin: 6px 0 0; padding: 0; list-style: none; }
+.update-files li, .update-log li { padding: 6px 4px; overflow-wrap: anywhere; border-bottom: 1px solid rgba(255,255,255,.07); }
+.update-log time { margin-right: 8px; color: #a4a4a4; }
+#admin-confirm-action { overflow-wrap: anywhere; white-space: pre-line; }
+@media (max-width: 480px) {
+    .update-details { grid-template-columns: minmax(0, 1fr); }
+}

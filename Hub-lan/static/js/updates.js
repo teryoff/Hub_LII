@@ -1,0 +1,108 @@
+(() => {
+    const get = id => document.getElementById(id);
+    const panel = get('updates');
+    const check = get('updateCheck');
+    const install = get('updateInstall');
+    const result = get('updateResult');
+    const groups = [...panel.querySelectorAll('[data-update-kind]')];
+    const labels = {
+        checked: 'Проверка завершена', installed: 'Обновление установлено', failed: 'Обновление прервано',
+        rolled_back: 'Восстановлена предыдущая версия', rollback_failed: 'Требуется ручное восстановление',
+    };
+    let status, timer, loading = false, submitting = false, lastPlan, lastLog;
+
+    function showText(id, value) { get(id).textContent = value || '—'; }
+
+    function draw(data) {
+        status = data;
+        if (data.csrf_token) document.querySelector('meta[name="csrf-token"]').content = data.csrf_token;
+        const candidate = data.candidate;
+        showText('updateRepository', data.repository);
+        showText('updateCurrentVersion', data.current_version);
+        showText('updateCandidateVersion', candidate?.version);
+        showText('updateCurrentSha', data.current_sha && (data.current_sha + (data.sha_from_version ? ' (по метке версии)' : '')));
+        showText('updateCandidateSha', candidate?.sha);
+        const warning = get('updateSourceWarning');
+        warning.hidden = !data.previous_repository;
+        warning.textContent = data.previous_repository ? `Источник изменился. Предыдущий адрес ${data.previous_repository}` : '';
+        check.disabled = submitting || !data.can_check;
+        install.disabled = submitting || !data.can_install;
+        get('updateFiles').hidden = !candidate?.id;
+        if (candidate?.id !== lastPlan) {
+            lastPlan = candidate?.id;
+            for (const group of groups) {
+                const files = (candidate?.files || []).filter(file => file.kind === group.dataset.updateKind);
+                group.querySelector('summary span').textContent = `· ${files.length}`;
+                group.querySelector('ul').replaceChildren(...files.map(file => {
+                    const line = document.createElement('li');
+                    line.textContent = file.path;
+                    return line;
+                }));
+            }
+        }
+        const latest = data.entries.at(-1);
+        if (latest?.time !== lastLog) {
+            lastLog = latest?.time;
+            get('updateLog').replaceChildren(...data.entries.slice().reverse().map(entry => {
+                const line = document.createElement('li');
+                const time = document.createElement('time');
+                time.textContent = new Date(entry.time * 1000).toLocaleTimeString('ru-RU');
+                line.append(time, entry.text);
+                return line;
+            }));
+        }
+        result.textContent = data.source_error || (data.busy ? (data.job === 'install' ? 'Установка и проверка запуска…' : 'Проверка GitHub…') :
+            labels[data.result] || (data.worker_ready ? '' : 'Системный процесс обновления недоступен'));
+    }
+
+    async function read(response) {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Сервис обновления недоступен');
+        return data;
+    }
+
+    function schedule(delay) {
+        clearTimeout(timer);
+        if (!panel.hidden) timer = setTimeout(refresh, delay);
+    }
+
+    async function refresh() {
+        if (panel.hidden || loading || submitting) return;
+        loading = true;
+        try {
+            const response = await fetch('/api/update', {signal: AbortSignal.timeout(4500)});
+            draw(await read(response));
+        } catch {
+            check.disabled = install.disabled = true;
+            result.textContent = status?.job === 'install' ? 'Ожидаем запуска Hub…' : 'Не удалось получить состояние обновления';
+        } finally {
+            loading = false;
+            schedule(status?.busy ? 1800 : 5500);
+        }
+    }
+
+    async function request(url, data) {
+        submitting = true;
+        check.disabled = install.disabled = true;
+        try {
+            const headers = data ? {'Content-Type': 'application/json'} : {};
+            await read(await fetch(url, {method: 'POST', headers, body: data ? JSON.stringify(data) : null}));
+        } catch (error) {
+            result.textContent = error.message;
+            schedule(3500);
+            return;
+        } finally {
+            submitting = false;
+        }
+        schedule(0);
+    }
+
+    check.onclick = () => request('/api/update/check');
+    install.onclick = () => {
+        if (!status?.can_install || !status.candidate) return;
+        const {id, sha} = status.candidate;
+        request('/api/update/install', {id, sha, repository: status.repository, sourceChanged: !!status.previous_repository});
+    };
+    get('settingsMain').addEventListener('settings:tab-change', () => schedule(0));
+    schedule(0);
+})();

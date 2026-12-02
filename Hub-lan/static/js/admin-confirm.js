@@ -8,7 +8,8 @@
     const names = {'/api/music/catalog':'Пересканировать музыкальный каталог', '/api/settings':'Изменить настройки Hub', '/api/backups/create':'Создать бэкап конфигов',
         '/restart-hub':'Перезапустить Hub', '/api/sessions/reset':'Сбросить все сессии', '/api/board/reset':'Сбросить доску — удалить весь рисунок',
         '/api/share/reset':'Очистить все файлы ShareLAN. Если корзина отключена, файлы удалятся безвозвратно. Сама корзина сохраняется.', '/api/accounts':'Создать аккаунт',
-        '/api/logs/auth/clear':'Удалить все записи журнала AUTH?', '/api/logs/log/clear':'Удалить все записи журнала LOG?'};
+        '/api/logs/auth/clear':'Удалить все записи журнала AUTH?', '/api/logs/log/clear':'Удалить все записи журнала LOG?',
+        '/api/update/install':'Установить обновление Hub'};
     for (const service of ['animelan','filmlan','youtubelan']) {
         names[`/api/video/${service}/catalog`] = `Пересканировать каталог ${service.toUpperCase()}`;
     }
@@ -99,10 +100,16 @@
                 }
             };
             try {
-                document.getElementById('admin-confirm-action').textContent = names[url.pathname] ||
+                let caption = names[url.pathname] ||
                     (url.pathname.endsWith('/password') ? 'Сбросить пароль аккаунта' :
                         url.pathname.endsWith('/ban') ? (method === 'DELETE' ? 'Снять блокировку аккаунта' : 'Заблокировать аккаунт и завершить его сессии') :
                         method === 'PATCH' ? 'Изменить доступ к сервисам' : 'Удалить аккаунт и всю его личную папку');
+                if (url.pathname === '/api/update/install') {
+                    const update = JSON.parse(options.body);
+                    caption += ` из ${update.repository}\nКоммит ${update.sha}`;
+                    if (update.sourceChanged) caption += '\nИсточник обновлений изменился.';
+                }
+                document.getElementById('admin-confirm-action').textContent = caption;
                 error.textContent = ''; form.reset(); submit.disabled = false;
                 if (signal?.aborted) { aborted(); return; }
                 dialog.showModal(); form.elements.password.focus();

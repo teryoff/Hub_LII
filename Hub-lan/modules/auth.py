@@ -61,6 +61,9 @@ def install_auth(app):
             abort(404)
         if request.endpoint == "static":
             return None
+        if request.endpoint == "api_update_health":
+            # Внутренний пробник сам проверяет loopback и одноразовый секрет.
+            return None
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             origin = request.headers.get("Origin")
             if origin and origin.rstrip("/") != request.host_url.rstrip("/"):
@@ -88,13 +91,14 @@ def install_auth(app):
         return redirect(url_for("login", next=next_path(request.full_path.rstrip("?"))))
 
     client_csrf = install_csrf(app, COOKIE_NAME)
+    app.extensions['hub_csrf_token'] = client_csrf
     install_account_routes(app)
 
     @app.before_request
     def confirm_admin_action():
         protected = {'api_save_settings', 'api_backup_create', 'restart_hub', 'music_catalog_admin', 'video_catalog_admin',
                      'reset_all_sessions', 'reset_board', 'reset_share', 'accounts', 'account_delete',
-                     'account_update', 'account_password', 'account_ban', 'api_clear_journal'}
+                     'account_update', 'account_password', 'account_ban', 'api_clear_journal', 'api_update_install'}
         if request.method in {'GET', 'HEAD', 'OPTIONS'} or request.endpoint not in protected:
             return None
         if not g.account['is_admin']:
