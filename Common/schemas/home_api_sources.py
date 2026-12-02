@@ -1,4 +1,4 @@
-"""Shared HTTP observations. Pure validation; no requests during config loading."""
+"""Общие HTTP-наблюдения. Схема проверяет настройки без выполнения запросов."""
 import re
 from urllib.parse import urlsplit
 from .fields import Field, array, boolean, integer, mapping, obj, text

@@ -1,4 +1,4 @@
-"""Read-only inter-service telemetry handoff; InfoLAN alone publishes samples."""
+"""Обмен телеметрией между сервисами только для чтения. Показания публикует InfoLAN."""
 from contextlib import closing
 from copy import deepcopy
 import json
@@ -64,7 +64,7 @@ def _cache_status(error=None):
 
 
 def publish(hostname, metrics, *, path=None, clock=time):
-    """A telemetry cache failure must never interrupt agent acceptance or sampling."""
+    """Ошибка кеша телеметрии не должна прерывать приём данных агента или сбор показаний."""
     try:
         if not isinstance(hostname,str) or not 1<=len(hostname)<=128 or not isinstance(metrics,dict):return False
         document=json.dumps(sanitize(metrics),ensure_ascii=False,allow_nan=False,separators=(',',':'))

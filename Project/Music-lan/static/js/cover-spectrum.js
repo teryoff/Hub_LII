@@ -39,7 +39,7 @@
       svg.prepend(path);
       return path;
     });
-    // Read only the active cover. Music LAN preloads the next image beside it.
+    // Читаем только текущую обложку. MusicLAN заранее подгружает следующую отдельно.
     const ring = card.querySelector('#coverRing');
     const neutral = '#c7c7c7';
     svg.style.color = neutral;
@@ -52,7 +52,7 @@
       sample.width = sample.height = 32;
       const ctx = sample.getContext('2d', {willReadFrequently:true});
       try {
-        // The card uses object-fit: cover in a square frame.
+        // Карточка использует object-fit: cover в квадратной области.
         const side = Math.min(image.naturalWidth, image.naturalHeight);
         ctx.drawImage(image, (image.naturalWidth-side)/2, (image.naturalHeight-side)/2,
                       side, side, 0, 0, 32, 32);

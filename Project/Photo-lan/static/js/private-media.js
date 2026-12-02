@@ -34,7 +34,7 @@ window.PhotoPrivateMedia=(()=>{
         const ext=file.name.split('.').pop().toLowerCase(),kind=file.type.startsWith('audio/')||audioExt.has(ext)?'audio':file.type.startsWith('video/')||videoExt.has(ext)?'video':'image';
         const mime=aliases[ext]||(/^((image|audio|video)\/[a-z0-9.+-]+)$/.test(file.type)?file.type:'application/octet-stream');
         let result=await placeholder(kind,size),audio=null;
-        if(kind==='image'){try{result=await picture(file,size);}catch{/* Original remains encrypted and downloadable. */}}
+        if(kind==='image'){try{result=await picture(file,size);}catch{/* Оригинал остаётся зашифрованным и доступным для скачивания. */}}
         if(kind==='audio'){
             try{
                 musicPromise??=script('/static/vendor/private/music.js','PhotoPrivateMusic');const library=await musicPromise;

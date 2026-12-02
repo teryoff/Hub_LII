@@ -1,4 +1,4 @@
-"""Resolve the entire wheel document from the authenticated account."""
+"""Загружаем весь документ колеса по аккаунту, прошедшему авторизацию."""
 from flask import abort, g
 from common_config import (
     get_lydka_config, update_lydka_config, load_user_config, update_user_config,

@@ -1,4 +1,4 @@
-"""Explicit SSH bootstrap jobs; SSH credentials exist only in worker memory."""
+"""Явные задания установки по SSH. Реквизиты SSH существуют только в памяти обработчика."""
 import base64
 import hashlib
 import io

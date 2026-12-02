@@ -1,4 +1,4 @@
-/* Independent service adapter for the project notice policy. */
+/* Подключение общих уведомлений для этого сервиса. */
 (() => {
     window.VideoErrorNotice = {
         show(owner,message,options={}) {

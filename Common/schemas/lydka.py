@@ -1,4 +1,4 @@
-"""Current wheel format only; recovery never invents choices or random IDs."""
+"""Поддерживается текущий формат колеса. При восстановлении не создаём варианты или случайные идентификаторы."""
 from pathlib import Path
 import re
 from config_defaults import LYDKA_CONFIG_DEFAULT

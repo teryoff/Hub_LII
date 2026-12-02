@@ -1,4 +1,4 @@
-"""Local admin password recovery. Does not import or start Hub."""
+"""Локальный сброс пароля администратора без импорта и запуска Hub."""
 from getpass import GetPassWarning, getpass
 from pathlib import Path
 import sys
@@ -35,7 +35,7 @@ def main():
     print('ADMIN PASSWORD RESET')
     print('The current password is not required. Input is hidden.')
     try:
-        # Never fall back to echoed password input in a redirected console.
+        # При перенаправленном вводе не допускаем чтение пароля с выводом на экран.
         with warnings.catch_warnings():
             warnings.simplefilter('error', GetPassWarning)
             password = getpass('New password: ')

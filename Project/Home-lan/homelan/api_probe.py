@@ -1,4 +1,4 @@
-"""One bounded GET in an owned child; parent enforces total DNS/HTTP deadline."""
+"""Один GET с ограничениями в дочернем процессе. Родитель следит за общим сроком DNS и HTTP."""
 import json
 import math
 import sys
@@ -41,7 +41,7 @@ def probe(source, headers):
 
 
 if __name__ == '__main__':
-    # Secrets arrive through an inherited input handle, never command line or logs.
+    # Секреты поступают через унаследованный дескриптор ввода, без аргументов командной строки и журналов.
     data = json.load(sys.stdin)
     result = probe(data['source'], data['headers'])
     print(json.dumps(result, ensure_ascii=True, allow_nan=False))

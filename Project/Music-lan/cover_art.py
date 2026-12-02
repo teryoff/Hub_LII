@@ -15,7 +15,7 @@ MAX_EMBEDDED_ARTWORK_BYTES = 20 * 1024 * 1024
 
 
 class _ArtworkNotFound(Exception):
-    """No supported embedded picture could be read."""
+    """Не удалось прочитать встроенную обложку в поддерживаемом формате."""
 
 
 def _image_mime(data: bytes, declared: str = "") -> str:

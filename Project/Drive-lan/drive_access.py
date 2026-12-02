@@ -1,4 +1,4 @@
-"""Drive authorization at root resolution and before every modifying endpoint."""
+"""Проверяем права при разрешении корня диска и перед каждым изменяющим запросом."""
 import os
 from pathlib import Path
 
@@ -40,7 +40,7 @@ class AuthorizedDriveStorage(DriveStorage):
         allowed = getattr(g, "account", {}).get("drive_permissions", {}).get("roots", [])
         if not allowed:
             return []
-        # Filter before resolution/stat; never probe inaccessible or discovered drives.
+        # Фильтруем до разрешения пути и чтения атрибутов. Недоступные и найденные при обходе диски не проверяем.
         config = dict(self.config, discover_host_drives=False,
                       roots=[root for root in self.config.get("roots", []) if isinstance(root, dict)
                              and str(root.get("id") or "").strip().lower() in allowed])
@@ -59,7 +59,7 @@ class AuthorizedDriveStorage(DriveStorage):
             return dict(upload=False, delete=False, modify=False)
         if is_admin():
             return dict(upload=True, delete=True, modify=True)
-        # Protect C: and the actual system volume, including configured subfolders.
+        # Защищаем C: и фактический системный том, включая настроенные подпапки.
         protected = protected_volume(root["path"])
         rights = getattr(g, "account", {}).get("drive_permissions", {})
         return {key: not protected and rights.get(key) is True for key in ("upload", "delete", "modify")}

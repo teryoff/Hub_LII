@@ -1,4 +1,4 @@
-"""Portable process policy without side effects."""
+"""Переносимые правила управления процессами без побочных эффектов."""
 from config_defaults import HOMELAN_PROCESS_DEFAULT
 from config_errors import JsonStructureError
 from .fields import array, integer, obj, text, with_defaults

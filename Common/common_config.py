@@ -268,8 +268,8 @@ def _save_json_unlocked(path: Path, data: Any) -> None:
         file.write(f"{text}\n")
         file.flush()
         os.fsync(file.fileno())
-    # Windows scanners/attribute readers can briefly hold the source or target.
-    # Retry only the atomic replace, never the transaction callback or data write.
+    # Сканеры Windows и чтение атрибутов могут ненадолго удерживать исходный или целевой файл.
+    # Повторяем только атомарную замену файла. Запись данных и вызов обработчика транзакции не повторяем.
     for attempt in range(6):
         try:
             temp_path.replace(path)
@@ -287,8 +287,8 @@ def _prepare_document(path, data, fallback):
 
 
 def _read_json_unlocked(path: Path, fallback: Any, *, prepare=None) -> tuple[Any, bool]:
-    """Prepare defaults; publish corrupt-file repair before applying an API update."""
-    defer_repair = prepare is not None  # Home publishes its related documents together.
+    """Подготавливаем значения по умолчанию и сохраняем результат восстановления повреждённого файла перед применением изменения из API."""
+    defer_repair = prepare is not None  # HomeLAN сохраняет связанные документы вместе.
     if prepare is None:
         def prepare(data):
             prepared = _prepare_document(path, data, fallback)
@@ -320,7 +320,7 @@ def _load_json_unlocked(path: Path, fallback: Any) -> Any:
 
 
 def read_json_resource(path: str | Path) -> Any:
-    """Read an immutable package resource; never restore, write or create locks."""
+    """Чтение неизменяемого ресурса пакета без восстановления, записи и создания блокировок."""
     path = as_path(path)
     try:
         with path.open('r', encoding='utf-8-sig') as stream:
@@ -383,7 +383,7 @@ def update_json(
 
 
 def patch_json(path, changes, default=None):
-    """Update submitted fields only, preserving other fields in the transaction."""
+    """Обновляем только переданные поля и сохраняем остальные в той же транзакции."""
     if not isinstance(changes, dict):
         raise JsonStructureError('Config changes must be an object')
     def merge(current, patch):
@@ -431,7 +431,7 @@ def get_named_config_file(name: str) -> Path:
 
 
 def get_user_config_file(user_id: str, name: str) -> Path:
-    """Use a server-resolved account ID, never a request parameter or username."""
+    """Используем идентификатор аккаунта, определённый на сервере. Параметры запроса и логин для этого не подходят."""
     if not isinstance(user_id, str) or not re.fullmatch(r"[a-z0-9_-]{1,128}", user_id):
         raise ValueError("Invalid user config ID")
     if user_id.upper() in {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(10)), *(f"LPT{i}" for i in range(10))}:
@@ -465,7 +465,7 @@ def _active_user_config_operation(user_id, name, default, initial_default, callb
             try:
                 text = path.read_text(encoding=JSON_ENCODING_READ).strip() if path.exists() else ''
             except UnicodeError:
-                text = ''  # The normal reader will preserve and replace the bad file.
+                text = ''  # Обычный механизм чтения сохранит копию повреждённого файла и заменит его.
             needs_seed = not text
             if text and initial_fields:
                 try: raw = json.loads(text)
@@ -852,7 +852,7 @@ def _service_config_operation(service_id, default=None, callback=None):
         return update_json(CAMLAN_CONFIG_FILE, callback, default)
     fallback = clone_default(SERVICE_DEFAULTS.get(service_id, {}) if default is None else default)
     with json_file_lock(CONFIG_FILE):
-        # Only the requested section is validated; foreign data is preserved.
+        # Проверяем только запрошенный раздел. Данные остальных разделов сохраняем.
         document, recovered = _read_json_unlocked(CONFIG_FILE, {})
         try:
             current = document.get(service_id, fallback)
@@ -947,7 +947,7 @@ def write_log(service_id: str, ip: Any, action: Any, text: Any = "") -> None:
 
 
 def install_flask_error_logging(app: Any, service_id: str) -> None:
-    """Write only unhandled Flask request failures to the shared log."""
+    """Записываем в общий журнал только необработанные ошибки запросов Flask."""
 
     try:
         from flask import has_request_context
@@ -995,5 +995,5 @@ def install_flask_error_logging(app: Any, service_id: str) -> None:
                 f"exception={type(error).__name__} endpoint={endpoint} method={method} code={code}",
             )
         except Exception:
-            # Logging must never turn one failed request into another failure.
+            # Ошибка записи в журнал не должна приводить к новой ошибке запроса.
             pass

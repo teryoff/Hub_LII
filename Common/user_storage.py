@@ -1,4 +1,4 @@
-"""Coordinate personal config access and deletion within Config/users only."""
+"""Синхронизация чтения и удаления личных конфигов в пределах Config/users."""
 import os
 from pathlib import Path
 import shutil
@@ -15,7 +15,7 @@ def user_storage_lock(user_id):
         get_user_config_file(user_id, '_storage')
     except (OSError, ValueError) as error:
         raise ValueError('Недопустимая или недоступная личная папка пользователя') from error
-    # Keep the process lock outside the directory being removed.
+    # Храним блокировку процесса за пределами удаляемой папки.
     return json_file_lock(CONFIG_DIR / f'.user-storage-{user_id}')
 
 
@@ -50,20 +50,20 @@ def _checked_directory(user_id):
 
 
 def delete_user_directory(user_id):
-    """Caller holds user_storage_lock and has verified a non-admin account."""
+    """Вызывающий код удерживает user_storage_lock и убедился, что аккаунт не принадлежит администратору."""
     try:
         directory = _checked_directory(user_id)
         if directory is None:
             return
         def failed(error):
             raise error
-        # Reject nested links/reparse points before removing any files.
+        # Перед удалением проверяем, что внутри нет ссылок и точек повторной обработки.
         for root, folders, files in os.walk(directory, followlinks=False, onerror=failed):
             for name in folders + files:
                 info = (Path(root) / name).lstat()
                 if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
                     raise ValueError('В личной папке обнаружены ссылки; удаление отменено')
-        # Recheck the exact resolved target immediately before recursive removal.
+        # Непосредственно перед рекурсивным удалением проверяем точный разрешённый путь.
         directory = _checked_directory(user_id)
         if directory is not None:
             shutil.rmtree(directory)

@@ -1,4 +1,4 @@
-"""Persistent bounded interpreter. Browser-independent, real and mock execution."""
+"""Сохраняющий состояние движок с ограничениями. Выполняет реальные и тестовые запуски независимо от браузера."""
 from copy import deepcopy
 from datetime import datetime, timedelta
 from hashlib import sha256
@@ -56,7 +56,7 @@ class GraphEngine:
         self.info_cache={}
 
     def info_snapshot(self):
-        """All data nodes share one bounded local read per second."""
+        """Все ноды данных используют одно ограниченное локальное чтение в секунду."""
         now=self.timer()
         if now>=self.info_deadline:
             from info_telemetry import snapshot
@@ -88,8 +88,8 @@ class GraphEngine:
         self.commands.close()
 
     def rows(self):
-        # Common owns validation and writes. Cache only this detached, read-only
-        # registry until its atomic file changes, including manual JSON edits.
+        # Проверкой и записью занимается Common. Кешируем только отдельную копию реестра для чтения
+        # до атомарной замены файла, в том числе при ручном изменении JSON.
         path=CONFIG_DIR/'homelan_scenarios.json'
         def stamp():
             try:

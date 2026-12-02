@@ -1,4 +1,4 @@
-"""Only authenticated Windows panels may reconcile their readonly button list."""
+"""Сверять свой список кнопок для чтения могут только панели Windows, прошедшие авторизацию."""
 from copy import deepcopy
 
 from common_config import update_named_config

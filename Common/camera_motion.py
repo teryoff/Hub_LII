@@ -1,4 +1,4 @@
-"""Local CamLAN motion handoff. No HTTP, credentials or backlog replay."""
+"""Локальная передача событий движения CamLAN без HTTP, учётных данных и повтора старых событий."""
 from contextlib import closing
 import sqlite3
 from time import monotonic, time
@@ -26,8 +26,8 @@ def latest_motion():
     latest = {}
     failed = None
     readable = False
-    # The writer can switch to the fallback while an older database still exists
-    # on the configured disk. Compare timestamps without probing write access.
+    # Запись могла перейти в запасную папку, а на настроенном диске могла остаться старая база.
+    # Сравниваем метки времени без проверки прав записи.
     for folder in dict.fromkeys((primary, fallback)):
         if folder is None:
             continue

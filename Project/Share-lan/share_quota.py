@@ -1,4 +1,4 @@
-"""Bound shared-folder uploads by actual bytes, across threads and processes."""
+"""Ограничение загрузок в общую папку по фактическим байтам между потоками и процессами."""
 from decimal import Decimal
 import os
 from pathlib import Path
@@ -39,7 +39,7 @@ def folder_size(folder, limit):
                         if total > limit:
                             return total
         except FileNotFoundError:
-            # A concurrent deletion only frees space.
+            # Одновременное удаление только освобождает место.
             continue
     return total
 
@@ -69,8 +69,8 @@ class BoundedWriter:
 
 
 def save_upload(upload, folder, name):
-    # Separate from the configuration lock: long file writes do not block
-    # unrelated configuration operations. All ShareLAN upload workers share it.
+    # Отдельная блокировка, чтобы длительная запись файла не задерживала настройки.
+    # Эту блокировку используют все обработчики загрузок ShareLAN.
     with storage_lock():
         configured = get_service_config('sharelan')['max_total_gb']
         remaining = None
@@ -91,7 +91,7 @@ def save_upload(upload, folder, name):
             with output:
                 upload.save(output if remaining is None else BoundedWriter(output, remaining))
         except BaseException:
-            # Only remove the exclusively created file of this attempt.
+            # Удаляем только файл, созданный этой попыткой в режиме без перезаписи.
             target.unlink(missing_ok=True)
             raise
         return target

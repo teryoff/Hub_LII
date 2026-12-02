@@ -1,4 +1,4 @@
-"""Windows owned job: child processes remain owned even if their parent crashes."""
+"""Задание Windows сохраняет принадлежность дочерних процессов после сбоя родителя."""
 import ctypes
 from ctypes import wintypes
 from time import monotonic, sleep

@@ -1,4 +1,4 @@
-"""Filesystem capacity for the administrator's display, without walking files."""
+"""Показываем администратору объём файловой системы без обхода файлов."""
 from pathlib import Path
 import shutil
 from threading import Lock

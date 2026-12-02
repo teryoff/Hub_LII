@@ -1,4 +1,4 @@
-"""Merge foreground fragments without cropping objects at the frame boundary."""
+"""Объединяем части переднего плана без обрезки объектов по границе кадра."""
 import cv2
 
 
@@ -6,7 +6,7 @@ def compact_bounds(contours, width, height):
     boxes=[]
     for contour in sorted(contours,key=cv2.contourArea,reverse=True):
         x,y,w,h=cv2.boundingRect(contour)
-        # Whole-frame changes and thin interference bands are not objects.
+        # Изменения всего кадра и узкие полосы помех не считаем объектами.
         if (w>width*.94 and h>height*.90
                 or w>width*.9 and h<max(3,height*.025)
                 or h>height*.9 and w<max(3,width*.02)):

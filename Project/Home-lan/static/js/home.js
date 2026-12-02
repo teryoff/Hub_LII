@@ -184,7 +184,7 @@
         updateDetails();
     }
     async function send(device, cap, value, options = {}) {
-        // randomUUID is unavailable on plain LAN HTTP; getRandomValues works there.
+        // На обычном HTTP в локальной сети randomUUID недоступен. Используем getRandomValues.
         const bytes = new Uint8Array(16); crypto.getRandomValues(bytes);
         const request_id = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
         const started = performance.now(), deadline = started + 5000;
@@ -318,8 +318,8 @@
     async function refresh(force = false) {
         if (refreshing) {
             await refreshFinished;
-            // A poll started before this command completed may contain its old
-            // state. Fetch again instead of waiting for the next four-second poll.
+            // Опрос, начатый до выполнения команды, может вернуть старое состояние.
+            // Сразу запрашиваем его ещё раз, не дожидаясь очередного четырёхсекундного опроса.
             if (force) return refresh(true);
             return;
         }

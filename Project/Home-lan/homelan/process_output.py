@@ -1,4 +1,4 @@
-"""Drain child stderr continuously; keep only a bounded in-memory crash tail."""
+"""Постоянно читаем stderr дочернего процесса и держим в памяти только ограниченный хвост диагностики."""
 import re
 from threading import Lock, Thread
 
@@ -32,7 +32,7 @@ class StderrTail:
             self.stream.close()
 
     def finish(self):
-        # A descendant can inherit the pipe, so EOF must never block recovery.
+        # Дочерний процесс может унаследовать канал, поэтому ожидание EOF не должно блокировать восстановление.
         self.worker.join(timeout=.3)
 
     def snapshot(self):

@@ -1,4 +1,4 @@
-"""Paho MQTT transport; loaded/started explicitly, never on application import."""
+"""Транспорт Paho MQTT загружается и запускается явно. Импорт приложения его не запускает."""
 import json
 from uuid import uuid4
 from ..diagnostics import StateLog
@@ -58,10 +58,10 @@ class MQTTTransport:
 
     def publish(self, topic, payload):
         if not self.client.is_connected():raise ConnectionError('MQTT unavailable')
-        # QoS0 + no retain: no command retry/replay across reconnect.
+        # QoS 0 без retain. Команды не повторяются после переподключения.
         result=self.client.publish(topic,json.dumps(payload,ensure_ascii=False,allow_nan=False),qos=0,retain=False)
         if result.rc != self.mqtt.MQTT_ERR_SUCCESS:raise ConnectionError('MQTT publish failed')
 
     def refresh(self):
-        # Re-subscribe to obtain current retained registry and snapshots from Z2M.
+        # Подписываемся заново для получения текущего сохранённого реестра и снимков Z2M.
         self.client.subscribe(self.config['base_topic']+'/#',qos=0)

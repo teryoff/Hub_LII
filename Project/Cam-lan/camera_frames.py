@@ -1,4 +1,4 @@
-"""Share captured JPEG frames over one browser connection for the whole grid."""
+"""Передаём JPEG-кадры всей сетки через одно соединение с браузером."""
 import base64
 import json
 import time
@@ -46,6 +46,6 @@ def _events(manager, camera_ids, readers):
         if now - heartbeat >= 1:
             yield ': keepalive\n\n'
             heartbeat = now
-        # A fixed 60 Hz poll quantizes a 29.92 Hz source to uneven 2/3-tick
-        # intervals. This short wait keeps jitter bounded without busy-spinning.
+        # Опрос с частотой 60 Гц разбивает поток 29,92 Гц на неравномерные интервалы
+        # в два или три такта. Короткое ожидание уменьшает разброс без активного опроса.
         time.sleep(.005)

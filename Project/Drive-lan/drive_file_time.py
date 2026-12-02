@@ -1,4 +1,4 @@
-"""Read creation time where the filesystem exposes it."""
+"""Читаем дату создания, если файловая система её предоставляет."""
 import ctypes
 import os
 import sys
@@ -11,8 +11,8 @@ STATX_BTIME = 0x800
 
 
 class Statx(ctypes.Structure):
-    # Linux UAPI's statx is 256 bytes. stx_mask is at 0x00 and
-    # the signed seconds of stx_btime are at 0x50.
+    # Структура statx Linux UAPI занимает 256 байт. Поле stx_mask находится по смещению 0x00,
+    # а знаковое число секунд stx_btime — по смещению 0x50.
     _fields_ = [
         ("mask", ctypes.c_uint32),
         ("before_birth", ctypes.c_byte * 76),

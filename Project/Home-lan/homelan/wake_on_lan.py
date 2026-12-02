@@ -1,4 +1,4 @@
-"""Read InfoLAN definitions through Common; send locally, never call its service."""
+"""Читаем определения InfoLAN через Common и отправляем пакеты локально без HTTP-запроса к сервису."""
 from hashlib import sha256
 import re
 import socket
@@ -35,4 +35,4 @@ def send(identity, *, socket_factory=socket.socket, interface_provider=lan_inter
                 sock.sendto(packet,(broadcast,9));sent=True
         except OSError:continue
     if not sent:raise HomeError('Не удалось отправить Wake-on-LAN: нет доступного LAN-интерфейса','WOL_SEND',502)
-    return target['id'] # A sent magic packet is not proof that the computer booted.
+    return target['id'] # Отправка Magic Packet не подтверждает, что компьютер загрузился.

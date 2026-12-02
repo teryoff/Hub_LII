@@ -1,4 +1,4 @@
-"""Discover stable upstream releases and build an isolated HomeLAN package."""
+"""Поиск стабильных выпусков поставщиков и сборка изолированного пакета HomeLAN."""
 import json
 from pathlib import Path
 import re

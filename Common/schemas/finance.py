@@ -1,4 +1,4 @@
-"""Finance storage types; API date/import calculations stay in FinanceLAN."""
+"""Типы хранения FinanceLAN. Расчёты дат и импорт остаются в API сервиса."""
 from config_defaults import FINANCELAN_CONFIG_DEFAULT
 from .fields import Field, obj, text, integer, array, with_defaults
 
@@ -16,7 +16,7 @@ LOAN=obj({'id':ID,'type':text(values={'credit','mortgage','simple'}),
     'payments':array(PAYMENT,default=[],unique=lambda v:v['id']),
     **{key:text() for key in ('title','start_date','note','created','updated','next_due')},
     'progress':money()})
-# Reserved lists currently have no CRUD contract; preserve their extension fields.
+# Для зарезервированных списков пока нет операций создания, чтения, изменения и удаления. Сохраняем дополнительные поля.
 RESERVED=obj({'title':text()})
 DOCUMENT=with_defaults(obj({'company_name':text(),'currency':text(),
     'categories':array(text()),'transactions':array(TRANSACTION,unique=lambda v:v['id']),

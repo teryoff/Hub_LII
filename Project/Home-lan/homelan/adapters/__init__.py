@@ -1,1 +1,1 @@
-"""Adapters are explicitly registered by the application lifecycle."""
+"""Адаптеры регистрируются явно при запуске приложения."""

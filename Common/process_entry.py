@@ -1,4 +1,4 @@
-"""Identify configured Python entrypoints without touching their processes."""
+"""Определяем настроенные точки запуска Python без вмешательства в их процессы."""
 import os
 from pathlib import Path
 

@@ -1,4 +1,4 @@
-"""Only service-owned containers; the configured root is never enumerated."""
+"""Только каталоги, принадлежащие сервису. Настроенный корень целиком не обходим."""
 from pathlib import Path
 import re
 import stat
@@ -43,7 +43,7 @@ def storage_root(value):
     path = Path(value).expanduser()
     if not path.is_absolute():
         raise PhotoError('Путь PhotoLAN должен быть абсолютным и соответствовать системе сервера', 503)
-    # Do not create a missing disk/mount or follow links in its parents.
+    # Не создаём отсутствующий диск или точку монтирования и не переходим по ссылкам в родительских папках.
     for parent in reversed((path, *path.parents)):
         plain(parent, True)
     return path

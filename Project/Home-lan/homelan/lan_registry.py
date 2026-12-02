@@ -1,4 +1,4 @@
-"""Admin enrollment; verify the device before persisting any identity or key."""
+"""Регистрация выполняется администратором. До записи идентификатора или ключа проверяем устройство."""
 from copy import deepcopy
 from contextlib import nullcontext
 from hashlib import sha256
@@ -60,7 +60,7 @@ def descriptor(data, endpoint):
 
 
 def refresh_capabilities(device, description):
-    """Reconcile a registered board with a fresh authenticated describe reply."""
+    """Сверяем зарегистрированную плату со свежим подписанным ответом describe."""
     item = descriptor(description, device['lan'])
     if item['id'] != device['id'] or item['source_id'] != device['source_id']:
         raise HomeError('По этому адресу ответило другое устройство','LAN_IDENTITY',409)
@@ -112,8 +112,8 @@ def register(core, data, replace_id=None):
         if (previous and windows_buttons.is_panel(previous)
                 and description.get('model')==windows_buttons.MODEL
                 and description.get('restore_requested') is True):
-            # Admin explicitly replaces this connection; allow a fresh app/key at
-            # a new IP to receive the saved identity before enforcing the match.
+            # При явной замене администратором разрешаем новому приложению или ключу на другом IP
+            # получить сохранённый идентификатор до обязательной проверки совпадения.
             keys=load_named_config('homelan_secrets')['device_tokens']
             if any(other!=previous['id'] and value.lower()==data['key'].lower() for other,value in keys.items()):
                 raise HomeError('У каждого LAN-устройства должен быть отдельный ключ')
@@ -139,8 +139,8 @@ def register(core, data, replace_id=None):
         keys=load_named_config('homelan_secrets')['device_tokens']
         if any(other!=item['id'] and value.lower()==data['key'].lower() for other,value in keys.items()):
             raise HomeError('У каждого LAN-устройства должен быть отдельный ключ')
-        # Two Common documents, not an atomic multi-file transaction. A failure
-        # may leave an unused key, but never an unauthenticated active device.
+        # Записываются два документа Common в отдельных транзакциях.
+        # После сбоя может остаться неиспользуемый ключ, но активное устройство всегда проходит авторизацию.
         update_named_config('homelan_secrets',lambda doc:doc['device_tokens'].update({item['id']:data['key'].lower()}))
         def save(doc):
             current=next((d for d in doc['devices'] if d['id']==item['id']),None)
@@ -149,7 +149,7 @@ def register(core, data, replace_id=None):
                 current.update(item)
             else:doc['devices'].append(item)
         update_named_config('homelan',save)
-        # Discovery is not a state report. Wait for a fresh signed read.
+        # Поиск устройства не даёт свежего состояния. Ждём подписанного ответа на чтение.
         core.invalidate_adapter('lan',item['id'])
         try:lan.read(item)
         except Exception:lan.offline.add(item['id'])

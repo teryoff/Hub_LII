@@ -1,4 +1,4 @@
-"""Russian presentation only. Protocol identifiers/values remain untouched."""
+"""Перевод отображаемых названий. Идентификаторы и значения протокола сохраняются."""
 from copy import deepcopy
 import re
 from .models import switch_channel, label_channel
@@ -41,7 +41,7 @@ UNITS = {'minutes':'мин', 'minute':'мин', 'min':'мин',
 
 
 def _channel_order(cap):
-    # Registry ordering is not a channel identity; sort native endpoint/property.
+    # Порядок реестра не определяет канал. Сортируем по исходному каналу и свойству.
     parts = re.split(r'(\d+)', cap.get('endpoint', '') + '\0' + cap['property'])
     return tuple((1, int(part)) if part.isdigit() else (0, part.casefold()) for part in parts)
 
@@ -74,7 +74,7 @@ def localize_device(public, originals):
         cap['display_unit'] = UNITS.get(raw['unit'], raw['unit'])
         if raw['type'] == 'enum':cap['value_labels'] = [VALUES.get(str(v), str(v)) for v in raw['values']]
         if prop == 'contact':
-            # Z2M contact may map raw false to normalized true (active/open).
+            # В Z2M значение contact=false может соответствовать нормализованному true, то есть открытому контакту.
             on = raw.get('binding', {}).get('value_on', True)
             cap['boolean_labels'] = ['Открыто','Закрыто'] if on is True else ['Закрыто','Открыто']
         if raw['unit'] in {'minutes','minute','min','seconds','second','s'} and raw['type'] == 'number':

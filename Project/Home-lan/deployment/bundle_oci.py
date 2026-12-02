@@ -1,4 +1,4 @@
-"""Read pinned public OCI images as data. No Docker, extraction or image execution."""
+"""Читаем закреплённые публичные образы OCI как данные, без Docker, распаковки на диск и запуска образов."""
 from dataclasses import dataclass
 import hashlib
 import io
@@ -88,7 +88,7 @@ class Image:
             entries = archive.getmembers()
             if len(entries) > 150000 or sum(m.size for m in entries) > 1024**3:
                 raise ValueError('Image layer too large')
-            # Whiteouts apply to earlier layers, never to files added by this layer.
+            # Метки удаления действуют на предыдущие слои. Файлы текущего слоя сохраняются.
             for member in entries:
                 name = image_path(member.name)
                 base = posixpath.basename(name)
@@ -115,7 +115,7 @@ class Image:
                 elif member.islnk():
                     item = Entry('link', target='/' + image_path(member.linkname))
                 else:
-                    # Device nodes are never exported into the bundle.
+                    # Файлы устройств не включаются в комплект.
                     continue
                 self.entries[name] = item
         if sum(len(e.data) for e in self.entries.values()) > 1024**3:

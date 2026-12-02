@@ -1,4 +1,4 @@
-"""Independent scheduled snapshots; browser requests only read the last snapshot."""
+"""Независимые снимки по расписанию. Браузер читает только последний снимок."""
 import hashlib
 import json
 import logging
@@ -21,7 +21,7 @@ LOG = logging.getLogger('infolan.disk_health')
 
 
 def physical_devices(device, run=subprocess.run):
-    """Follow only the configured partition's ancestors, including md/LVM parents."""
+    """Обходим только родителей настроенного раздела, включая md и LVM."""
     if not str(device).startswith('/dev/'):
         return []
     result = run(['/usr/bin/lsblk','--json','--paths','--inverse','--output','NAME,TYPE', '--', device],
@@ -80,7 +80,7 @@ class DiskHealth:
         self.stop_event = threading.Event(); self.lock = threading.Lock(); self.thread = None
 
     def signature(self, server):
-        # Helper install/start invalidates failures without waiting ten hours.
+        # Установка или запуск помощника сбрасывает ошибки без десятичасового ожидания.
         try: helper_stamp = Path(HELPER).stat().st_mtime_ns
         except OSError: helper_stamp = 0
         try: socket_stamp = Path(SOCKET_PATH).stat().st_mtime_ns
@@ -105,7 +105,7 @@ class DiskHealth:
             if cache['signature'] == signature and 0 <= now-cache['checked_at'] < server['disk_health_interval_seconds']:
                 return False
             rows = self.collect(self.mounts()) if server['disks'] else []
-            # A config edit during a slow device read must not expose removed disks.
+            # Если настройки изменились во время медленного чтения, исключаем убранные диски из ответа.
             if self.signature(self.config('infolan')['server']) != signature: return False
             self.update('infolan_disk_health', lambda _: {'signature':signature,'checked_at':now,'disks':rows})
             LOG.info('Проверка дисков завершена: %s настроенных томов',len(rows))

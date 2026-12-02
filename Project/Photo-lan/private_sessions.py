@@ -1,4 +1,4 @@
-"""No key in cookies, JSON or SQL; grants are bound to an existing Hub session."""
+"""Ключ не попадает в cookie, JSON или SQL. Разрешение привязано к действующей сессии Hub."""
 import atexit
 from contextlib import contextmanager
 import hashlib

@@ -1,4 +1,4 @@
-"""Publish event recordings as browser-compatible H.264 MP4 after encoding completes."""
+"""После кодирования публикуем записи событий как MP4 с H.264 для браузера."""
 import os
 import subprocess
 from uuid import uuid4

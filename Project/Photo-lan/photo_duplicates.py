@@ -1,4 +1,4 @@
-"""Exact image duplicates, cached per album; original files are read in bounded chunks."""
+"""Точные дубликаты изображений кешируются по альбомам. Исходники читаем порциями ограниченного размера."""
 from collections import Counter, defaultdict
 from contextlib import closing
 import hashlib
@@ -61,7 +61,7 @@ def index(db,rows,signature,chunks):
         else:item=dict(item)
         if item['content_group'] not in representatives[item['digest']]:
             for candidate_group,other in representatives[item['digest']].items():
-                # A digest is only a candidate: byte comparison confirms the match.
+                # Совпавший хеш даёт кандидата. Совпадение подтверждаем сравнением байтов.
                 if equal_chunks(chunks(row),chunks(other)):
                     item['content_group']=candidate_group;break
         updated[key]=item

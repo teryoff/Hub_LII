@@ -1,4 +1,4 @@
-"""Discover the login slideshow directly from its static image folder."""
+"""Берём изображения для слайд-шоу входа из соответствующей папки статики."""
 from pathlib import Path
 import re
 

@@ -72,7 +72,7 @@ window.PhotoPrivate=(()=>{
     addEventListener('pagehide',()=>{for(const [id,row] of known)if(row.unlocked)lock(id,false);});
     addEventListener('pageshow',event=>{if(event.persisted)refresh();});
     document.addEventListener('project:session-notice',lockAll);
-    // No background catalog polling: media reads/user actions update the server lease.
+    // Фонового опроса каталога нет. Чтение медиа и действия пользователя продлевают разрешение на сервере.
     addEventListener('focus',()=>{if([...known.values()].some(a=>a.unlocked))refresh();});
     setInterval(async()=>{
         if(![...known.values()].some(a=>a.unlocked))return;

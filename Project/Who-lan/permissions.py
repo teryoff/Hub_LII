@@ -1,4 +1,4 @@
-"""Pure account permissions for WhoLAN discovery and device management."""
+"""Права конкретного аккаунта на поиск и управление устройствами WhoLAN."""
 ACTIONS = ('scan', 'register', 'modify', 'delete', 'ping')
 
 

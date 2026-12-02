@@ -1,5 +1,5 @@
 'use strict';
-// Native decoders stay outside the document; only custom media surfaces are visible.
+// Штатные декодеры остаются вне документа. Видны только элементы собственного интерфейса.
 window.PhotoMedia=(()=>{
     const nodes=new Map([
         ['viewerImage',new Image()],

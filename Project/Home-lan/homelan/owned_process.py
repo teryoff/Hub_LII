@@ -1,4 +1,4 @@
-"""Only child handles created here may be stopped; never discover by port/name."""
+"""Останавливаем только дочерние процессы, созданные здесь. Поиск по порту и имени не используется."""
 import os
 from pathlib import Path
 import signal
@@ -12,7 +12,7 @@ class OwnedProcess:
     def __init__(self,settings):
         executable=Path(settings['executable'])
         cwd=Path(settings['cwd'])
-        # Deployment paths must be explicit and local. No PATH lookup or shell strings.
+        # Пути установки задаются явно и должны быть локальными. Поиск в PATH и командные строки оболочки не используются.
         for path in (executable,cwd):
             if not path.is_absolute() or str(path).startswith(('\\\\','//')):
                 raise ValueError('Expected absolute local deployment path')
@@ -57,7 +57,7 @@ class OwnedProcess:
     def supports_graceful_stop(self):return os.name!='nt'
 
     def poll(self):
-        # Remember descendants while the parent is alive; a crashed parent may be reaped.
+        # Запоминаем дочерние процессы, пока родитель жив. После сбоя запись родителя может исчезнуть.
         if self.process.poll() is None and self.identity is not None:
             try:
                 for child in self.identity.children(recursive=True):
@@ -70,8 +70,8 @@ class OwnedProcess:
         return self.stderr.snapshot()
 
     def stop_gracefully(self):
-        """Updates require confirmed writer shutdown; force-kill is not a snapshot barrier."""
-        if os.name=='nt':return False # No installed component-specific graceful shutdown channel.
+        """Перед обновлением нужен подтверждённый останов процесса записи. Принудительное завершение не гарантирует согласованный снимок."""
+        if os.name=='nt':return False # Для компонента не установлен отдельный способ штатной остановки.
         self.poll()
         if self.process.poll() is not None:return False
         try:
@@ -102,7 +102,7 @@ class OwnedProcess:
             except psutil.Error:pass
         children=list(unique.values())
         if os.name!='nt':
-            # This session was created by this object, including children reparented on crash.
+            # Этот объект создал сессию, включая дочерние процессы, перепривязанные после сбоя.
             try:os.killpg(self.pid,signal.SIGTERM)
             except ProcessLookupError:pass
         for process in reversed(children):

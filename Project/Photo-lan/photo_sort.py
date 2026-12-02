@@ -1,4 +1,4 @@
-"""Admin-only unindexed incoming images. No album SQL, decoding or preview cache."""
+"""Входящие изображения без индекса доступны только администратору. SQL альбома, декодирование и кеш превью не используются."""
 from datetime import datetime
 import hashlib,math,mimetypes,os,re,stat,time,uuid
 from threading import RLock
@@ -129,7 +129,7 @@ class SortStore:
         plain(folder,True);source=checked(folder/name(record['name']),self.store.root())
         if source.exists():
             plain(source,False)
-            # A different file written externally under the same name is never deleted.
+            # Другой файл, записанный извне под тем же именем, не удаляем.
             if signature(source.stat())==record['signature']:source.unlink()
         photo_id=hashlib.sha256((owner+'\0sort\0'+record['name']).encode('utf8')).hexdigest()[:32]
         with self.lock:self.snapshots.get((str(self.store.root()),owner),{}).pop(photo_id,None)

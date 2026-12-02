@@ -296,8 +296,8 @@
         const topGap = 28;
         const bottomGap = 28;
         const scroll = window.scrollY;
-        // The heading stays in document flow. Only the upload body follows the
-        // viewport, so compensate for scrolling before adding its gentle drift.
+        // Заголовок остаётся в потоке документа. Только область загрузки следует за окном,
+        // поэтому учитываем прокрутку перед добавлением плавного смещения.
         const naturalPanelTop = uploadPanel.getBoundingClientRect().top + scroll - uploadCurrentShift;
         const columnTop = uploadColumn.getBoundingClientRect().top + scroll;
         const panelTop = headerHeight + topGap + naturalPanelTop - columnTop;

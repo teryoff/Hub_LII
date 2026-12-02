@@ -1,4 +1,4 @@
-"""Personal notes and read-only publication; each note stays in its owner's file."""
+"""Личные записки и публикация для чтения. Каждая записка остаётся в файле владельца."""
 from flask import abort, g, request
 from common_config import (
     NOTELAN_CONFIG_DEFAULT, load_named_config, get_user_config_file, load_user_config, update_user_config,
@@ -25,7 +25,7 @@ def update_own_config(callback):
 
 
 def note_view(note, owner):
-    # Never trust owner_id/can_edit fields stored inside a note or submitted by a client.
+    # Не доверяем owner_id и can_edit из сохранённой записки или запроса клиента.
     return {
         **{key: note.get(key, "") for key in ("id", "title", "content", "created", "updated")},
         "owner_id": owner["user_id"],
@@ -50,7 +50,7 @@ def shared_owners():
 
 
 def existing_owner_notes(owner):
-    # Do not create files for other accounts just to search for published notes.
+    # Для поиска опубликованных записок не создаём файлы других аккаунтов.
     try:
         path = get_user_config_file(owner["user_id"], "notelan")
         if not path.is_file():
@@ -58,7 +58,7 @@ def existing_owner_notes(owner):
         config = load_user_config(owner["user_id"], "notelan", NOTELAN_CONFIG_DEFAULT)
         return config["notes"]
     except (OSError, ValueError, RuntimeError):
-        # A broken or unavailable foreign file must not block the user's own notes.
+        # Повреждённый или недоступный чужой файл не должен блокировать личные записки.
         return []
 
 

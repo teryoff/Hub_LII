@@ -1,4 +1,4 @@
-"""Permission-checked actions for saved clients and WakeLAN destinations."""
+"""Действия над сохранёнными клиентами и адресатами WakeLAN с проверкой прав."""
 from ipaddress import IPv4Address
 import re
 from flask import jsonify, request

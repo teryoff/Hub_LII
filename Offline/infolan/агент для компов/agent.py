@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-InfoLAN Agent
+Агент InfoLAN
 """
 import argparse
 import hmac
@@ -245,7 +245,7 @@ def collect_metrics(hostname, prev_net, prev_time):
 
 
 def read_server_url(default_url: str) -> str:
-    """Server address is provisioned in config.txt by InfoLAN."""
+    """InfoLAN указывает адрес сервера в config.txt."""
     return default_url
 
 

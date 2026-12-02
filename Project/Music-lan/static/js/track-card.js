@@ -148,7 +148,7 @@
             animation.cancel();
             animation = turn.animate([{transform:'perspective(750px) rotateY(' + -step*90 + 'deg)'},{transform:'perspective(750px) rotateY(0deg)'}],options);
             await animation.finished;
-        } catch { /* A newer track cancels the pending visual transition. */ }
+        } catch { /* Новый трек отменяет незавершённый визуальный переход. */ }
         finally {
             if(revision === generation) {
                 animation?.cancel(); animation = null;

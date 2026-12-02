@@ -1,4 +1,4 @@
-"""Camera identity without copying connection credentials into archive metadata."""
+"""Идентификатор камеры без копирования реквизитов подключения в метаданные архива."""
 import hashlib
 import ipaddress
 import json
@@ -42,7 +42,7 @@ def camera_fingerprint(camera):
         path, query = endpoint.path or '/', endpoint.query
     else:
         port = int(camera.get('port') or default_port)
-        # Match build_stream_url: a query may also be part of the path field.
+        # Как в build_stream_url, строка запроса может быть частью поля пути.
         path_value = '/' + (str(camera.get('path') or '').strip() or 'stream').lstrip('/')
         parsed = urlsplit(path_value)
         path, query = parsed.path, parsed.query
@@ -54,7 +54,7 @@ def bind_archive(camera, bindings):
     binding = bindings.get(fingerprint)
     if binding is None:
         candidate = camera.get('archive_id') or camera['id']
-        # Another channel or changed connection must not share its archive.
+        # Другому каналу или изменённому подключению нужен отдельный архив.
         if any(item['id'] == candidate for item in bindings.values()):
             candidate = 'archive-' + fingerprint[:24]
         binding = {'id': candidate, 'name': camera['name']}

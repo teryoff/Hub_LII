@@ -1,4 +1,4 @@
-"""Allowlisted authentication audit records, without credentials or request dumps."""
+"""Журнал авторизации с разрешённым набором полей, без учётных данных и тел запросов."""
 from collections import OrderedDict
 from datetime import datetime
 import logging
@@ -54,7 +54,7 @@ def write_auth_event(service, action, result, *, ip="local", user_id="",
         with json_file_lock(AUTH_LOG_FILE):
             append_limited_log(AUTH_LOG_FILE, format_auth_record(record), record_start=AUTH_START)
     except Exception as error:
-        # An unavailable log must not turn a completed account change into an HTTP 500.
+        # Недоступный журнал не должен приводить к HTTP 500 после успешно сохранённого изменения аккаунта.
         logging.getLogger(__name__).error("Authentication audit write failed: %s", type(error).__name__)
 
 
@@ -82,7 +82,7 @@ def install_auth_logging(app, service):
         if operation and (event is None or event.get("action") == "ADMIN_ACTION"):
             event = {"action": operation, "reason": "" if response.status_code < 400 else "operation_rejected"}
         if account and request.method not in unchanged_methods:
-            # Never coalesce login attempts, access denials or cross-origin requests.
+            # Попытки входа, отказы в доступе и запросы с другого источника записываем отдельно.
             key = (account["user_id"], request.remote_addr, request.endpoint, request.method)
             with csrf_lock:
                 recorded_at, previous_reason, repeated = csrf_rejections.get(key, (0, "", 0))
@@ -109,7 +109,7 @@ def install_auth_logging(app, service):
             try:
                 account = resolve_session(request.cookies["lan_hub_auth"]) or {}
             except Exception:
-                pass  # Failure to enrich the audit must not change the response.
+                pass  # Ошибка при добавлении подробностей в журнал не должна менять ответ.
         event = dict(event)
         target = getattr(g, "auth_audit_target", None) or {}
         data = response.get_json(silent=True) if response.is_json else {}

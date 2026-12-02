@@ -1,4 +1,4 @@
-"""Dedicated agent ingress; the web listener never accepts agent traffic."""
+"""Отдельный вход для агентов. Веб-порт не принимает их трафик."""
 import threading
 from flask import jsonify, request
 from werkzeug.serving import make_server

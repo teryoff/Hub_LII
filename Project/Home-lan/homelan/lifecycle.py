@@ -1,4 +1,4 @@
-"""Bounded Home shutdown; Config IPC is local and has no browser endpoint."""
+"""Остановка HomeLAN с ограничением времени. Обмен через Config локальный и без маршрута браузера."""
 import os
 import signal
 from threading import Condition, Event, Thread, current_thread, main_thread
@@ -58,7 +58,7 @@ class HomeLifecycle:
         try:
             update_named_config('homelan_runtime', change)
         except (JsonStructureError, ConfigReadError, OSError):
-            # A broken runtime still serves CONFIG_INVALID; Hub retains force stop.
+            # При повреждении состояния остаётся ответ CONFIG_INVALID. В Hub доступна принудительная остановка.
             pass
 
     def _watch(self):
@@ -96,7 +96,7 @@ class HomeLifecycle:
         self.closed.set()
         if self.worker:
             self.worker.join(timeout=1)
-        # External brokers/coordinators are never descendants of this process.
+        # Внешние брокеры и координаторы не входят в дерево этого процесса.
         try:
             children = psutil.Process().children(recursive=True)
             for child in reversed(children):

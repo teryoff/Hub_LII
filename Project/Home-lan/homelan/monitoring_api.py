@@ -1,4 +1,4 @@
-"""Component status and maintenance through the HomeLAN supervisor."""
+"""Состояние компонентов и обслуживание через наблюдатель HomeLAN."""
 from flask import Blueprint, jsonify
 from .models import HomeError
 

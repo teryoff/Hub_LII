@@ -1,4 +1,4 @@
-"""Authorization shared by HomeLAN reads, device commands and settings sections."""
+"""Общая авторизация чтения, команд устройствам и разделов настроек HomeLAN."""
 from account_access_rules import action_allowed, allowed_ids
 from service_permissions.homelan import home_room_allowed
 from .models import HomeError

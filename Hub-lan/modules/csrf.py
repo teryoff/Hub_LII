@@ -1,2 +1,2 @@
-"""Compatibility import for Hub's shared CSRF protection."""
+"""Совместимый импорт общей защиты Hub от CSRF."""
 from request_csrf import install_csrf

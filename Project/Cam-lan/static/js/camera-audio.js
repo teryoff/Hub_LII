@@ -1,6 +1,6 @@
 (() => {
     'use strict';
-    // Listening is local to this page and is deliberately never stored.
+    // Прослушивание действует только на этой странице и не сохраняется.
     let context = null, changed = () => {}, allowed = new Set(), enabled = new Set(), getCard = () => null;
     const playing = new Map();
     function stop(id) {
@@ -54,7 +54,7 @@
             const gain = context.createGain(); gain.connect(context.destination);
             state = {gain, sources:new Set(), next:0, epoch:packet.epoch}; playing.set(packet.id,state);
         }
-        // Bound latency after reconnect, background throttling or a slow device.
+        // Ограничиваем задержку после переподключения, фоновой паузы или замедления устройства.
         if (state.next > context.currentTime + .4) { stop(packet.id); return; }
         const buffer = context.createBuffer(1,bytes.length/2,packet.rate), output = buffer.getChannelData(0);
         for (let i=0;i<output.length;i++) { let value=bytes.charCodeAt(i*2)|(bytes.charCodeAt(i*2+1)<<8); if (value>=32768) value-=65536; output[i]=value/32768; }

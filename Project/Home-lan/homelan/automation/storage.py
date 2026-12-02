@@ -1,4 +1,4 @@
-"""Local SQLite execution journal. Every transition uses a short transaction."""
+"""Локальный журнал SQLite. Каждый переход сохраняется короткой транзакцией."""
 from contextlib import contextmanager
 import json
 from pathlib import Path
@@ -65,7 +65,7 @@ class Journal:
             document=encode({'truncated':True,'message':'Большие данные доступны в сохранённом состоянии запуска'})
         db.execute('INSERT INTO trace(run_id,time,node,status,document) VALUES(?,?,?,?,?)',
                    (run['id'],run['now'],node,status,document))
-        # Keep bounded diagnostics; active execution state lives in runs/intents.
+        # Ограничиваем объём диагностики. Активное состояние хранится в запусках и намерениях команд.
         db.execute('DELETE FROM trace WHERE id <= (SELECT max(id)-50000 FROM trace)')
 
     def get(self,run_id):

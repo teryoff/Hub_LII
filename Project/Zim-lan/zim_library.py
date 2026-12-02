@@ -1,4 +1,4 @@
-"""Read-only openZIM library; no subprocesses, extraction or generated indexes."""
+"""Библиотека openZIM только для чтения, без дочерних процессов, распаковки и построения индексов."""
 from collections import OrderedDict
 from hashlib import sha256
 import re

@@ -1,4 +1,4 @@
-"""Camera records are only restored when already present; no device discovery."""
+"""При восстановлении учитываются только уже сохранённые записи камер. Поиск устройств не запускается."""
 from pathlib import Path
 import re
 from urllib.parse import urlsplit

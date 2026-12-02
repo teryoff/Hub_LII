@@ -1,4 +1,4 @@
-"""Hub-only login backed by shared account records and persistent opaque sessions."""
+"""Вход через Hub с общими аккаунтами и сохраняемыми непрозрачными идентификаторами сессий."""
 from urllib.parse import urlsplit
 from werkzeug.exceptions import NotFound
 

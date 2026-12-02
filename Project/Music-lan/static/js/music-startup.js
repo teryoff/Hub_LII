@@ -51,7 +51,7 @@ const tracks = [];
             if (track.blacklisted !== true) tracks.push(track.file);
         }
         try {
-            // Classic scripts keep their existing execution order and playback globals.
+            // Обычные скрипты сохраняют прежний порядок выполнения и общие переменные плеера.
             await Promise.all(scripts.map(loadScript));
             for (const button of document.querySelectorAll('[data-catalog-control]')) button.disabled = false;
         } catch {
@@ -67,7 +67,7 @@ const tracks = [];
     if (document.hidden) {
         start();
     } else {
-        // Give the visible page a chance to paint, even if the tab becomes hidden.
+        // Даём странице отрисоваться, даже если вкладка вскоре станет скрытой.
         const fallback = setTimeout(start, 250);
         requestAnimationFrame(() => requestAnimationFrame(() => {
             clearTimeout(fallback);

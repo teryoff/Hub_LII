@@ -1,4 +1,4 @@
-"""Answer direct current-weather questions with Open-Meteo data for the named city."""
+"""Ответы о текущей погоде по данным Open-Meteo для указанного города."""
 from datetime import datetime
 import json
 from math import isfinite

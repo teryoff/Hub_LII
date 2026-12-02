@@ -1,4 +1,4 @@
-"""Administrator-owned shared API definitions; credentials never in public state."""
+"""Общие определения API, которыми управляет администратор. Учётные данные не попадают в публичное состояние."""
 from copy import deepcopy
 from uuid import uuid4
 from urllib.parse import urlsplit
@@ -55,7 +55,7 @@ def save(core, data, identity=None):
                 if item.get('source_id') == key: source_value(normalized, item)
         result.update(candidate)
         if staged:
-            # Pause requests before changing credentials in a separate Common document.
+            # Приостанавливаем запросы до изменения учётных данных в отдельном документе Common.
             find(config['api_sources'], key)['enabled'] = False
     update_named_config('homelan', change)
     if headers is not None or data.get('clear_headers'):

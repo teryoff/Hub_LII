@@ -1,4 +1,4 @@
-"""The shared drawing is a separate, recoverable server-side JSON document."""
+"""Общая доска хранится в отдельном серверном JSON с поддержкой восстановления."""
 from pathlib import Path
 import re
 

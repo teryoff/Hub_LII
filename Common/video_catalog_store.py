@@ -1,4 +1,4 @@
-"""Persistent video directory index. Publish a completed scan in one transaction."""
+"""Постоянный индекс видеопапок. Завершённое сканирование сохраняем одной транзакцией."""
 from contextlib import closing
 import json
 from pathlib import Path
@@ -53,7 +53,7 @@ class VideoCatalogStore:
             return dict(row) if row else None
 
     def search(self, query, offset=0, limit=120):
-        # Search the published index only; never open or enumerate media roots.
+        # Ищем только по опубликованному индексу без открытия и обхода каталогов медиа.
         words = query.casefold().replace('_', ' ').split()
         if not words:
             return [], 0

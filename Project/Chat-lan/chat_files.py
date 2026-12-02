@@ -1,4 +1,4 @@
-"""Store UTF-8 attachments under the owning chat and compose their model input."""
+"""Сохраняем вложения UTF-8 в папке чата и формируем их представление для модели."""
 from contextlib import contextmanager
 import os
 from pathlib import Path, PureWindowsPath

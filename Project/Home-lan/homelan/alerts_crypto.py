@@ -1,4 +1,4 @@
-"""Independent PKI and feed encryption key for each relay."""
+"""Отдельная инфраструктура сертификатов и ключ шифрования уведомлений для каждого шунта."""
 import base64
 from datetime import datetime,timedelta,timezone
 import ipaddress

@@ -1,4 +1,4 @@
-"""Admin bridge to each running video catalog; no library reads in Hub."""
+"""Административные запросы к работающим видеокаталогам. Hub не читает медиатеки."""
 import requests
 from flask import abort, jsonify, request
 from common_config import find_site

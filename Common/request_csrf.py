@@ -1,4 +1,4 @@
-"""Signed CSRF tokens bound to this browser and its current login session."""
+"""Подписанные CSRF-токены, привязанные к браузеру и текущей сессии входа."""
 import hashlib
 import hmac
 import secrets
@@ -10,7 +10,7 @@ def install_csrf(app, session_cookie, cookie_name="lan_hub_csrf", error_template
                  *, exempt_actions=(), protected_endpoints=None, retry_actions=()):
     exempt_actions = frozenset(exempt_actions)
     retry_actions = frozenset(retry_actions)
-    # Restarting the process invalidates forms, not authentication sessions.
+    # Перезапуск процесса аннулирует формы. Сессии авторизации сохраняются.
     secret = secrets.token_bytes(32)
 
     def seed():
@@ -46,7 +46,7 @@ def install_csrf(app, session_cookie, cookie_name="lan_hub_csrf", error_template
             data = {"error": message, "code": "csrf_failed"}
             if ((request.endpoint, request.method) in retry_actions and getattr(g, "account", None)
                     and request.headers.get("Origin") == request.host_url.rstrip("/")):
-                # The rejected operation has not run. Only these background actions may retry.
+                # Отклонённая операция не запускалась. Повтор разрешён только этим фоновым действиям.
                 data["csrf_token"] = token()
             return jsonify(data), 403
         return render_template(error_template, message=message), 403

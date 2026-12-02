@@ -1,4 +1,4 @@
-"""Shared login and per-action checks before InfoLAN machine operations."""
+"""Общий вход и проверка прав каждого действия перед управлением машинами из InfoLAN."""
 from flask import abort, g, request
 
 from service_permissions.infolan import command_allowed, info_permissions_for

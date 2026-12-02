@@ -22,7 +22,7 @@ def create_equalizer_blueprint(*, read_preferences, write_preferences) -> Bluepr
             return jsonify(ok=False, error="JSON object required"), 400
         changes = payload.get("equalizer", payload)
         try:
-            # Validate the request separately from the persisted config.
+            # Проверяем запрос отдельно от сохранённой конфигурации.
             complete(changes, EQUALIZER, get_user_config_file(account()['user_id'], 'musiclan'), '$.equalizer')
         except JsonStructureError as error:
             return jsonify(ok=False, error=str(error)), 400

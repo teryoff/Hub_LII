@@ -1,4 +1,4 @@
-"""Administrator-owned coordinator endpoint and defaults for new LAN connections."""
+"""Адрес координатора и дефолты новых LAN-подключений меняет администратор."""
 from flask import Blueprint, jsonify, request
 from . import coordinator
 

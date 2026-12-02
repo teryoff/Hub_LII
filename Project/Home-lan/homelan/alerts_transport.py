@@ -1,4 +1,4 @@
-"""Outbound mTLS only; no redirects, commands, proxy environment or response bodies."""
+"""Только исходящий mTLS. Перенаправления, команды, прокси окружения и тела ответов не обрабатываются."""
 from contextlib import contextmanager
 import http.client
 import ipaddress

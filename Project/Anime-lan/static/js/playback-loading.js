@@ -1,4 +1,4 @@
-/* Delayed loading glyphs for the main video only; media playback stays native. */
+/* Отложенная анимация загрузки основного видео. Воспроизведение выполняет браузер. */
 (() => {
     "use strict";
     const video = document.getElementById("videoPlayer");

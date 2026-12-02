@@ -1,4 +1,4 @@
-/* Browser addresses only. Existing media URLs and localStorage keys are unchanged. */
+/* Здесь настраиваются только адреса страниц. URL медиа и ключи localStorage сохраняются. */
 (() => {
     "use strict";
     const key = "videoPage";

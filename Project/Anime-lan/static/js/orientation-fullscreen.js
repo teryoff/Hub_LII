@@ -15,7 +15,7 @@ window.createVideoOrientationFullscreen = ({wrapper, isWatching, setPseudoFullsc
         exitNative();
     }
     function enter() {
-        // Rotation may lack browser permission: keep a full-page fallback immediately.
+        // Браузер может запретить поворот. Сразу подготавливаем полноразмерный режим страницы.
         setPseudoFullscreen(true);
         const request = wrapper.requestFullscreen || wrapper.webkitRequestFullscreen;
         if (!request) return;

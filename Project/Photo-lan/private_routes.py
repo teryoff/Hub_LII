@@ -1,4 +1,4 @@
-"""HTTP-compatible private media: all cryptography stays inside the server process."""
+"""Закрытые медиа доступны по HTTP, вся криптография выполняется в серверном процессе."""
 from urllib.parse import quote,unquote
 from flask import Blueprint,g,request,jsonify,Response,stream_with_context,send_file
 from account_auth import resolve_session,can_access_service
@@ -18,7 +18,7 @@ def install(app,store):
         if not isinstance(data,dict):raise PhotoError('Некорректный запрос')
         return data
     def phrase():
-        # An octet-stream request avoids Flask's JSON/form caches and multipart spool.
+        # Запрос octet-stream обходится без кешей JSON и форм Flask и временной записи multipart.
         if request.mimetype!='application/octet-stream':raise PhotoError('Ожидается секретная фраза',415)
         return bytearray(request.stream.read(4097))
     def event(action,album):log_event('photolan',action,'album='+album,request.remote_addr or 'LOCAL')
@@ -27,7 +27,7 @@ def install(app,store):
     def create():
         data=phrase()
         try:
-            # Title is supplied separately; neither title nor phrase is logged.
+            # Название передаётся отдельно. Название и пароль в журналы не записываются.
             album=vault.create(g.account,session(),unquote(request.headers.get('X-Album-Name','')),data)
         finally:wipe(data)
         event('PRIVATE_CREATED',album);return jsonify(id=album),201
@@ -136,7 +136,7 @@ def install(app,store):
             buffer=initial_holder.pop()
             try:
                 for index in range(first,last+1):
-                    # Session and grant are checked between bounded authenticated parts.
+                    # Сессию и разрешение проверяем между частями ограниченного размера.
                     current=resolve_session(cookie)
                     if not current or current['user_id']!=account['user_id'] or not can_access_service(current,'photolan'):
                         vault.grants.revoke(token);raise PhotoError('Сессия завершена',401)

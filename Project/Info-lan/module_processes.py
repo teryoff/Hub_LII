@@ -1,4 +1,4 @@
-"""On-demand server process statistics for configured Hub modules."""
+"""Статистика серверных процессов настроенных модулей Hub по запросу."""
 from collections import defaultdict, deque
 from dataclasses import dataclass
 import os
@@ -89,7 +89,7 @@ def process_groups(processes, scripts):
 
 
 def read_cpu_wait(pid, proc=Path('/proc')):
-    """Total scheduler wait of currently live threads, in seconds."""
+    """Суммарное время ожидания планировщика для текущих потоков, в секундах."""
     waits = []
     try:
         for thread in (proc / str(pid) / 'task').iterdir():

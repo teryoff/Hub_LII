@@ -1,4 +1,4 @@
-"""Short-lived device discovery and control for the authenticated web player."""
+"""Краткоживущий поиск и управление устройствами в веб-плеере после входа."""
 from dataclasses import dataclass, field
 import json
 from math import isfinite

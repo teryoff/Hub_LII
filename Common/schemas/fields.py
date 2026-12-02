@@ -1,4 +1,4 @@
-"""Small pure schema primitives: preserve unknown fields and reject bad values."""
+"""Примитивы схем без побочных эффектов. Сохраняют неизвестные поля и отклоняют неверные значения."""
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
 import math
@@ -29,7 +29,7 @@ def array(item, **kwargs): return Field((list,), item=item, **kwargs)
 def mapping(item, **kwargs): return Field((dict,), item=item, **kwargs)
 
 def with_defaults(schema, template):
-    """Bind recovery values to a typed schema without a second defaults table."""
+    """Связываем значения для восстановления с типизированной схемой без дублирования таблицы дефолтов."""
     children=dict(schema.children)
     if isinstance(template,dict):
         for key,value in template.items():
@@ -59,7 +59,7 @@ def complete(value, schema, path, location='$'):
             result[key] = complete(result[key], child, path, f'{location}.{key}')
         if schema.item is not None:
             for key, item in result.items():
-                # Dynamic dictionary keys may be tokens or personal hostnames.
+                # Динамические ключи словаря могут содержать токены или личные имена хостов.
                 result[key] = complete(item, schema.item, path, f'{location}[*]')
     elif isinstance(value, list) and schema.item is not None:
         result = [complete(item, schema.item, path, f'{location}[{index}]') for index,item in enumerate(value)]

@@ -207,7 +207,7 @@ class CameraWorker:
             try:
                 capture.set(cv2.CAP_PROP_FRAME_WIDTH, int(self.settings["camera_width"]))
                 capture.set(cv2.CAP_PROP_FRAME_HEIGHT, int(self.settings["camera_height"]))
-                # For FFmpeg streams these setters do not control playback.
+                # Для потоков FFmpeg эти методы не управляют воспроизведением.
                 self.source_fps = max(0.0, float(capture.get(cv2.CAP_PROP_FPS) or 0.0))
             except cv2.error:
                 capture.release()
@@ -240,8 +240,8 @@ class CameraWorker:
         try:
             self._capture_loop()
         finally:
-            # VideoCapture.read/release must belong to the same thread. Releasing
-            # from a mode/stop HTTP request can crash the native FFmpeg backend.
+            # VideoCapture.read и release должны вызываться из одного потока.
+            # Вызов release из HTTP-обработчика переключения режима или остановки может аварийно завершить FFmpeg.
             self._release()
 
     def _capture_loop(self) -> None:
@@ -299,8 +299,8 @@ class CameraWorker:
             self._decoded_rate.observe()
             if isinstance(self._capture, HLSPlayback):
                 self._audio_clock = (self._capture.position, time.monotonic())
-            # Live RTSP/MJPEG must still be drained at source speed; dropping
-            # surplus output frames avoids growing a delayed camera backlog.
+            # Поток RTSP/MJPEG нужно читать со скоростью источника.
+            # Отбрасываем лишние выходные кадры, чтобы задержка камеры не накапливалась.
             now=time.monotonic()
             period=1/max(1,min(30,int(self.settings.get('camera_fps',30))))
             if now+.001<self._next_publish:continue
@@ -418,7 +418,7 @@ class CameraWorker:
                 self._recording_started = time.monotonic() - (now - self._prebuffer[0][0]) if self._prebuffer else time.monotonic()
                 self._recording_audio = self.audio.begin_clip(self._recording_started)
                 log_event("camlan", "RECORDING_STARTED", f"camera_id={self.camera_id}")
-                # The current frame is already in the prebuffer.
+                # Текущий кадр уже находится в предварительном буфере.
                 self._recording_ended = time.monotonic()
                 return
         if self._recording is not None:

@@ -1,4 +1,4 @@
-/* Exact duplicate badges are album-scoped; checks run outside catalog loading. */
+/* Значки точных дубликатов действуют в пределах альбома. Проверки отделены от загрузки каталога. */
 (() => {
     'use strict';
     let revision=0,timer=0,controller=null,resume=null;

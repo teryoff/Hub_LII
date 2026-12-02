@@ -1,4 +1,4 @@
-"""Validate bootstrap journals and recover paths to an existing restored network."""
+"""Проверяем журналы установки и восстанавливаем пути к уже восстановленной сети."""
 from copy import deepcopy
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -30,7 +30,7 @@ def read_marker(root):
 
 
 def repair_existing(root):
-    """Only one matching restored slot may be adopted; never unpack or generate keys."""
+    """Подхватываем только один подходящий восстановленный слот без распаковки и генерации ключей."""
     from . import update_files as files, update_package as package
     from .network_backup import _selected, _finish_restore
     root = files.local(root)
@@ -45,7 +45,7 @@ def repair_existing(root):
     records = []
 
     def prepare(config):
-        # Match the snapshot worker's lock order: Home documents, then snapshot.
+        # Соблюдаем порядок блокировок сборщика снимков: сначала документы HomeLAN, затем снимок.
         with snapshot_lock(CONFIG_DIR):
             metadata = package.manifest(slot / 'package')
             vendor = validate_data(slot / 'data')

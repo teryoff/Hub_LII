@@ -1,4 +1,4 @@
-"""Camera API edits use common storage; recovery never invents cameras."""
+"""Изменения камер через API идут в общее хранилище. Восстановление не добавляет устройства."""
 from copy import deepcopy
 from urllib.parse import quote
 from uuid import uuid4
@@ -81,7 +81,7 @@ def upsert_ip_camera(payload,camera_id=None,*,authorize=None,allow_restore=None)
             if allow_restore is not None and not allow_restore(matching['id']):
                 raise CameraInputError('Эта камера недоступна')
             if authorize is not None:authorize('hide')
-            # Re-adding restores the full saved record, not the new form defaults.
+            # При повторном добавлении восстанавливаем всю сохранённую запись вместо дефолтов формы.
             connection=normalized
             normalized=deepcopy(matching)
             normalized['hidden']=False

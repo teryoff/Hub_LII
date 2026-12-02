@@ -194,7 +194,7 @@
         document.addEventListener('pointerdown', event => { if (hold && event.pointerId !== hold.pointer) { blockClick(hold); cancelHold(); } if (held?.released) held = null; },true);
         document.addEventListener('pointermove', event => { if (hold?.pointer === event.pointerId && Math.hypot(event.clientX-hold.x,event.clientY-hold.y) > 10) { blockClick(hold); cancelHold(); } },true);
         document.addEventListener('click', event => {
-            // A browser may retarget the release click onto the newly opened dialog.
+            // Браузер может перенести клик при отпускании на только что открытый диалог.
             if (held && event.detail && performance.now() < held.until && (event.pointerId === held.pointer || held.root.contains(event.target))) {
                 held = null; event.preventDefault(); event.stopImmediatePropagation();
             }

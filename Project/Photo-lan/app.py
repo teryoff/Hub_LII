@@ -21,7 +21,7 @@ SERVICE_ID='photolan'
 
 def create_app(store=None):
     app=Flask(__name__)
-    # Optional Project/!theme; this site remains independent of Common for decoration.
+    # Необязательная тема из Project/!theme. Для её оформления сайт не зависит от Common.
     try:
         from pathlib import Path as _ThemePath
         _theme_file = _ThemePath(__file__).resolve().parents[1] / '!theme' / 'site.py'
@@ -30,7 +30,7 @@ def create_app(store=None):
             _theme_run(str(_theme_file))['install'](app)
     except Exception as _theme_error:
         app.logger.warning('Optional theme unavailable (%s)', type(_theme_error).__name__)
-    # End optional theme.
+    # Конец подключения необязательной темы.
     app.json.ensure_ascii=False
     store=store or PhotoStore()
     app.extensions['photo_store']=store
@@ -45,7 +45,7 @@ def create_app(store=None):
             if request.endpoint=='upload' and request.view_args.get('album_id')=='sort':maximum=config['max_upload_mb']
             request.max_content_length=(maximum+1)*1024**2
 
-    # Apply upload bounds before any CSRF hook can parse multipart data.
+    # Проверяем пределы загрузки до того, как CSRF-обработчик разберёт multipart.
     install_service_auth(app,SERVICE_ID,admin_endpoints={'rescan'})
     install_service_links(app)
     install_flask_error_logging(app,SERVICE_ID)
@@ -204,7 +204,7 @@ def create_app(store=None):
         response.headers['X-Content-Type-Options']='nosniff'
         response.headers['Content-Security-Policy']="default-src 'none'; sandbox"
         if mode=='preview' and album_id!='sort' and request.args.get('v')==f"{info['modified_ns']}-{store.config()['preview_size']}":
-            # Versioned ordinary artwork uses the existing Common artwork cache exemption.
+            # Для версионированных обычных обложек используем действующее исключение кеша Common.
             response._video_catalog_artwork=True
             response.headers['Cache-Control']='private, max-age=86400'
             response.vary.add('Cookie')

@@ -1,4 +1,4 @@
-"""Named device snapshots scoped to one scenario."""
+"""Именованные снимки устройств в пределах одного сценария."""
 from copy import deepcopy
 
 from .catalog import capability, snapshot_targets

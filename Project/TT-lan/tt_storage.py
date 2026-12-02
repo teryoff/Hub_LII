@@ -1,4 +1,4 @@
-"""Account-local feed preferences."""
+"""Личные настройки ленты аккаунта."""
 from flask import abort, g
 
 from common_config import (
@@ -56,5 +56,5 @@ def dislike_video(filename):
 
 def browser_storage_prefix():
     account = current_account()
-    # Preserve the admin's existing browser preferences; never copy them to users.
+    # Сохраняем существующие предпочтения браузера администратора. Другим пользователям они не копируются.
     return "ttlan" if account.get("is_admin") is True else f'ttlan-{account["user_id"]}'

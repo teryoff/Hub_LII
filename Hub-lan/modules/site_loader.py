@@ -1,4 +1,4 @@
-"""Registry reads do not require every service to be ready to launch."""
+"""Для чтения реестра готовность всех сервисов к запуску не требуется."""
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2] / 'Common'))

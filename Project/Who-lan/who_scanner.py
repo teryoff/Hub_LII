@@ -1,4 +1,4 @@
-"""One periodic scanner owned by the running WhoLAN process, independent of tabs."""
+"""Один периодический сканер в процессе WhoLAN независимо от вкладок."""
 from threading import Event, Lock, Thread
 from time import monotonic
 
@@ -40,8 +40,8 @@ class PeriodicScanner:
             try:
                 self.scan()
             except Exception:
-                # A failed scan can be retried on the next scheduled run.
+                # После сбоя сканирование можно повторить по следующему расписанию.
                 pass
-            # Slow scans never overlap or queue a burst of missed runs.
+            # Длительные сканирования не перекрываются и не запускают подряд все пропущенные опросы.
             if monotonic() - last_started >= seconds:
                 last_started = monotonic()

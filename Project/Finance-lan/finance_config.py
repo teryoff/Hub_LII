@@ -1,4 +1,4 @@
-"""Resolve Finance storage exclusively from the authenticated account."""
+"""Хранилище FinanceLAN выбирается по аккаунту, прошедшему авторизацию."""
 from copy import deepcopy
 from flask import abort, g
 from common_config import (

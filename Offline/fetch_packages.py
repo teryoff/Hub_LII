@@ -1,4 +1,4 @@
-"""Restore the pinned offline payload from its upstream sources."""
+"""Восстанавливаем офлайн-пакеты закреплённых версий из исходных источников."""
 
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256

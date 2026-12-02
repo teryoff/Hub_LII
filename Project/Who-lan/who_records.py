@@ -1,4 +1,4 @@
-"""Observed MAC updates and recoverable deletions; never probe the network here."""
+"""Обновление замеченных MAC и удаление с восстановлением. Этот код не опрашивает сеть."""
 import re
 
 

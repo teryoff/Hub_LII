@@ -1,4 +1,4 @@
-"""Compile bounded graphs and reject ambiguous or incompatible connections."""
+"""Компилируем графы с ограничениями и отклоняем неоднозначные или несовместимые связи."""
 import re
 from schemas.home_graphs import graph_shape
 from .catalog import NODES, bound_interface, ports, validate_params, value_matches, capability, published_scenarios, group_devices
@@ -34,7 +34,7 @@ def active_graph(graph):
                 if source not in active and NODES.get(nodes[source]['type'], {}).get('pure'):
                     active.add(source)
                     pending.append(source)
-        # Keep a connected input from silently switching to a configured fallback.
+        # Подключённый вход не должен самопроизвольно переключаться на запасное значение из настроек.
         missing = {edge['to'] for edge in graph['edges'] if edge['kind'] != 'control'
                    and edge['to'] in active and edge['from'] not in active}
         if not missing:
@@ -182,7 +182,7 @@ def node_issues(graph, config):
 
 
 def set_scenarios_enabled(config, identities, enabled: bool | None, *, revision=None, source=None, dry_run=False):
-    """Set the requested state, or invert each published state when enabled is None."""
+    """Задаём указанное состояние. Когда enabled равен None, инвертируем состояние каждой опубликованной версии."""
     targets = published_scenarios(config, identities)
     if source in identities:
         raise HomeError('Выберите другие сценарии')

@@ -25,6 +25,6 @@ DOCUMENT = obj({
 
 def prepare(data, path):
     value = complete(data, DOCUMENT, path)
-    # Discard settings for the removed command runner on old installations.
+    # Убираем настройки удалённого запуска команд в старых установках.
     value.pop('terminal', None)
     return value

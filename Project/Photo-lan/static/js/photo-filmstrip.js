@@ -1,5 +1,5 @@
 'use strict';
-// Wheel scrolls the thumbnail strip, without changing the open media file.
+// Колесо прокручивает полоску превью без смены открытого медиафайла.
 document.getElementById('filmstrip').addEventListener('wheel',event=>{
     const strip=event.currentTarget;
     if(event.ctrlKey||!matchMedia('(min-width:701px)').matches||strip.scrollWidth<=strip.clientWidth)return;

@@ -1,4 +1,4 @@
-"""Device observations stay in HomeLAN's own journal, outside Hub action logs."""
+"""Измерения устройств хранятся в журнале HomeLAN отдельно от журнала действий Hub."""
 from contextlib import closing
 import json
 from pathlib import Path
@@ -44,8 +44,8 @@ class DeviceHistory:
             self.core.diagnostics.changed('history-storage','error',type(error).__name__)
             return False
         if self.writer is not None:
-            # No SQLite/file lock on the MQTT callback or command dispatch path.
-            # The queue owns an immutable serialized record with its event time.
+            # Обработчик MQTT и отправка команд не захватывают файловые блокировки или SQLite.
+            # В очереди хранится неизменяемая сериализованная запись вместе со временем события.
             with self.state_lock:
                 if self.stopped.is_set():return False
                 try:

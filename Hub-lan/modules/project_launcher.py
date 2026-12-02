@@ -32,7 +32,7 @@ class ManagedProcess:
 
 
 def _console_message(*values):
-    # A detached Hub may keep a stdout pipe whose console has already closed.
+    # У отделённого процесса Hub может остаться канал stdout уже закрытой консоли.
     try:
         print(*values, flush=True)
     except (OSError, ValueError):
@@ -206,8 +206,8 @@ def _live_processes(project_path, discover=True):
 
         return managed_processes
 
-    # Keep the Hub-owned Popen handles separate from psutil discovery results.
-    # Discovery is only for status/stop checks and must never be cached here.
+    # Храним объекты Popen, принадлежащие Hub, отдельно от результатов поиска psutil.
+    # Результаты поиска нужны только для проверок состояния и остановки. Здесь их не кешируем.
     processes = list(managed_processes)
 
     discovered = _discovered_processes(project_path)
@@ -257,7 +257,7 @@ def is_project_running(
 
 @serialize_lifecycle
 def has_startup_process(project_path, startup_files):
-    """Detect live Python entrypoints, excluding orphaned FFmpeg/MQTT children."""
+    """Поиск запущенных скриптов Python без осиротевших дочерних процессов FFmpeg и MQTT."""
     if _live_processes(project_path, discover=False):
         return True
     target = Path(project_path).resolve()
@@ -268,7 +268,7 @@ def has_startup_process(project_path, startup_files):
 
 
 def startup_process_times(targets):
-    """Oldest live configured entrypoint per service, including adopted processes."""
+    """Старейший запущенный скрипт из настроенных точек входа каждого сервиса, включая подхваченные процессы."""
     times = {}
     missing_entries = {}
 
@@ -371,7 +371,7 @@ def launch_project(
         started = []
         processes = []
 
-        # Validate the whole list before starting any process.
+        # Проверяем весь список до запуска любого процесса.
         commands = []
         for file_name in startup_files:
             file_path = project_dir / file_name

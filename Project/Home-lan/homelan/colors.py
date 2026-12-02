@@ -1,4 +1,4 @@
-"""Typed light color conversion. UI/ledger use hex; Z2M receives a whole color."""
+"""Преобразование цвета с проверкой типов. Интерфейс и журнал используют HEX, Z2M получает полный цвет."""
 import colorsys
 import math
 import re
@@ -24,9 +24,9 @@ def report_hex(value, mode):
         return rgb_hex(*colorsys.hsv_to_rgb(hue/360, saturation/100, 1))
     x, y = value['x'], value['y']
     if not 0 <= x <= 1 or not 0 < y <= 1 or x+y > 1.000001: return None
-    # Invert the Wide RGB D65 matrix used by Z2M ColorRGB.gammaCorrected().toXY().
-    # Using the ordinary sRGB XYZ matrix here changes even white/orange reports.
-    # Brightness is a separate capability, so normalize the linear intensity.
+    # Обращаем матрицу Wide RGB D65 из Z2M ColorRGB.gammaCorrected().toXY().
+    # Обычная матрица sRGB XYZ изменит даже белый и оранжевый цвета.
+    # Яркость задаётся отдельно, поэтому нормализуем линейную интенсивность.
     X, Y, Z = x/y, 1, (1-x-y)/y
     linear = [max(0, 1.656492*X-.354851*Y-.255038*Z), max(0, -.707196*X+1.655397*Y+.036152*Z),
               max(0, .051713*X-.121364*Y+1.011530*Z)]
@@ -40,8 +40,8 @@ def report_hex(value, mode):
 
 def same_color(left, right, mode=None):
     if not valid_hex(left) or not valid_hex(right): return False
-    # XY/HS carry chromaticity; Z2M does not apply the hex value's intensity as
-    # the independent brightness setting. Compare the expected wire color.
+    # XY и HS передают цветность. Z2M не применяет интенсивность из HEX
+    # как независимую яркость. Сравниваем ожидаемый цвет в протоколе.
     rgb = [int(left[i:i+2],16)/255 for i in (1,3,5)]
     if mode == 'xy' and max(rgb) > 0:
         red, green, blue = [((v+.055)/1.055)**2.4 if v>.04045 else v/12.92 for v in rgb]
@@ -51,7 +51,7 @@ def same_color(left, right, mode=None):
         left=report_hex({'x':X/(X+Y+Z),'y':Y/(X+Y+Z)},'xy')
     elif mode == 'hs' and max(rgb) > 0:
         left=rgb_hex(*(v/max(rgb) for v in rgb))
-    # Only a small conversion/quantization error; do not confirm another color.
+    # Допускаем только небольшую ошибку преобразования и округления. Другой цвет не подтверждаем.
     return all(abs(int(left[i:i+2], 16)-int(right[i:i+2], 16)) <= 8 for i in (1, 3, 5))
 
 

@@ -48,7 +48,7 @@ export function createDriveDialogs(dialog) {
         resolve?.(value);
     });
 
-    // Queue requests so a second action cannot replace an unanswered confirmation.
+    // Подтверждения ставим в очередь, чтобы новое действие не заменило открытый вопрос.
     function show(mode, settings) {
         const response = queue.then(() => new Promise((resolve, reject) => {
             options = { ...settings, mode };

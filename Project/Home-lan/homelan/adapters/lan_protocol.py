@@ -1,8 +1,8 @@
-"""HomeLAN HTTP v1 authentication. Keys never travel over device HTTP.
+"""Авторизация HomeLAN HTTP v1. Ключи не передаются по HTTP на устройстве.
 
-The device issues a short-lived, single-use challenge before each operation.
-Responses bind the exact request and a fresh client nonce. Firmware must consume
-challenges atomically before executing and must deduplicate command IDs.
+Перед каждой операцией устройство выдаёт краткоживущий одноразовый вызов.
+Ответ привязан к запросу и новому случайному числу клиента. Прошивка должна атомарно погасить
+вызов до исполнения и отфильтровать повторные идентификаторы команд.
 """
 import hashlib
 import hmac

@@ -63,7 +63,7 @@
                 try {
                     const headers = new Headers(options.headers || (input instanceof Request ? input.headers : undefined));
                     headers.set('X-Admin-Password', form.elements.password.value);
-                    // The deadline includes auth.js and response-body parsing, not only HTTP headers.
+                    // Тайм-аут учитывает работу auth.js и чтение тела ответа, включая время получения заголовков.
                     const request = (async () => {
                         const response = await original(input instanceof Request ? input.clone() : input, {...options, headers, signal:controller.signal});
                         const data = await response.clone().json().catch(() => null);

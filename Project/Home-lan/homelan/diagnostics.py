@@ -1,23 +1,23 @@
-"""Operational events in the shared Hub log; measurements stay in device history."""
+"""Рабочие события записываются в журнал Hub, показания остаются в истории устройств."""
 from threading import RLock
 from audit_logging import log_event
 
 
 def event(action, **fields):
-    # Callers pass identifiers/statuses and public error messages, never payloads,
-    # command values, API headers, MQTT credentials or relay credentials.
+    # Передаём только идентификаторы, состояния и публичные сообщения об ошибках.
+    # Тела запросов, значения команд, заголовки API и учётные данные MQTT или шунта в журнал не передаются.
     try:
         if action.rsplit('_',1)[-1] in {'ERROR','FAILED','TIMEOUT'} or fields.get('status') in {'error','backoff','stop_failed'}:
-            fields['level'] = 'ERROR'  # Also recognized by the shared LogsLAN filter.
+            fields['level'] = 'ERROR'  # Учитывается общим фильтром журналов.
         text = ' '.join(f'{key}={str(value).replace(chr(13), " ").replace(chr(10), " ")[:400]}'
                         for key, value in fields.items() if value not in (None, ''))
         log_event('homelan', action, text)
     except Exception:
-        pass  # A failed journal must not interrupt control or recovery.
+        pass  # Недоступность журнала не должна мешать управлению или восстановлению.
 
 
 class StateLog:
-    """One event per transition, rather than a duplicate at every health poll."""
+    """Одно событие на изменение состояния без повторов при каждом опросе."""
     def __init__(self):
         self.lock = RLock()
         self.previous = {}

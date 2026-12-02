@@ -1,1 +1,1 @@
-"""HomeLAN domain services. Importing this package never connects to devices."""
+"""Внутренние модули HomeLAN. Импорт пакета не подключается к устройствам."""

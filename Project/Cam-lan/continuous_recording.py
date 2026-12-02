@@ -1,4 +1,4 @@
-"""Bounded live frame buffer, short seekable MP4 files, one archive index."""
+"""Ограниченный буфер кадров, короткие MP4 с перемоткой и единый индекс архива."""
 from __future__ import annotations
 
 import hashlib
@@ -46,7 +46,7 @@ def database(folder):
 
 
 def owned_file(folder, filename):
-    # Only the generated two-level namespace can be served or removed.
+    # Отдавать и удалять можно только файлы в сформированной двухуровневой структуре.
     parts = Path(filename).parts
     if len(parts) != 2 or len(parts[0]) != 32 or any(c not in '0123456789abcdef' for c in parts[0]):
         return None
@@ -70,7 +70,7 @@ def prune(folder, camera_id, cutoff):
 
 def archive_cameras():
     config = load_camera_config()
-    # A read-only visit to an unused archive must not create files.
+    # Открытие пустого архива для чтения не должно создавать файлы.
     folder = archive_folder(config)
     if not (folder / 'archive.sqlite3').is_file():
         return []
@@ -116,7 +116,7 @@ def encoder_path():
 
 
 class ContinuousRecorder:
-    """Encoding never blocks camera capture: retain only the latest JPEG."""
+    """Кодирование не блокирует захват камеры. Сохраняем только последний JPEG."""
     def __init__(self, camera_id, settings, options, *, audio=None):
         self.camera_id, self.settings, self.options = camera_id, settings, options
         self.error = ''
@@ -165,7 +165,7 @@ class ContinuousRecorder:
         if camera_folder.is_symlink():
             raise OSError('Папка архива камеры не должна быть ссылкой')
         camera_folder.mkdir(exist_ok=True)
-        # Incomplete chunks from an interrupted application are never indexed.
+        # Незаконченные части после прерывания процесса не попадают в индекс.
         for orphan in camera_folder.glob('*.part'):
             if time.time() - orphan.stat().st_mtime > 3600:
                 orphan.unlink(missing_ok=True)

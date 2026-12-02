@@ -1,4 +1,4 @@
-"""Explicit bounded UDP discovery; advertisements are never trusted enrollment."""
+"""Явный UDP-поиск с ограничениями. Объявление устройства не даёт права на его регистрацию."""
 import json
 import socket
 from ipaddress import IPv4Interface
@@ -14,7 +14,7 @@ _scan_lock=Lock()
 
 
 def lan_interfaces():
-    """Local interface metadata only. Never scan address ranges or send on import."""
+    """Читаем только метаданные локальных интерфейсов. Импорт не сканирует диапазоны и не отправляет пакеты."""
     import psutil
     result=[]
     stats=psutil.net_if_stats()
@@ -24,7 +24,7 @@ def lan_interfaces():
             if address.family!=socket.AF_INET or not lan_address(address.address) or not address.netmask:continue
             try:network=IPv4Interface(address.address+'/'+address.netmask).network
             except ValueError:continue
-            if network.prefixlen>30:continue # Point-to-point VPNs have no broadcast subnet.
+            if network.prefixlen>30:continue # У VPN-соединения точка-точка нет широковещательной подсети.
             item=(address.address,str(network.broadcast_address))
             if item not in result:result.append(item)
     return result[:8]
@@ -47,9 +47,9 @@ def candidate(raw, source, nonce):
 
 
 def discover(port, *, cancelled=None, socket_factory=socket.socket, interface_provider=lan_interfaces, duration=3):
-    # A broadcast request's unicast reply may not match firewall conntrack.
-    # Keep both directions on the configured discovery port, never an ephemeral
-    # inbound port. Serialize scans so they cannot steal each other's replies.
+    # Одноадресный ответ на широковещательный запрос может не совпасть с правилом conntrack.
+    # Запросы и ответы идут через настроенный порт поиска без временного входящего порта.
+    # Поиски идут по очереди, чтобы каждый получил свои ответы.
     if not _scan_lock.acquire(blocking=False):
         raise HomeError('Поиск LAN-устройств уже выполняется. Дождитесь его завершения.','BUSY',409)
     try:

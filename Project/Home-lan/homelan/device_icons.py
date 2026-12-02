@@ -1,4 +1,4 @@
-"""Local device artwork catalog; discovery never replaces a user's selection."""
+"""Локальный каталог иконок устройств. Поиск устройств сохраняет выбор пользователя."""
 from pathlib import Path
 from schemas.home import valid_device_icon
 from .models import HomeError

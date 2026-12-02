@@ -1,4 +1,4 @@
-"""Bounded pairing sessions; finish interview/key exchange before closing."""
+"""Ограниченные сеансы сопряжения. До закрытия ждём завершения опроса устройства и обмена ключами."""
 from copy import deepcopy
 import re
 from uuid import uuid4
@@ -39,7 +39,7 @@ class ZigbeePairing:
         try:self.mark(True)
         except Exception:
             if seconds:raise
-            # Broken runtime must not prevent the safe network-closing request.
+            # Повреждённое состояние не должно мешать безопасному запросу закрытия сети.
         if seconds:
             self.selected=None;self.baseline={d['source_id'] for d in a.devices.values()}
             self.deadline=a.clock()+seconds;self.finish_at=0
@@ -62,15 +62,15 @@ class ZigbeePairing:
             self.state={'status':'closing','remaining':0,'error':'Zigbee2MQTT не подтвердил запрос; закрываем добавление'}
             self.retry_at=self.adapter.clock()+2;return
         if request['seconds']:
-            # A join can arrive before the opening ACK; keep its finishing phase.
+            # Устройство может присоединиться до подтверждения открытия. Сохраняем фазу завершения присоединения.
             if not self.selected:self.state={'status':'open','remaining':request['seconds']}
         else:
             self.mark(False);self.state={'status':'closed','remaining':0};self.retry_at=0
 
     def info(self, data, retained):
         if retained or not isinstance(data,dict) or data.get('permit_join') is not False:return
-        if self.pending and self.pending['seconds']>0:return # Old pre-opening info is not a close ACK.
-        if self.state['status'] in ACTIVE_STATES:return # Closing uses our transaction; old info cannot disarm the session.
+        if self.pending and self.pending['seconds']>0:return # Устаревшее состояние до открытия не подтверждает закрытие.
+        if self.state['status'] in ACTIVE_STATES:return # Закрытие привязано к нашей транзакции. Старые данные не отменяют сеанс.
         self.mark(False);self.pending=None;self.state={'status':'closed','remaining':0}
 
     def joined(self, data, retained):
@@ -106,8 +106,8 @@ class ZigbeePairing:
 
     def completed(self):
         if self.state['status']!='interviewing':return
-        # Closing Ember permit_join clears transient keys. Interview success alone
-        # is not proof of a completed Trust Center key exchange.
+        # У Ember закрытие permit_join сбрасывает временные ключи. Успешный опрос устройства
+        # сам по себе не подтверждает завершение обмена ключом с Trust Center.
         self.state={'status':'settling','remaining':0}
         self.finish_at=min(self.deadline,self.adapter.clock()+KEY_EXCHANGE_SECONDS)
 

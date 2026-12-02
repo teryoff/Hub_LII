@@ -101,7 +101,7 @@ window.createVideoPresentation = ({wrapper, video, watchView, showControls, move
         surface.setAttribute("aria-hidden", "true");
         surface.srcObject = stream;
         state.surface = surface;
-        // The activated opener retains decoding, audio and the playback clock.
+        // Исходное окно сохраняет декодирование, звук и отсчёт позиции воспроизведения.
         video.classList.add("video-popup-source");
         document.body.append(video);
         wrapper.insertBefore(surface, videoNext);

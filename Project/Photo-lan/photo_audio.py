@@ -1,4 +1,4 @@
-"""Read-only audio inspection and embedded artwork extraction at indexing time."""
+"""При индексировании читаем параметры аудио и извлекаем встроенные обложки без изменения файла."""
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -78,7 +78,7 @@ def candidates(audio):
     for frame in frames[:32]:
         data=getattr(frame,'data',b'')
         if data and len(data)<=MAX_ART:yield int(getattr(frame,'type',0)),bytes(data)
-    # MP4 covr is ordered artwork and has no picture-type field.
+    # В MP4 covr обложки упорядочены, но отдельного поля с типом изображения нет.
     for data in tags.get('covr',[])[:16]:
         if 0<len(data)<=MAX_ART:yield 3,bytes(data)
     for key in ('Cover Art (Front)','Cover Art (Back)'):

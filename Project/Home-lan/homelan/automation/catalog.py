@@ -1,4 +1,4 @@
-"""One registry shared by graph validation, the editor and the interpreter."""
+"""Единый реестр для проверки графа, редактора и движка."""
 from copy import deepcopy
 import math
 from schemas.home_graphs import identifier

@@ -1,4 +1,4 @@
-"""Encrypted SQL and immutable encrypted file chunks; no clear filesystem staging."""
+"""Зашифрованный SQL и неизменяемые зашифрованные части файлов. Открытые данные на диск не выгружаются."""
 from contextlib import contextmanager
 from datetime import datetime
 import hmac
@@ -101,7 +101,7 @@ class PrivateStore:
             data['name']=label;self.atom(path,encode(data))
 
     def save(self,folder,album,secret,db,account=None):
-        # serialize() is an in-memory SQLite API; never open a disk SQLite database.
+        # serialize() работает с SQLite в памяти. Базу на диске не открываем.
         serialized=bytearray(db.serialize())
         try:cipher=seal_sql(secret,album,serialized)
         finally:wipe(serialized)
@@ -255,7 +255,7 @@ class PrivateStore:
             with self.grants.use(row['token']) as secret,self.store.write():
                 target=checked(row['folder']/desc['id']/(str(index)+'.bin'),self.store.root())
                 if target.exists():
-                    # Check a retry before encrypting: never reuse GCM nonce on changed input.
+                    # Распознаём повтор до шифрования, чтобы не использовать тот же nonce GCM для изменившихся данных.
                     previous=crypt_part(secret,album,desc,index,plain(target,False).read_bytes(),opening=True)
                     try:
                         if not hmac.compare_digest(previous,data):raise PhotoError('Часть уже загружена. Начните загрузку заново',409)
@@ -280,7 +280,7 @@ class PrivateStore:
                     db.execute('INSERT INTO files VALUES(?,?)',(row['id'],json.dumps(row,ensure_ascii=False)))
                 for kind in ('source','preview'):
                     desc=row[kind];source=pending['folder']/desc['id'];target=folder/'objects'/desc['id']
-                    # A retry may find ciphertext already published before an interrupted SQL commit.
+                    # При повторе зашифрованные данные могут уже лежать на диске после прерванной записи SQL.
                     if source.exists():os.replace(source,target)
                     elif not target.is_dir():raise PhotoError('Загрузка прервана. Добавьте файл заново',409)
                 db.commit();self.save(folder,album,secret,db,account)
@@ -388,7 +388,7 @@ class PrivateStore:
         path.rmdir()
 
     def maintenance(self):
-        # Only encrypted stages can be inspected without an open key.
+        # Без открытого ключа можно проверить только зашифрованные промежуточные данные.
         with self.upload_lock,self.store.write():
             now=time.monotonic()
             for upload,row in list(self.uploads.items()):

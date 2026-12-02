@@ -21,7 +21,7 @@ SERVER = obj({'agent_port':integer(default=669,minimum=1,maximum=65535),
     'name':text(default='',max_items=120,predicate=lambda v:not any(ord(c)<32 for c in v)),
 }),default=[],max_items=64,unique=lambda row:mount_key(row['mountpoint']))},default={'disks':[],'agent_port':669,'disk_usage_graph':False,'disk_health_interval_seconds':36000,'disk_health_autostart':False})
 
-# Derived snapshots use the same atomic/recoverable Common storage as settings.
+# Снимки сохраняются через тот же атомарный механизм Common с восстановлением, что и настройки.
 DISK_HEALTH = obj({'signature':text(default=''), 'checked_at':integer(default=0,minimum=0),
                    'disks':array(obj(),default=[],max_items=64)})
 

@@ -1,4 +1,4 @@
-"""ShareLAN deletion into the configured trash folder, verified before removal."""
+"""При удалении переносим файлы ShareLAN в настроенную корзину и проверяем их перед удалением исходников."""
 import hashlib
 import errno
 import os
@@ -49,7 +49,7 @@ def same_volume(source, destination):
 
 
 def rename_without_replace(source, target):
-    """Fast same-volume move, without POSIX rename's implicit overwrite."""
+    """Быстрый перенос в пределах тома без неявной перезаписи POSIX rename."""
     if os.name == 'nt':
         source.rename(target)
         return True
@@ -62,7 +62,7 @@ def rename_without_replace(source, target):
         return False
     rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
     rename.restype = ctypes.c_int
-    # AT_FDCWD; RENAME_NOREPLACE. Absolute paths do not depend on the cwd.
+    # AT_FDCWD и RENAME_NOREPLACE. Абсолютные пути не зависят от рабочей папки.
     if rename(-100, os.fsencode(source), -100, os.fsencode(target), 1) == 0:
         return True
     code = ctypes.get_errno()
@@ -83,8 +83,8 @@ def copy_without_replace(source, target):
     if source.is_dir():
         shutil.copytree(source, target)
     else:
-        # Exclusive creation also protects against another process choosing the
-        # same name between checking the directory and starting the copy.
+        # Создание без перезаписи защищает от другого процесса, который выбрал то же имя
+        # между проверкой папки и началом копирования.
         with target.open('xb') as output, source.open('rb') as original:
             shutil.copyfileobj(original, output)
             output.flush()
@@ -97,7 +97,7 @@ def move_to_trash(source, configured_path):
         try:
             destination = resolve_folder('sharelan', configured_path, writable=True, trash=True)
             source = Path(source)
-            # Create the configured folder first; fallback only if it cannot be used.
+            # Сначала создаём настроенную папку. Запасную берём, только если настроенная недоступна.
             check_plain_path(destination)
             if not destination.is_dir():
                 raise TrashError("Папка корзины недоступна. Файлы оставлены на месте.", 409)
@@ -106,7 +106,7 @@ def move_to_trash(source, configured_path):
             if source == destination or source in destination.parents or destination in source.parents:
                 raise TrashError("Нельзя перемещать корзину или её содержимое в саму себя", 409)
             entries = inventory(source)
-            # Include conservative per-file/directory overhead in addition to file content.
+            # Учитываем занимаемое файлами место и запас на каждый файл и каталог.
             required = sum(size for is_dir, size, _ in entries.values() if not is_dir) + 65536 * len(entries)
             if shutil.disk_usage(destination).free < required:
                 raise TrashError("В корзине недостаточно места. Файлы оставлены на месте.", 507)
@@ -125,7 +125,7 @@ def move_to_trash(source, configured_path):
                     break
                 except FileExistsError:
                     continue
-            # Cross-volume: keep originals until the complete copy is verified.
+            # Между томами сохраняем оригиналы до проверки полной копии.
             if inventory(source) != entries:
                 raise TrashError("Исходные файлы изменились во время переноса. Оригиналы оставлены на месте.", 409)
             for relative, (is_dir, _, _) in entries.items():
@@ -140,7 +140,7 @@ def move_to_trash(source, configured_path):
 
 
 def remove_permanently(source):
-    """Explicit deletion only; never used by the quota or upload path."""
+    """Только явное удаление. Проверка квоты и загрузка этот путь не используют."""
     source = Path(source)
     try:
         check_plain_path(source)

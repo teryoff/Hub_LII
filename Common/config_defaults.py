@@ -1,4 +1,4 @@
-"""Portable clean baseline: no personal records or active deployment paths."""
+"""Начальные настройки для чистой установки без личных записей и путей действующей установки."""
 from copy import deepcopy
 from werkzeug.security import generate_password_hash
 from config_catalog_defaults import SITES_DEFAULT, SERVICE_TITLES_DEFAULT
@@ -15,8 +15,8 @@ CHATLAN_CONFIG_DEFAULT = {
     'web_search': True,
 }
 
-# Recovery matches the clean distribution: blank connections, disabled disk example,
-# bundled service cards and a default admin. Existing configured values are preserved.
+# При восстановлении используются дефолты чистой сборки: пустые подключения, отключённый пример диска,
+# стандартные карточки сервисов и админ по умолчанию. Настроенные значения сохраняются.
 SERVICE_DEFAULTS = {
     "photolan": {"photo_folder": "", "trash_folder": "", "skip_trash": True, "min_free_disk_gb": 20, "max_upload_mb": 400, "max_cover_upload_mb": 100, "max_video_upload_mb": 6144, "max_audio_upload_mb": 400,
                  "video_cache_mb": 4096, "video_prepare_timeout_seconds": 200, "preview_size": 768,
@@ -157,7 +157,7 @@ NOTELAN_CONFIG_DEFAULT = {
     "notes": [],
 }
 
-# Per-account TT data only; shared media folders remain in config.json.
+# Здесь только данные TT для конкретного аккаунта. Общие папки медиа остаются в config.json.
 TTLAN_USER_CONFIG_DEFAULT = {"likes": [], "blacklist": []}
 DRIVELAN_USER_CONFIG_DEFAULT = {"taskbar_pins": []}
 
@@ -200,15 +200,15 @@ HOMELAN_RUNTIME_DEFAULT = {"schema_version": 1, "devices": {}, "commands": {},
 HOMELAN_SECRETS_DEFAULT = {"schema_version": 1, "mqtt": {"username": "", "password": ""},
                            "device_tokens": {}, "api_headers": {},
                            "alerts": {"servers": []}}
-# Physical documents. HOMELAN_CONFIG_DEFAULT remains the adapter-facing view.
+# Отдельные файлы конфигурации. Адаптеры по-прежнему используют представление HOMELAN_CONFIG_DEFAULT.
 HOMELAN_SETTINGS_DEFAULT = {key: deepcopy(value) for key, value in HOMELAN_CONFIG_DEFAULT.items()
     if key not in {'rooms', 'devices', 'profiles', 'zigbee_removed', 'scenarios', 'graphs', 'api_sources', 'firebase'}}
 HOMELAN_SETTINGS_DEFAULT['storage_version'] = 2
 HOMELAN_DEVICES_DEFAULT = {'schema_version': 1, 'devices': [], 'profiles': {}, 'zigbee_removed': {}}
 HOMELAN_ROOMS_DEFAULT = {'schema_version': 1, 'rooms': []}
 HOMELAN_SCENARIOS_DEFAULT = {'schema_version': 1, 'scenarios': [], 'graphs': [], 'api_sources': []}
-# Only the documented initial password is built in; each process creates a salted hash.
-# Recovery fills missing fields and never replaces an existing administrator hash.
+# Встроен только документированный стартовый пароль. Каждый процесс вычисляет хеш с новой солью.
+# При восстановлении заполняются недостающие поля. Хеш существующего администратора сохраняется.
 HUB_ACCOUNTS_DEFAULT = {"schema_version": 1, "users": {
     "admin": {"user_id": "admin", "username": "admin",
               "password_hash": generate_password_hash("8==D"),

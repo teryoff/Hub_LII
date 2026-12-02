@@ -1,4 +1,4 @@
-"""Fresh motion from a selected local CamLAN camera; never replay old events."""
+"""Свежие события движения выбранной локальной камеры CamLAN без повтора старых событий."""
 from camera_motion import camera_sources, latest_motion
 from .scenario_store import version
 from schemas.home_scenarios import triggers

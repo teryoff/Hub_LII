@@ -1,4 +1,4 @@
-/* Native download ranges for the currently selected muxed media source. */
+/* Штатные диапазоны загрузки источника с выбранными аудио и видео. */
 (() => {
     "use strict";
     window.createVideoBuffer = function({video, element}) {

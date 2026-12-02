@@ -7,7 +7,7 @@
 
     function render() {
         if (document.hidden) return;
-        // Generate the mask independently, using only the password length.
+        // Строим маску отдельно, используя только длину пароля.
         const length = Math.min(input.value.length, Math.floor(mask.clientWidth / 8.5));
         mask.textContent = Array.from({ length }, () =>
             symbols[Math.floor(Math.random() * symbols.length)]

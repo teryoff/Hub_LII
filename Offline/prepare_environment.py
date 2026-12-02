@@ -1,4 +1,4 @@
-"""Standard-library-only Linux bootstrap for the project venv, before Hub imports."""
+"""Подготовка venv проекта в Linux на стандартной библиотеке до импорта Hub."""
 import argparse
 from contextlib import contextmanager
 from pathlib import Path
@@ -52,7 +52,7 @@ def run_checked(args, label, runner=subprocess.run):
 
 
 def probe(python, requirements, runner=subprocess.run):
-    # Importing checks native dependencies as well as installed metadata.
+    # При импорте проверяем нативные зависимости и установленные метаданные.
     code = '''import importlib, importlib.metadata, pathlib, re, sys
 assert sys.prefix != sys.base_prefix, "Expected a virtual environment"
 for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8-sig").splitlines():
@@ -105,7 +105,7 @@ def prepare(root=ROOT, *, runner=subprocess.run):
                 print('Hub: Python-окружение готово', flush=True);return python
             print('Hub: окружение требует восстановления. ' + reason, flush=True)
         else:print('Hub: создаём Python-окружение ' + str(target), flush=True)
-        # No recursive deletion and no installation into system Python.
+        # Без рекурсивного удаления и установки пакетов в системный Python.
         try:
             run_checked([getattr(sys, '_base_executable', sys.executable), '-B', '-m', 'venv', str(target)], 'Создание venv', runner)
         except PreparationError as error:
@@ -118,7 +118,7 @@ def prepare(root=ROOT, *, runner=subprocess.run):
         good, reason = probe(python, requirements, runner)
         if not good:
             print('Hub: проверка импортов не прошла. ' + reason, flush=True)
-            # Metadata can be present while native/module files are damaged.
+            # Метаданные пакетов могут остаться, даже если файлы модулей или нативных библиотек повреждены.
             install_packages(pip,requirements,wheels,runner,repair=True)
             good, reason = probe(python, requirements, runner)
             if not good:raise PreparationError('Проверка Python-зависимостей после установки: ' + reason)

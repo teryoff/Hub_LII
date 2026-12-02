@@ -1,4 +1,4 @@
-"""Album covers are intentionally open; file previews and the catalog stay encrypted."""
+"""Обложки альбомов открытые. Превью файлов и каталог остаются зашифрованными."""
 import json
 from contextlib import closing
 import os
@@ -95,7 +95,7 @@ def publish(vault,account,folder,filename,chunks):
     for previous in folder.iterdir():
         if previous!=directory and re.fullmatch(r'\.cover-[a-f0-9]{32}',previous.name):
             try:discard(vault,folder,previous)
-            except PermissionError:pass  # A browser may still be reading the old public cover.
+            except PermissionError:pass  # Браузер может ещё читать прежнюю открытую обложку.
 
 
 def upload(vault,account,session,album,file):
@@ -107,7 +107,7 @@ def upload(vault,account,session,album,file):
                 if not vault.grants.touch(token):raise PhotoError('Альбом заблокирован',423)
                 yield chunk
         publish(vault,account,folder,file.filename or '',chunks())
-        # Clear a legacy encrypted cover only after the new open cover is durable.
+        # Удаляем старую зашифрованную обложку после надёжного сохранения новой открытой.
         with vault.database(folder,album,secret) as db:
             if db.execute('SELECT cover FROM album').fetchone()[0]:
                 db.execute('UPDATE album SET cover=NULL');db.commit();vault.save(folder,album,secret,db)

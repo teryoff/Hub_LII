@@ -1,4 +1,4 @@
-"""Build a private client ZIP with a new device credential for each download."""
+"""При каждой загрузке создаём ZIP агента с отдельными учётными данными устройства."""
 from pathlib import Path
 import stat
 import tempfile

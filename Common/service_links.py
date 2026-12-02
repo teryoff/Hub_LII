@@ -1,4 +1,4 @@
-"""Shared template values for links between independently served applications."""
+"""Общие параметры шаблонов для ссылок между самостоятельными веб-сервисами."""
 from common_config import load_named_config
 from service_addresses import service_url
 

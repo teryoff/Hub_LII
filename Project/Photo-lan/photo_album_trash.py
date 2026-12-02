@@ -1,4 +1,4 @@
-"""Recoverable whole-album moves; encrypted contents remain opaque."""
+"""Перемещение целых альбомов с возможностью восстановления. Зашифрованные данные остаются закрытыми."""
 import math,os,re,time
 from common_config import save_json,read_json_resource
 from config_errors import ConfigReadError

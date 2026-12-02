@@ -1,4 +1,4 @@
-"""Contracts and bounds for in-process communication between scenario graphs."""
+"""Схемы и ограничения обмена между графами сценариев внутри процесса."""
 import json
 import re
 

@@ -233,7 +233,7 @@ class MusicCatalogDatabase:
         return row is not None and row['value'] == '1'
 
     def summary(self) -> dict[str, int]:
-        """Count committed tracks and their directories using only catalog rows."""
+        """Считаем сохранённые треки и их папки только по строкам каталога."""
         with closing(self._connect()) as connection:
             row = connection.execute(
                 """

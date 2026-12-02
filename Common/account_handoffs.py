@@ -1,4 +1,4 @@
-"""Short-lived, browser-bound, single-use login handoffs under Common's lock."""
+"""Краткоживущие одноразовые данные для перехода при входе. Привязка к браузеру и блокировка находятся в Common."""
 from datetime import datetime, timezone
 import hmac
 import secrets

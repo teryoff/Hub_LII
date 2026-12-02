@@ -1,1 +1,1 @@
-"""Explicit schemas are introduced by service batches; defaults are not types."""
+"""Явные схемы вводятся по группам сервисов. Значения по умолчанию сами по себе не задают типы."""

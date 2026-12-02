@@ -1,4 +1,4 @@
-"""Validate and unpack HomeLAN component bundles."""
+"""Проверка и распаковка комплектов компонентов HomeLAN."""
 from copy import deepcopy
 from functools import lru_cache
 import json

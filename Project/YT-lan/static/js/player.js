@@ -160,7 +160,7 @@ function savePlaybackState(force = false) {
         localStorage.setItem(playbackStorageKey, JSON.stringify(state));
         window.VideoPageNavigation.remember(state);
     } catch {
-        // Playback still works when storage is unavailable.
+        // Воспроизведение работает и без доступа к хранилищу браузера.
     }
 }
 
@@ -704,7 +704,7 @@ function setDesktopVolume(value) {
     try {
         localStorage.setItem(desktopVolumeStateKey, String(desktopVolume));
     } catch {
-        // Playback still works when storage is unavailable.
+        // Воспроизведение работает и без доступа к хранилищу браузера.
     }
 
     applyNativeVolume();

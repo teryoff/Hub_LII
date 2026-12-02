@@ -1,4 +1,4 @@
-/* Clipboard uses the same authenticated, quota-bound upload as input/drop. */
+/* Буфер обмена использует ту же авторизованную загрузку и квоту, что выбор и перетаскивание файлов. */
 (() => {
     'use strict';
     window.ShareClipboard = {

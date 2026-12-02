@@ -1,4 +1,4 @@
-"""Versioned graph documents. Pure bounded JSON validation, no execution."""
+"""Версионированные документы графов. Проверяем JSON и его пределы без исполнения."""
 import json
 import math
 import re

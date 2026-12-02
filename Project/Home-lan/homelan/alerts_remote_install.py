@@ -1,4 +1,4 @@
-"""Fixed bootstrap executed on an explicitly selected VPS, never on HomeLAN."""
+"""Фиксированный установщик выполняется на явно выбранном VPS отдельно от HomeLAN."""
 import grp
 import hashlib
 import json
@@ -107,15 +107,15 @@ def main():
         for path in root.rglob('*'):
             if path.is_symlink():continue
             path.chmod(0o755 if path.is_dir() or path.stat().st_mode&0o100 else 0o644)
-        # The new venv contains absolute shebangs, so invoke it through its Python binary only.
-        # Refuse private DNS defaults unless the actual resolver has been declared.
+        # В shebang нового venv прописаны абсолютные пути, поэтому запускаем его через собственный Python.
+        # Не используем частные адреса DNS по умолчанию, пока не задан фактический сервер разрешения имён.
         import ipaddress
         resolvers=[]
         for line in Path('/etc/resolv.conf').read_text().splitlines():
             parts=line.split()
             if len(parts)>=2 and parts[0]=='nameserver':resolvers.append(str(ipaddress.ip_address(parts[1].split('%')[0])))
         firewall=firewall_text((root/'vps-firewall.nft').read_text(),user.pw_uid,port,resolvers)
-        # Add only this service's table. Existing SSH/VPN policy is never flushed.
+        # Добавляем только таблицу этого сервиса. Действующие правила SSH и VPN сохраняются.
         fwpath=config/'firewall.nft';fwpath.write_text(firewall)
         helper=config/'apply-firewall.py';helper.write_text(FIREWALL_APPLY);helper.chmod(0o644)
         persist=Path('/etc/systemd/system/homelan-alerts-firewall.service')

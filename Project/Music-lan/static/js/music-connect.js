@@ -17,7 +17,7 @@
         const saved = localStorage.getItem('musiclan.connectBrowser');
         if (/^[a-f0-9]{32}$/.test(saved || '')) browserId = saved;
         else localStorage.setItem('musiclan.connectBrowser',browserId);
-    } catch { /* Discovery can still work without browser storage. */ }
+    } catch { /* Поиск устройств может работать без хранилища браузера. */ }
     const ua = navigator.userAgent;
     const platform = navigator.userAgentData?.mobile || /Android|iPhone|iPad/i.test(ua) ? 'Телефон' : 'ПК';
     const browser = /Edg(?:A|iOS)?\//.test(ua) ? 'Edge' : /Firefox|FxiOS/.test(ua) ? 'Firefox'

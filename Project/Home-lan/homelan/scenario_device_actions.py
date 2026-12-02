@@ -1,4 +1,4 @@
-"""One-shot non-absolute scenario actions, executed only after authorization."""
+"""Разовые относительные команды сценариев, выполняемые только после проверки полномочий."""
 from .models import HomeError, find
 
 
@@ -43,6 +43,6 @@ def toggle(engine, run, action):
             engine._update(run['id'],status='waiting');return
         if engine.timer()-started>=10:raise HomeError('Нет свежего состояния для переключения; команду не отправляли')
         return
-    # Keep the toggle unresolved until its output is free. Dispatch through the
-    # normal absolute ledger exactly once, then retain ownership until reported.
+    # Не вычисляем результат переключения, пока выход занят. Когда он свободен,
+    # один раз отправляем абсолютную команду обычным путём и удерживаем выход до получения состояния.
     engine._command_action(run,dict(type='command',device_id=device['id'],capability_id=cap['id'],value=not value))

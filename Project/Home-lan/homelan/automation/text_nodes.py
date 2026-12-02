@@ -1,4 +1,4 @@
-"""Bounded text composition; numeric placeholders only, no expressions."""
+"""Сборка текста с ограничениями. Поддерживаются числовые подстановки без выражений."""
 import json
 import math
 from string import Formatter

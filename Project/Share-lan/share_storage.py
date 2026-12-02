@@ -1,4 +1,4 @@
-"""Bound file operations to ShareLAN and build download archives outside storage."""
+"""Файловые операции ограничены ShareLAN. Архивы для скачивания создаём вне хранилища."""
 import os
 import stat
 import tempfile

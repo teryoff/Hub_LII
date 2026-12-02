@@ -1,4 +1,4 @@
-"""Isolated image decoder with bounded raster output and no SVG external resources."""
+"""Изолированный декодер с ограниченным выходным размером. Внешние ресурсы SVG не загружаются."""
 from io import BytesIO
 from pathlib import Path
 from contextlib import redirect_stdout

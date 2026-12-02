@@ -1,4 +1,4 @@
-"""Scenario CRUD and device validation; Common owns schemas and all writes."""
+"""Операции над сценариями и проверка устройств. Схемы и вся запись принадлежат Common."""
 from copy import deepcopy
 from hashlib import sha256
 import json
@@ -23,7 +23,7 @@ def device_cap(config,item,*,write=False,event=False):
     if event and not cap['event_only']:raise HomeError('Триггер события требует кнопку/событие устройства')
     if not write and not event and (not cap['readable'] or cap['event_only']):raise HomeError('Условие требует читаемое состояние')
     if not event:
-        # A comparison threshold need not be a writable step (e.g. brightness > 12).
+        # Порог сравнения может не совпадать с доступным шагом записи, например яркость больше 12.
         checked=cap if write else {k:v for k,v in cap.items() if k not in {'min','max','step'}}
         validate_value(checked,item['value'])
     if item.get('operator','eq') not in {'eq','ne'} and cap['type']!='number':raise HomeError('Сравнение больше/меньше доступно только для чисел')

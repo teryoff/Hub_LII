@@ -1,4 +1,4 @@
-"""Keep damaged mutable configs beside their portable replacements."""
+"""Сохраняем повреждённые рабочие конфиги рядом с их восстановленными версиями."""
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -20,7 +20,7 @@ def recovery_default(path, fallback):
 
 
 def archive_broken(path):
-    """Caller holds the document/whole-Home lock. Never overwrite an older copy."""
+    """Вызывающий код удерживает блокировку документа или всего HomeLAN. Предыдущие копии не перезаписываем."""
     import common_config as c
     path = Path(path).absolute()
     allowed = path.parent == c.CONFIG_DIR or (
@@ -40,7 +40,7 @@ def archive_broken(path):
 
 
 def restore_broken(path, fallback, prepare, *, publish=True):
-    # Validate the built-in baseline before moving any user data.
+    # Проверяем встроенные дефолты перед переносом пользовательских данных.
     replacement = prepare(recovery_default(path, fallback))
     archive_broken(path)
     if publish:

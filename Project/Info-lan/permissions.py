@@ -1,4 +1,4 @@
-"""Account-scoped permissions for InfoLAN machine actions."""
+"""Права конкретного аккаунта на действия InfoLAN."""
 
 ACTIONS = ("wake", "restart", "shutdown", "wake_add", "wake_delete", "client_add", "client_delete")
 

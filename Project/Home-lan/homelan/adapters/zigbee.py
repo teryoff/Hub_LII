@@ -1,4 +1,4 @@
-"""Z2M MQTT adapter. Coordinator sockets belong exclusively to Zigbee2MQTT."""
+"""Адаптер MQTT для Z2M. Сокеты координатора принадлежат только Zigbee2MQTT."""
 from copy import deepcopy
 import json
 from threading import Event, RLock, Thread
@@ -69,7 +69,7 @@ class ZigbeeAdapter:
         return self.mqtt and self.bridge and self.registry and self.healthy_at is not None and self.clock()-self.healthy_at<=self.config['health_timeout']
 
     def device_status(self, device_id):
-        # Read-only snapshots; never acquire this lock while Common holds a JSON lock.
+        # Снимок только для чтения. Не берём эту блокировку, пока Common держит блокировку JSON.
         if not self.ready:return 'unavailable'
         if device_id not in self.devices or device_id in self.left:return 'offline'
         if device_id in self.offline:return 'offline'
@@ -94,7 +94,7 @@ class ZigbeeAdapter:
         self.core.invalidate_adapter('zigbee')
 
     def owned_component_stopped(self,name):
-        """Supervisor saw its process stop; cached bridge health is no longer evidence."""
+        """Наблюдатель обнаружил остановку процесса. Старое состояние моста больше не подтверждает связь."""
         with self.lock:
             if name=='broker':self.mqtt=False
             self.bridge=False;self.registry=False
@@ -103,7 +103,7 @@ class ZigbeeAdapter:
 
     def connected(self):
         with self.lock:
-            # SUBACK for a registry refresh must not reset an existing connection.
+            # SUBACK при обновлении реестра не должен сбрасывать существующее соединение.
             if self.mqtt:return
             self.mqtt=True;self.bridge=False;self.registry=False;self._invalidate();self.next_probe=0
             self._diagnose()
@@ -140,7 +140,7 @@ class ZigbeeAdapter:
         prefix=self.config['base_topic']+'/'
         if not topic.startswith(prefix):return
         suffix=topic[len(prefix):]
-        # Commands/request/logging echoes are not device state or diagnostic input.
+        # Эхо команд, запросов и журналов не учитываем как состояние устройства или диагностику.
         if suffix.startswith(('bridge/request/','bridge/logging')):return
         if suffix.endswith(('/set','/get')):
             with self.lock:
@@ -149,7 +149,7 @@ class ZigbeeAdapter:
             data=json.loads(payload,parse_constant=lambda v:(_ for _ in ()).throw(ValueError('Non-finite JSON')))
             with self.lock:self._message(suffix,data,retained)
         except Exception:
-            # Malformed/incompatible MQTT must not kill Paho's callback thread or LAN.
+            # Некорректный MQTT не должен останавливать поток обработчика Paho или работу LAN.
             self.error='Некорректное сообщение Zigbee2MQTT; проверьте совместимость/конфиг'
         finally:
             self._diagnose()
@@ -185,8 +185,8 @@ class ZigbeeAdapter:
             transaction=data.get('transaction')
             sent=self.probes.get(transaction) if isinstance(transaction,str) else None
             if sent is None or self.clock()-sent>=self.config['health_timeout']:return
-            # A newer answer supersedes older probes; delayed old failures must
-            # not overwrite fresh health. Each transaction is consumed once.
+            # Новый ответ заменяет результаты старых проверок. Запоздалые сбои
+            # не должны затирать свежее состояние. Каждую транзакцию обрабатываем один раз.
             self.probes={key:stamp for key,stamp in self.probes.items() if stamp>sent}
             if data.get('status')=='ok' and isinstance(data.get('data'),dict) and data['data'].get('healthy') is True:
                 first=self.healthy_at is None;self.healthy_at=self.clock();self.bridge=True;self.error=''
@@ -223,7 +223,7 @@ class ZigbeeAdapter:
         if suffix=='bridge/info':
             if not isinstance(data,dict) or retained:return
             self.pairing.info(data,retained)
-            # Do not store complete bridge/info: it contains deployment config/credentials.
+            # Не сохраняем весь bridge/info, поскольку он содержит конфигурацию установки и учётные данные.
             return
         if suffix=='bridge/response/permit_join':
             self.pairing.response(data,retained);return
@@ -242,12 +242,12 @@ class ZigbeeAdapter:
                 if not retained and self.ready:self.core.queue.wake(device_id)
             return
         if not isinstance(data,dict):return
-        # Cached/retained messages cannot refresh liveness or confirm an operation.
+        # Кешированные и сохранённые MQTT-сообщения не подтверждают связь или исполнение операции.
         if retained:
             self.core.cache_state('zigbee',device_id,state_values(device['capabilities'],data,retained=True));return
         if not self.ready:return
         if not device['capabilities']:
-            # One bounded diagnostic snapshot per unknown device; never bridge/info secrets.
+            # На неизвестное устройство сохраняем один ограниченный снимок диагностики без секретов bridge/info.
             if len(json.dumps(data,ensure_ascii=False))<=16384:
                 def diagnostic(runtime):
                     snapshots=runtime.setdefault('zigbee_unknown',{})
@@ -296,7 +296,7 @@ class ZigbeeAdapter:
         with self.lock:
             if not self.ready:
                 raise HomeError('Нет готовности Zigbee2MQTT. Проверьте состояние Zigbee-сети.','ZIGBEE_NETWORK_UNAVAILABLE',409)
-            # An availability warning alone must not block a forced command.
+            # Одно предупреждение о доступности не должно блокировать принудительную команду.
             if device['id'] not in self.devices or device['id'] in self.left:
                 raise HomeError('Устройство вышло из Zigbee-сети. Требуется повторное сопряжение.','ZIGBEE_DEVICE_MISSING',409)
             if self.removals.pending_device(device['id']):raise HomeError('Устройство удаляется','BUSY',409)

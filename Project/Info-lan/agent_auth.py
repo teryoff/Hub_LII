@@ -1,4 +1,4 @@
-"""Per-agent registration, signed requests and hostname binding."""
+"""Регистрация отдельных агентов, подписанные запросы и привязка к имени хоста."""
 import hmac
 import math
 import re

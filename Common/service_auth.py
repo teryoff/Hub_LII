@@ -1,4 +1,4 @@
-"""Shared session checks for independently served applications."""
+"""Общая проверка сессий для самостоятельных веб-сервисов."""
 from urllib.parse import quote, urlencode, urlsplit
 
 from flask import abort, g, jsonify, redirect, request
@@ -58,8 +58,8 @@ def install_service_auth(app, service_id, *, user_endpoints=None, user_actions=(
     def login_url():
         destination = "/"
         if request.endpoint == "index":
-            # request.path is already decoded: literal #/?/% in media names must
-            # remain path characters after the round trip through Hub login.
+            # request.path уже декодирован. Буквальные символы #/?/% в именах медиа
+            # должны остаться частью пути после перехода через вход Hub.
             destination = quote(request.path, safe="/")
             if request.query_string:
                 destination += "?" + request.query_string.decode("latin-1")
@@ -94,7 +94,7 @@ def install_service_auth(app, service_id, *, user_endpoints=None, user_actions=(
                 return response
             return destination
         g.account = account
-        # Optional delegation is scoped to this app; the shared account stays unchanged.
+        # Дополнительные полномочия действуют только в этом сервисе. Общая запись аккаунта сохраняется.
         service_admin = account["is_admin"] or bool(admin_permission and admin_permission(account))
         if (admin_only or service_id in ADMIN_ONLY_SERVICES or request.endpoint in admin_endpoints) and not service_admin:
             g.auth_audit = {"action": "ACCESS_DENIED", "reason": "admin_required"}

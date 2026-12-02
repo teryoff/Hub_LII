@@ -1,4 +1,4 @@
-"""Admin-only reset of the shared drawing, including when BoardLAN is stopped."""
+"""Сброс общей доски администратором, в том числе при остановленном BoardLAN."""
 from flask import abort, g, jsonify
 from common_config import update_named_config
 

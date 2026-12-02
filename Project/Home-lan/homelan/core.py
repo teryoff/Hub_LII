@@ -1,4 +1,4 @@
-"""Device state and command ledger; no network or process startup on import."""
+"""Состояние устройств и журнал команд. Импорт не обращается к сети и не запускает процессы."""
 from copy import deepcopy
 from time import time, monotonic
 from uuid import uuid4
@@ -98,7 +98,7 @@ class HomeCore:
                 0<=self.clock()-observation.get('field_times',{}).get(key,observation.get('observed_at',0))<=device['state_ttl_seconds'])
 
     def report_state(self, adapter_id, device_id, state, *, availability='online', command_id=None):
-        """Trusted adapter callback. State keys are normalized capability ids."""
+        """Доверенный вызов адаптера. Ключи состояния — нормализованные идентификаторы возможностей."""
         config = self.store.config('devices', 'scenarios')
         device = find(config['devices'], device_id)
         if device['adapter'] != adapter_id or adapter_id not in self.adapters:
@@ -119,7 +119,7 @@ class HomeCore:
                 for key in state:
                     if self.field_fresh(device,old,key):
                         scenario_previous[key]=deepcopy(old['state'][key])
-            # A new boot cannot make unreported, old values appear fresh.
+            # Новый запуск не делает свежими старые значения, которые устройство ещё не сообщало.
             allowed={c['id'] for c in device['capabilities']}
             previous = {key:value for key,value in old.get('state',{}).items() if key in allowed}
             times={key:old.get('field_times',{}).get(key,old.get('observed_at',0)) for key in previous}
@@ -144,7 +144,7 @@ class HomeCore:
             self.queue.wake(device_id)
 
     def cache_state(self, adapter_id, device_id, state):
-        """Retained data may fill missing display values, never freshness or actions."""
+        """Сохранённые MQTT-данные могут заполнить отсутствующие значения на экране. Свежесть и действия от них не зависят."""
         device=find(self.store.config()['devices'],device_id)
         if device['adapter']!=adapter_id or adapter_id not in self.adapters:return
         valid={}
@@ -159,7 +159,7 @@ class HomeCore:
         def cache(doc):
             row=doc['devices'].setdefault(device_id,dict(boot_id=self.boot_id,observed_at=0,availability='unknown',state={},field_times={},field_boots={}))
             for key,value in valid.items():
-                if key in row['state']:continue # A cached replay cannot roll back a known reading.
+                if key in row['state']:continue # Повтор из кеша не может заменить уже известное показание старым.
                 row['state'][key]=deepcopy(value);row.setdefault('field_times',{})[key]=0;row.setdefault('field_boots',{})[key]=''
         self.store.update_runtime(cache)
 
@@ -203,7 +203,7 @@ class HomeCore:
                     old.update(status='cancelled', error='Заменена новой настройкой')
             if sum(c['status'] in {'sent','queued'} for c in runtime['commands'].values()) >= 128:
                 raise HomeError('Очередь команд заполнена', 'BUSY', 409)
-            # This is a bounded operational ledger, not the shared action/error log.
+            # Ограниченный журнал работы устройств. Общий журнал действий и ошибок ведётся отдельно.
             finished = sorted((c for c in runtime['commands'].values() if c['status'] not in {'sent','queued'}), key=lambda c:c['created_at'])
             for old in finished[:-255]:
                 runtime['commands'].pop(old['id'])
@@ -214,7 +214,7 @@ class HomeCore:
                 queue_deadline=self.clock()+ttl_seconds if queued else 0,
                 capability_digest=capability_digest(cap), authorization_digest=authorization_digest(actor_id, device) if queued else '')
             runtime['commands'][record['id']] = record
-            # New deadlines/pruning are serialized by the same Common transaction.
+            # Обновление сроков и очистка выполняются в той же транзакции Common.
             self.deadlines[record['id']] = monotonic()+(ttl_seconds if queued else confirmation_timeout_seconds)
             result.update(record)
             if not queued:dispatch.append(True)
@@ -261,7 +261,7 @@ class HomeCore:
             self.history.tick()
 
     def report_command_state(self, command_id, device_id, capability_id, value):
-        """A fresh matching Z2M report is evidence of state, NOT a correlated hardware ACK."""
+        """Свежее совпадающее показание Z2M подтверждает состояние. Привязанного к команде аппаратного ACK оно не даёт."""
         def change(runtime):
             self._expire(runtime)
             command=runtime['commands'].get(command_id)

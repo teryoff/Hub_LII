@@ -1,4 +1,4 @@
-"""Shared Hub login and per-operation ShareLAN permissions."""
+"""Общий вход Hub и отдельные права на операции ShareLAN."""
 from flask import abort, g, request
 from service_auth import install_service_auth
 from service_permissions.sharelan import share_permissions_for

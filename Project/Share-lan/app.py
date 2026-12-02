@@ -31,7 +31,7 @@ from common_config import install_flask_error_logging
 from audit_logging import install_flask_action_logging, log_service_started
 
 app = Flask(__name__)
-# Optional Project/!theme; this site remains independent of Common for decoration.
+# Необязательная тема из Project/!theme. Для её оформления сайт не зависит от Common.
 try:
     from pathlib import Path as _ThemePath
     _theme_file = _ThemePath(__file__).resolve().parents[1] / '!theme' / 'site.py'
@@ -40,7 +40,7 @@ try:
         _theme_run(str(_theme_file))['install'](app)
 except Exception as _theme_error:
     app.logger.warning('Optional theme unavailable (%s)', type(_theme_error).__name__)
-# End optional theme.
+# Конец подключения необязательной темы.
 
 SERVICE_ID = "sharelan"
 install_service_links(app)
@@ -57,7 +57,7 @@ install_flask_action_logging(app, SERVICE_ID)
 
 
 def resolve_share_folder():
-    """Keep ShareLAN available even when a removable or mapped drive is absent."""
+    """ShareLAN остаётся доступен, даже если съёмный или сетевой диск отсутствует."""
     config = get_service_config(SERVICE_ID)
     return resolve_folder(SERVICE_ID, config.get('share_folder'), writable=True)
 
@@ -143,7 +143,7 @@ def scan_files():
             info = item.stat()
             is_dir = item.is_dir()
         except FileNotFoundError:
-            # Files may be removed outside ShareLAN during the listing.
+            # Файлы могут быть удалены извне во время чтения списка.
             continue
 
         files.append({
@@ -180,8 +180,8 @@ def index():
 @app.route("/api/files")
 def api_files():
 
-    # Entry/manual refresh/action completion each read the actual folder once.
-    # No background polling or indefinitely stale process-wide list/size cache.
+    # При открытии, ручном обновлении и завершении действия читаем текущую папку по одному разу.
+    # Фоновый опрос и постоянно устаревающий кеш списка или размера не используются.
     files = scan_files()
 
     current_time = time()

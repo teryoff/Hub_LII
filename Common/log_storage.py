@@ -1,4 +1,4 @@
-"""Append under the journal's shared lock and retain the newest complete records."""
+"""Дописываем записи под общей блокировкой журнала и сохраняем последние полные записи."""
 import os
 from pathlib import Path
 import re
@@ -32,7 +32,7 @@ def retain_records(source, output, size, keep, record_start):
 
 
 def append_limited_log(path, text, *, record_start=None):
-    """Caller holds the existing per-file lock, including during replacement."""
+    """Вызывающий код удерживает штатную блокировку файла, в том числе при его замене."""
     path = path.resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     encoded = text.replace('\n', os.linesep).encode('utf-8')

@@ -1,4 +1,4 @@
-"""Local, verified Home network snapshots. No executables, logs or nested ZIPs."""
+"""Проверенные локальные снимки сети HomeLAN без исполняемых файлов, журналов и вложенных ZIP."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
@@ -43,7 +43,7 @@ def read_json(path):
 
 
 def source_slot(config):
-    """Only the active managed slot; never chase arbitrary per-device addresses."""
+    """Только активный управляемый слот. Произвольные адреса отдельных устройств не используем."""
     supervisor = config.get('supervisor', {})
     if any(supervisor.get(name, {}).get('mode') != 'managed' for name in ('broker', 'zigbee')):
         return None
@@ -115,7 +115,7 @@ def _remove_private(path, config_dir):
     if path.parent != config_dir or not (path.name == PREVIOUS or path.name.startswith('.homelan-network-building-')):
         raise ValueError('Небезопасный путь временной копии HomeLAN')
     if path.exists():
-        # Verify every descendant before recursive removal, including reparse dirs.
+        # Перед рекурсивным удалением проверяем все вложенные пути, включая точки повторной обработки.
         for directory, folders, files in os.walk(path, followlinks=False):
             for name in folders + files:
                 local(Path(directory) / name)
@@ -145,7 +145,7 @@ def snapshot_lock(config_dir):
 
 
 def _publish(config_dir, config, staging=None, *, recover=False):
-    """Only selection checks and renames run under the document/snapshot locks."""
+    """Под блокировками документа и снимка выполняются только проверки выбранного снимка и переименования."""
     import common_config as c
     target, previous = config_dir / DIRECTORY, config_dir / PREVIOUS
     with c.json_file_lock(config_dir / 'homelan-documents'), snapshot_lock(config_dir):
@@ -170,8 +170,8 @@ def _publish(config_dir, config, staging=None, *, recover=False):
 
 
 def _build_snapshot(config_dir, config, force):
-    # The separate build lock serializes writers. Readers of a published snapshot
-    # use snapshot_lock; hashing must not hold it and block a document transaction.
+    # Отдельная блокировка сборки синхронизирует запись. Читатели опубликованного снимка
+    # берут snapshot_lock. Вычисление хешей выполняется вне этой блокировки, чтобы не задерживать транзакцию документа.
     target, previous = config_dir / DIRECTORY, config_dir / PREVIOUS
     if not target.exists() and previous.exists():
         verify(previous)
@@ -214,7 +214,7 @@ def _build_snapshot(config_dir, config, force):
 
 
 def refresh(config_dir, *, force=False):
-    """Refresh before Hub ZIP and every 20s. Windows never opens Linux paths."""
+    """Обновляем снимок перед сборкой ZIP Hub и каждые 20 секунд. Windows не открывает пути Linux."""
     if sys.platform != 'linux':
         return False
     import common_config as c

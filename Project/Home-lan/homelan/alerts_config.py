@@ -1,4 +1,4 @@
-"""Relay records use the shared HomeLAN document transaction."""
+"""Записи шунта сохраняются через общую транзакцию документов HomeLAN."""
 from copy import deepcopy
 import ipaddress
 import re

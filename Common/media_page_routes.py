@@ -1,4 +1,4 @@
-"""Readable player URLs; media identity and playback storage stay unchanged."""
+"""Понятные адреса страниц плеера с прежними идентификаторами медиа и хранением воспроизведения."""
 from pathlib import PurePosixPath
 
 from flask import abort, request
@@ -8,7 +8,7 @@ from video_catalog_scan import path_key
 
 
 class MediaPageConverter(PathConverter):
-    # Do not turn missing API/static/stream endpoints into HTML player pages.
+    # Отсутствующие маршруты API, статики и потока должны возвращать свою ошибку, а не HTML плеера.
     regex = r'(?!api(?:/|$)|static(?:/|$)|video(?:/|$)|media-icon(?:/|$)|folder-preview(?:/|$)|catalog-preview(?:/|$)|favicon\.ico$)[^/].*?'
 
 
@@ -46,7 +46,7 @@ def feed_page(page_path, visible):
 
 def install_media_pages(app, resolver):
     app.url_map.converters['media_page'] = MediaPageConverter
-    # Keep endpoint=index so the existing login redirect preserves the complete URL.
+    # Сохраняем endpoint=index, чтобы действующее перенаправление при входе передавало полный URL.
     app.add_url_rule('/<media_page:page_path>', endpoint='index', view_func=app.view_functions['index'])
 
     def resolve_page():

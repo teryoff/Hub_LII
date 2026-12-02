@@ -1,4 +1,4 @@
-"""SQL-backed audio metadata and relative, recoverable album artwork cache."""
+"""Метаданные аудио в SQLite и восстанавливаемый кеш обложек с относительными путями."""
 import json
 import os
 import hashlib
@@ -49,7 +49,7 @@ class AudioStore:
         target=self.audio_target(album,row['id'])
         temporary=checked(album['path']/'.incoming'/(target.name+'.part'),self.root())
         if not target.exists() and not temporary.exists():
-            # Regenerate only after losing the derived cache, never on catalog reads.
+            # Пересоздаём только потерянный производный кеш. Чтение каталога ничего не генерирует.
             from photo_audio import inspect
             source=self.trash_path(album,row) if row['state']=='trash' else self.live_path(album,row)
             info=inspect(plain(source,False),source.suffix.casefold(),self.config()['preview_size'])

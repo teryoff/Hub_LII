@@ -1,4 +1,4 @@
-"""The same isolated component environment for deployment probes and startup."""
+"""Общее изолированное окружение компонентов для проверки и запуска."""
 import os
 from pathlib import Path
 import re
@@ -10,13 +10,13 @@ def component_environment(overrides=None, *, executable=None):
     environment.pop('NODE_PATH', None)
     environment.update({key:value for key,value in (overrides or {}).items() if key == 'ZIGBEE2MQTT_DATA'})
     if executable and Path(executable).name == 'ld-musl-x86_64.so.1':
-        # Alpine's ICU libraries load their data separately from the ELF files.
-        # Use this component's portable copy, never an unrelated host ICU version.
+        # Библиотеки ICU в Alpine загружают данные отдельно от файлов ELF.
+        # Используем переносимые данные ICU компонента нужной версии.
         data = Path(executable).parent.parent / 'usr/share/icu'
         candidates = sorted(data.glob('*/icudt*l.dat'))
         if not candidates:
-            # Existing slots retain their verified package manifest. Supply the
-            # repaired data beside the offline archive without rewriting a slot.
+            # Существующие слоты сохраняют свои проверенные манифесты. Исправленные данные
+            # кладём рядом с офлайн-архивом без перезаписи слота.
             data = Path(__file__).resolve().parents[1] / 'components'
             libraries = Path(executable).parent.parent / 'usr/lib'
             candidates = [path for path in sorted(data.glob('icudt*l.dat'))

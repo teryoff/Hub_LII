@@ -1,1 +1,1 @@
-"""Typed server automation, using existing HomeLAN adapters and command ledger."""
+"""Типизированная серверная автоматика на действующих адаптерах и журнале команд HomeLAN."""

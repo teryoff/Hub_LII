@@ -1,4 +1,4 @@
-"""Explicit, correlated Zigbee2MQTT configuration; never a factory reset."""
+"""Явная настройка Zigbee2MQTT с привязкой к запросу без сброса к заводским параметрам."""
 from copy import deepcopy
 from uuid import uuid4
 

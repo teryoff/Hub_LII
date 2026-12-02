@@ -1,4 +1,4 @@
-"""Small foreground model plus frame changes; no object classes or model downloads."""
+"""Небольшая модель переднего плана и сравнение кадров без классификации объектов и загрузки моделей."""
 import math
 import time
 
@@ -42,7 +42,7 @@ class MotionDetector:
             return []
 
         delta = cv2.absdiff(gray, self.previous)
-        # Automatic exposure/lighting changes must not start a clip of the whole image.
+        # Изменение автоматической экспозиции или освещения не должно запускать запись всего кадра.
         shift = gray[::4, ::4].astype(np.int16) - self.previous[::4, ::4].astype(np.int16)
         median = float(np.median(shift))
         uniform = abs(median) > 12 and np.mean(np.abs(shift - median) < 9) > .80
@@ -54,7 +54,7 @@ class MotionDetector:
         foreground = self.background.apply(gray, learningRate=min(.04, elapsed / 30))
         self.updated_at = now
         self.previous = gray
-        # Do not classify dark vehicles as shadows from grayscale alone.
+        # По одному серому изображению нельзя считать тёмные машины тенью.
         foreground = cv2.threshold(foreground, 200, 255, cv2.THRESH_BINARY)[1]
         foreground = cv2.morphologyEx(foreground, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
         foreground = cv2.morphologyEx(foreground, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8),
@@ -63,8 +63,8 @@ class MotionDetector:
         changed = cv2.morphologyEx(changed, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
         minimum = max(9.0, float(minimum_area) * (sw / width) * (sh / height))
         contours = cv2.findContours(foreground, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
-        # Group first, then test total foreground. Filtering every piece first loses
-        # wheels/legs and partly visible objects before their bounds can be joined.
+        # Сначала объединяем части, а потом проверяем их общую площадь.
+        # По отдельности можно отсечь колёса, ноги и края частично видимых объектов.
         contours = [c for c in contours if cv2.contourArea(c) >= max(4, minimum * .03)]
         accepted = []
         for x, y, w, h in compact_bounds(contours, sw, sh):

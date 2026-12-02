@@ -1,4 +1,4 @@
-"""Service session/CSRF first, then delegated camera actions on every request."""
+"""Сначала проверяем сессию сервиса и CSRF, затем права на операции камеры в каждом запросе."""
 from flask import abort,g,request
 from service_auth import install_service_auth
 from service_permissions.camlan import cam_permissions_for

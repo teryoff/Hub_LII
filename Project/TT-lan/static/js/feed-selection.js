@@ -1,8 +1,8 @@
 (function () {
     "use strict";
 
-    // Each rejected candidate starts a fresh draw from the entire pool.
-    // Yield between batches so even an all-disliked library cannot freeze UI.
+    // После отклонения кандидата снова выбираем из всего списка.
+    // Между группами отдаём управление интерфейсу, чтобы медиатека с одними дизлайками его не подвесила.
     async function select(files, dislikes, {random = Math.random,
         cancelled = () => false, yieldTurn = () => new Promise(resolve => setTimeout(resolve, 0))} = {}) {
         if (!files.length) return -1;

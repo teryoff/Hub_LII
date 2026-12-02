@@ -1,4 +1,4 @@
-"""Bounded HLS read-ahead and PTS presentation; native capture has one owner."""
+"""Ограниченная предзагрузка HLS и показ по PTS. Нативным захватом управляет один поток."""
 from collections import deque
 import math
 from threading import Condition, Thread
@@ -25,7 +25,7 @@ class FrameRate:
 
 
 class FrameTimings:
-    """Recent average/peak wall time separates waiting for a source from local work."""
+    """Средняя и пиковая длительность за последнее время позволяют отличить ожидание источника от локальной обработки."""
     def __init__(self):
         self.samples = {stage: deque(maxlen=64) for stage in ('read', 'process', 'jpeg', 'motion')}
 
@@ -42,7 +42,7 @@ class FrameTimings:
 
 
 class MediaClock:
-    """Normalize absent/backward/discontinuous PTS without using DTS as PTS."""
+    """Исправляем отсутствующие, убывающие и скачущие PTS без подстановки DTS."""
     def __init__(self,fps):
         self.step=1/(fps if math.isfinite(fps) and 0<fps<=240 else 30)
         self.raw=None;self.position=0.0;self.started=False
@@ -57,8 +57,8 @@ class MediaClock:
 
 
 class HLSPlayback:
-    # JPEG read-ahead avoids hundreds of megabytes of raw 1080p frames. Decode
-    # order is retained; only presentation timestamps drive the wall clock.
+    # Предзагрузка JPEG позволяет не держать сотни мегабайт несжатых кадров 1080p.
+    # Порядок декодирования сохраняется. Временем показа управляют метки PTS.
     MAX_SECONDS=4.0
     PREBUFFER_SECONDS=3.0
     MAX_FRAMES=256
@@ -101,8 +101,8 @@ class HLSPlayback:
         except (cv2.error,ValueError,TypeError):
             pass
         finally:
-            # Never release from an HTTP handler or the presenting thread while
-            # FFmpeg is inside read(). The producer owns both operations.
+            # Не вызываем release из HTTP-обработчика или потока показа, пока FFmpeg выполняет read().
+            # Обе операции выполняет поток захвата.
             try:self.capture.release()
             finally:
                 with self.condition:self.finished=True;self.condition.notify_all()
@@ -124,8 +124,8 @@ class HLSPlayback:
                 position,data=self.queue[0]
                 now=monotonic();due=self.anchor+position
                 if now-due>.25:
-                    # No accelerated catch-up after network starvation or a
-                    # suspended process. Rebase and preserve frame intervals.
+                    # После сетевой паузы или приостановки процесса не ускоряем воспроизведение.
+                    # Переносим точку отсчёта и сохраняем интервалы между кадрами.
                     self.anchor=now-position;due=now
                 if due>now:
                     self.condition.wait(min(.05,due-now));continue

@@ -1,5 +1,5 @@
-/* Library tiles; the main player and its queue keep their existing layout. */
-/* Widen the scroll clip into the gap without moving the grid or its heading. */
+/* Карточки медиатеки. Разметка основного плеера и его очереди сохраняется. */
+/* Расширяем область прокрутки за счёт зазора, сохраняя положение сетки и заголовка. */
 @media(min-width:701px) and (hover:hover) and (pointer:fine) {
     .video-main:not(.is-watching) {
         --catalog-tilt-gutter:28px;

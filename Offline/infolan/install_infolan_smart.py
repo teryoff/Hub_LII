@@ -1,4 +1,4 @@
-"""Optional root setup for read-only InfoLAN SMART. Ubuntu 24.04 x86-64, offline."""
+"""Необязательная установка SMART InfoLAN от root для чтения данных. Офлайн на Ubuntu 24.04 x86-64."""
 import hashlib
 import os
 from pathlib import Path
@@ -41,7 +41,7 @@ WantedBy=multi-user.target
 
 
 def start_rule(user):
-    # Only starting this fixed root-owned unit; no arbitrary unit/verb/arguments.
+    # Разрешён только запуск указанной службы root с фиксированными параметрами.
     return '''polkit.addRule(function(action, subject) {
     if (action.id === "org.freedesktop.systemd1.manage-units" &&
         action.lookup("unit") === "hub-lii-smart.service" &&
@@ -92,7 +92,7 @@ def install(user):
     safe_directory(Path('/usr/local/libexec'))
     destination = Path('/usr/local/libexec/hub-lii-smart')
     safe_directory(destination)
-    # Extract only; dpkg install scripts and the smartd daemon are never run.
+    # Только распаковка. Скрипты установки dpkg и служба smartd не запускаются.
     with tempfile.TemporaryDirectory(prefix='hub-smart-install-') as tmp:
         subprocess.run(['/usr/bin/dpkg-deb','--extract',str(package),tmp],check=True,timeout=30)
         extracted = Path(tmp)

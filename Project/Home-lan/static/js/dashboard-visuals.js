@@ -133,7 +133,7 @@
         ctx.fillStyle='#d8e3f4';ctx.fill();
         ctx.globalAlpha=1;
       }
-      // Water begins behind both mountain bases, so the layers meet at every aspect ratio.
+      // Вода начинается за подножиями обеих гор, поэтому слои сходятся при любом соотношении сторон.
       ctx.fillStyle=gradient(y(.57),h,[[0,palette.water[0]],[.45,palette.water[1]],[1,palette.water[2]]]);
       ctx.fillRect(0,y(.57),w,h-y(.57));
       ridges.forEach((ridge,layer)=>{
@@ -149,7 +149,7 @@
           triangle([foot,b,baseB,baseA],colors[i%colors.length]);
         }
       });
-      // The glint uses horizontal planes instead of extending the sky gradient into the lake.
+      // Блики рисуем горизонтальными плоскостями. Градиент неба остаётся за пределами озера.
       const glint=(lightX/w-.5)/camera+.55;
       for(let i=0;i<15;i++){
         const row=.657+i*.022, spread=.025+i*.014;
@@ -164,7 +164,7 @@
         triangle([[u-span,row],[u+span,row-.004],[u+span*.18,row+.013],[u-span*.72,row+.01]],
           (i%2?palette.glow:palette.bank[3])+(i%2?'12':'27'));
       }
-      // Foreground slopes are built from planes sharing the same shore points.
+      // Передние склоны состоят из плоскостей с общими точками береговой линии.
       const shores=[
         [[-.16,.62],[.06,.667],[.18,.706],[.13,.752],[.33,.807],[.40,.89],[.54,1.03],[-.16,1.03]],
         [[1.18,.615],[.985,.662],[.94,.70],[.83,.756],[.89,.816],[.76,.875],[.67,1.03],[1.18,1.03]]

@@ -1,4 +1,4 @@
-"""Account-scoped permissions for ShareLAN file operations."""
+"""Права конкретного аккаунта на операции с файлами ShareLAN."""
 
 ACTIONS = ("download", "upload", "delete")
 

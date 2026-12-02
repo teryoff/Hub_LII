@@ -8,7 +8,7 @@
     <link rel="icon" href="/static/icons/drive.ico">
     <link rel="stylesheet" href="/static/css/header.css?v=20261016-breadcrumb">
     <link rel="stylesheet" href="/static/css/drive-controls.css?v=20261201-explorer">
-    <link rel="stylesheet" href="/static/css/main.css?v=20261201-sidebar-counts">
+    <link rel="stylesheet" href="/static/css/main.css?v=20261202-folder-title">
     <link rel="stylesheet" href="/static/css/drive-audio-player.css?v=20261201-explorer">
     <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
     <script src="/static/js/resilient-fetch.js"></script>
@@ -17,12 +17,12 @@
 </head>
 <body data-service="drivelan" data-can-download="{{ 'true' if can_drive_download else 'false' }}">
 <header class="project-header">
-    <nav class="breadcrumb-nav" aria-label="Навигация по проекту">
+    <nav id="drivePath" class="breadcrumb-nav" aria-label="Навигация по проекту и папкам">
         <span class="breadcrumb-root">Hub_LII</span>
         <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
         <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
         <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
-        <a class="breadcrumb-link breadcrumb-current" href="/">DRIVELAN</a>
+        <a id="driveHome" class="breadcrumb-link breadcrumb-current" href="/" aria-current="page">DRIVELAN</a>
     </nav>
     <button id="sidebarToggle" class="ui-button ui-button-icon sidebar-toggle" type="button" title="Открыть или закрыть меню" aria-label="Меню проводника" aria-controls="driveSidebar" aria-expanded="false">
         <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -39,28 +39,20 @@
     </aside>
     <main class="drive-main">
         <div class="section-heading content-heading">
-            <h1>ПРОВОДНИК</h1>
+            <h1 id="driveFolderTitle">ДИСКИ</h1>
         </div>
-        <div class="drive-toolbar">
-            <div class="drive-location">
-                <button id="parentFolder" type="button" class="ui-button ui-button-icon" title="На уровень выше" aria-label="На уровень выше" disabled>
-                    <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
-                </button>
-                <nav id="drivePath" class="drive-path" aria-label="Путь к папке"></nav>
-            </div>
-            <div class="drive-tools">
-                <label class="drive-search">
-                    <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
-                    <input id="driveSearch" type="search" placeholder="Поиск в папке" aria-label="Поиск в папке" disabled>
-                </label>
-                <button id="refreshFolder" class="ui-button ui-button-icon" type="button" title="Обновить папку" aria-label="Обновить папку" disabled>
-                    <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 5v5h-5m5 0a8 8 0 1 0 .1 4"/></svg>
-                </button>
-                <button id="newFolder" class="ui-button" type="button" hidden>+ ПАПКА</button>
-                <button id="newFile" class="ui-button" type="button" hidden>+ ФАЙЛ</button>
-                <button id="uploadFiles" class="ui-button" type="button" hidden>ЗАГРУЗИТЬ</button>
-                <input id="uploadInput" type="file" multiple hidden>
-            </div>
+        <div class="drive-tools">
+            <label class="drive-search">
+                <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+                <input id="driveSearch" type="search" placeholder="Поиск в папке" aria-label="Поиск в папке" disabled>
+            </label>
+            <button id="refreshFolder" class="ui-button ui-button-icon" type="button" title="Обновить папку" aria-label="Обновить папку" disabled>
+                <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 5v5h-5m5 0a8 8 0 1 0 .1 4"/></svg>
+            </button>
+            <button id="newFolder" class="ui-button" type="button" hidden>+ ПАПКА</button>
+            <button id="newFile" class="ui-button" type="button" hidden>+ ФАЙЛ</button>
+            <button id="uploadFiles" class="ui-button" type="button" hidden>ЗАГРУЗИТЬ</button>
+            <input id="uploadInput" type="file" multiple hidden>
         </div>
         <section class="file-panel" aria-label="Файлы и папки">
             <div class="file-columns" aria-hidden="true">
@@ -118,6 +110,6 @@
     <div id="previewFooter" class="preview-footer"></div>
 </dialog>
 
-<script type="module" src="/static/js/app.js?v=20261201-all-disk-counts"></script>
+<script type="module" src="/static/js/app.js?v=20261202-folder-title"></script>
 </body>
 </html>

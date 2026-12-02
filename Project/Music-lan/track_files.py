@@ -14,7 +14,7 @@ TRACK_IDENTIFIER_KEYS = (
 
 
 class MusicLibraries:
-    """Keep primary IDs unchanged and namespace each additional library."""
+    """Сохраняем идентификаторы основной библиотеки. У каждой дополнительной библиотеки свой префикс."""
     def __init__(self, primary, folders):
         self.primary = primary
         self.extra = {}

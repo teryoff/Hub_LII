@@ -1,4 +1,4 @@
-"""Account grants that refine the existing service and action permissions."""
+"""Разрешения аккаунтов, уточняющие права на сервисы и действия."""
 BOOLEAN_RULES = (
     'finance_read', 'finance_edit', 'finance_delete', 'finance_import', 'finance_export',
     'home_run_scenarios', 'home_edit_scenarios', 'home_components', 'home_relays', 'cam_live', 'cam_archive',

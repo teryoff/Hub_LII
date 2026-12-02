@@ -1,4 +1,4 @@
-"""Archive configuration and service catalogs with consistent SQLite snapshots."""
+"""Архив конфигурации и каталогов сервисов с согласованными снимками SQLite."""
 from contextlib import closing
 from datetime import datetime
 import os
@@ -120,7 +120,7 @@ def write_group(archive, config_dir, files):
 
 
 def write_config(archive, config_dir, backup_dir, staging):
-    # Keep multi-document transactions and the Home network manifest together.
+    # Включаем связанные документы и манифест сети HomeLAN из одного согласованного снимка.
     with json_file_lock(config_dir / 'homelan-documents'), snapshot_lock(config_dir):
         history = config_dir / 'homelan_history'
         if (history.exists() or history.is_symlink()) and is_reparse_point(history):

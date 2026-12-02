@@ -1,4 +1,4 @@
-"""Bounded shared API polling. Own child handles, total deadlines, no startup I/O."""
+"""Общий опрос API с ограничениями и тайм-аутами. Дочерние процессы принадлежат опросчику. При запуске ввода-вывода нет."""
 from copy import deepcopy
 import json
 import os
@@ -152,7 +152,7 @@ class APISources:
                     self.active[identity] = dict(probe=probe, version=digest, deadline=now+source['timeout_seconds'], scenarios=deepcopy(config['scenarios']))
                 except Exception:
                     self.schedule[identity] = (digest, now+source['poll_seconds'])
-                    # Local preparation errors are not evidence that the remote server died.
+                    # Локальная ошибка подготовки не говорит о недоступности удалённого сервера.
                     self._commit(source, digest, dict(valid=False, error='Не удалось запустить проверку API'), config['scenarios'])
 
     def _loop(self):

@@ -1,4 +1,4 @@
-"""OS uptime and aggregate disk throughput; no collection or threads on import."""
+"""Время работы ОС и суммарная скорость дисков. Импорт не запускает сбор данных и потоки."""
 import time
 import math
 import psutil

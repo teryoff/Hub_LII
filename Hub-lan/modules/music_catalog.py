@@ -1,4 +1,4 @@
-"""Admin bridge to the running local Music process; never imports/scans its library."""
+"""Административные запросы к работающему локальному MusicLAN без импорта сервиса и сканирования медиатеки."""
 import requests
 from flask import jsonify, request
 from common_config import find_site
@@ -11,7 +11,7 @@ def install_music_catalog_routes(app):
         site = find_site('musiclan')
         if not site or site.get('enabled') is False:
             return jsonify(error='MusicLAN отключён в Hub'), 409
-        # Ignore client-supplied URLs, Host, proxy environment and redirects.
+        # Игнорируем адреса клиента, заголовок Host, настройки прокси из окружения и перенаправления.
         url = f"http://127.0.0.1:{int(site['port'])}/api/library/rescan"
         try:
             with requests.Session() as client:
@@ -40,5 +40,5 @@ def install_music_catalog_routes(app):
                 result['catalog_size_bytes'] = catalog_size_bytes('musiclan')
                 return jsonify(result)
         except (requests.RequestException, ValueError):
-            # A timed-out POST may have started. The UI reads status before any retry.
+            # POST мог успеть запустить работу до тайм-аута. Интерфейс проверяет состояние перед повтором.
             return jsonify(error='Нет ответа MusicLAN. Проверьте, что сервис запущен, и обновите состояние.'), 503

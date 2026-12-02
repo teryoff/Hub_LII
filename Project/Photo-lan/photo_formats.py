@@ -1,4 +1,4 @@
-"""Upload/index allowlist; content must also pass a decoder."""
+"""Разрешённые форматы загрузки и индексирования. Содержимое также проверяется декодером."""
 IMAGE_FORMATS = {
     'JPEG': ('image/jpeg', '.jpg'), 'PNG': ('image/png', '.png'),
     'WEBP': ('image/webp', '.webp'), 'GIF': ('image/gif', '.gif'),

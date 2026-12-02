@@ -1,4 +1,4 @@
-/* ShareLAN adapter: retries stay until acted on, plain messages expire in 3s. */
+/* Уведомления ShareLAN: повтор остаётся до действия, обычные сообщения скрываются через 3 секунды. */
 (() => {
     const clear=()=>ProjectNotice.clear('share');
     window.ShareNotice={clear,show(message,error=false,action=null) {

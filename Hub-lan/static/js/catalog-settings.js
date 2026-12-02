@@ -56,7 +56,7 @@
                     show('error', 'НЕТ ДАННЫХ О КАТАЛОГЕ');
                     ProjectNotice.error(error.message, {key:status.id});
                 }
-                // A POST can succeed even if its response is lost. Check status before a retry.
+                // POST может выполниться, даже если ответ потерялся. Перед повтором проверяем состояние.
                 if (method === 'POST' && !running) timer = setTimeout(update, 1500);
             } finally {
                 if (running) timer = setTimeout(update, 1500);

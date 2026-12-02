@@ -86,7 +86,7 @@ window.createAudioTrackControl = function ({video, button, optionsList, replaceS
         const pending = preparation;
         preparation = null;
         if (!pending) return Promise.resolve();
-        // Independent of the aborted selection request; also works on pagehide.
+        // Работает отдельно от отменённого запроса выбора, в том числе при событии pagehide.
         return fetch("/api/audio-rendition/cancel", {
             method: "POST", keepalive: true,
             headers: {"Content-Type": "application/json"},

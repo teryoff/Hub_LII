@@ -156,7 +156,7 @@ button:focus-visible,a:focus-visible{outline:none}
  #mediaTime{font-size:10px;min-width:86px}
  .viewer-counter{bottom:6px}
 }
-/* Horizontal tilt gutter: extend the scroll clip, keeping content in place. */
+/* Горизонтальный запас под наклон. Расширяем границу прокрутки, сохраняя положение содержимого. */
 @media(min-width:701px) and (hover:hover) and (pointer:fine){
  .collection-area{--photo-tilt-gutter:28px}
  .library-content{margin-inline:calc(-1 * var(--photo-tilt-gutter));padding-inline:var(--photo-tilt-gutter)}
@@ -168,4 +168,4 @@ button:focus-visible,a:focus-visible{outline:none}
 @media(min-width:1700px) and (hover:hover) and (pointer:fine){
  .collection-area{--photo-tilt-gutter:36px}
 }
-/* End horizontal tilt gutter. */
+/* Конец области с запасом под наклон. */

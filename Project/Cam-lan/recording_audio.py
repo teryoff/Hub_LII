@@ -1,4 +1,4 @@
-"""Mux a time-aligned optional PCM tap without re-encoding or losing the video."""
+"""Добавляем синхронизированную дорожку PCM в контейнер без перекодирования или потери видео."""
 import os
 import subprocess
 from uuid import uuid4
@@ -25,7 +25,7 @@ def attach_audio(video, audio, duration, encoder, *, camera_id='', register=None
                 raise RuntimeError('audio_mux_failed')
             output.replace(video)
     except (OSError, RuntimeError, subprocess.SubprocessError) as error:
-        # Keep the successfully encoded video if a camera's audio disappears.
+        # Если звук камеры пропал, сохраняем успешно закодированное видео.
         try:log_event('camlan', 'AUDIO_RECORDING_FAILED', f'camera_id={camera_id} error={type(error).__name__}')
         except Exception:pass
     finally:

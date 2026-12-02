@@ -1,4 +1,4 @@
-"""Opt-in pinned component bundles and a durable, non-resumable upgrade journal."""
+"""Закреплённые версии компонентов включаются явно. Журнал обновления сохраняется на диске, прерванное обновление не возобновляется."""
 import re
 from config_defaults import HOMELAN_UPDATES_DEFAULT
 from .fields import Field, array, boolean, integer, obj, text, with_defaults

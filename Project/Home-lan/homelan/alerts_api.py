@@ -1,4 +1,4 @@
-"""Settings-only relay enrollment, bootstrap and diagnostics."""
+"""Добавление, установка и диагностика шунта доступны через настройки."""
 import json
 from flask import Blueprint,jsonify,request,g
 from account_auth import can_access_service

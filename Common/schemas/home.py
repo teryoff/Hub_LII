@@ -1,4 +1,4 @@
-"""Home storage contract. No adapters, network, generated identities or credentials."""
+"""Схема хранилища HomeLAN. Проверка не обращается к адаптерам, сети, ключам и учётным данным."""
 import re
 from ipaddress import IPv4Address, IPv4Network
 from config_defaults import (HOMELAN_CONFIG_DEFAULT, HOMELAN_RUNTIME_DEFAULT, HOMELAN_SECRETS_DEFAULT,
@@ -125,7 +125,7 @@ SCENARIOS_DOCUMENT = with_defaults(obj({'schema_version':integer(values={1}),
     'scenarios':home_scenarios.SCENARIOS, 'graphs':home_graphs.GRAPHS, 'api_sources':home_api_sources.SOURCES}), HOMELAN_SCENARIOS_DEFAULT)
 
 def _retire_fields(value, *keys):
-    """Drop only retired integration fields; preserve unrelated extension data."""
+    """Удаляем только поля отключённых интеграций. Остальные данные расширений сохраняем."""
     if not isinstance(value, dict):
         return value
     return {key: item for key, item in value.items() if key not in keys}
@@ -170,7 +170,7 @@ def prepare(value, path):
 
 
 def prepare_settings(value, path):
-    # Validate the full contract with empty registries, then project settings.
+    # Проверяем полную схему с пустыми реестрами и выделяем из результата настройки.
     result = prepare(complete(value, SETTINGS, path), path)
     for key in ('rooms', 'devices', 'profiles', 'zigbee_removed', 'scenarios', 'graphs', 'api_sources', 'firebase'):
         result.pop(key, None)

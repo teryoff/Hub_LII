@@ -1,4 +1,4 @@
-"""All persistence and read/modify/write locking belongs to Common."""
+"""Всё сохранение и блокировки чтения, изменения и записи выполняет Common."""
 from copy import deepcopy
 from hashlib import sha256
 from uuid import uuid4
@@ -22,8 +22,8 @@ class HomeStore:
             previous.update(runtime_statuses(document))
             return change(document)
         result = update_named_config('homelan_runtime', update)
-        # Emit only after Common committed the state. Read-only polls and failed
-        # transactions cannot repeat or invent a command/scenario result.
+        # Публикуем результат после фиксации состояния Common. Опросы для чтения и неудачные транзакции
+        # не могут повторить или создать результат команды либо сценария.
         for action, fields in runtime_events(result, previous):
             event(action, **fields)
         return result
@@ -89,11 +89,11 @@ class HomeStore:
         return result
 
     def discover(self, descriptor):
-        """Trusted adapters only; no public endpoint accepts device descriptors."""
+        """Только доверенные адаптеры. Публичные маршруты не принимают описания устройств."""
         return self.discover_many([descriptor])[0]
 
     def discover_many(self, descriptors):
-        """Publish a Z2M registry batch in one Common transaction."""
+        """Публикуем пакет обновления реестра Z2M в одной транзакции Common."""
         items=deepcopy(descriptors)
         for item in items:
             item['id']=sha256((item['adapter']+'\0'+item['source_id']).encode()).hexdigest()[:32]

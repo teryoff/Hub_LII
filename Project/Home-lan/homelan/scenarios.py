@@ -1,4 +1,4 @@
-"""Bounded local automation queue. Never resume a run from a previous boot."""
+"""Локальная очередь автоматизации с ограничениями. Запуск из предыдущей сессии процесса не продолжается."""
 from copy import deepcopy
 from datetime import datetime
 from hashlib import sha256
@@ -352,8 +352,8 @@ class ScenarioEngine:
 
     def _command_action(self,run,action):
         key=run['id']
-        # A manual command can own the same output. Wait for its result before
-        # claiming this step, rather than losing one of two button presses.
+        # Ручная команда может занимать тот же выход. Перед выполнением этого шага
+        # ждём её результата, чтобы не потерять одно из двух нажатий.
         if any(c['device_id']==action['device_id'] and c['capability_id']==action['capability_id']
                and c['status']=='sent' for c in self.core.runtime()['commands'].values()):return
         claimed=[]

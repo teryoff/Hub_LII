@@ -1,2 +1,2 @@
-"""The recent collection uses upload time, independently of capture metadata."""
+"""Подборка недавнего использует время загрузки независимо от метаданных снимка."""
 RECENT_SECONDS = 40 * 60 * 60

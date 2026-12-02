@@ -1,4 +1,4 @@
-"""Account-scoped Drive permissions. Listing configured roots never probes disks."""
+"""Права DriveLAN для отдельного аккаунта. Выдача настроенных корней не опрашивает диски."""
 
 ACTIONS = ("upload", "delete", "modify")
 

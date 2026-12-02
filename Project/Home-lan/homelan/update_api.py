@@ -1,4 +1,4 @@
-"""Manual component check, installation and rollback."""
+"""Ручная проверка компонентов, установка и откат."""
 from flask import Blueprint, jsonify, request
 from .models import HomeError
 from .update_package import installed_release

@@ -1,4 +1,4 @@
-"""Installed trusted Python only; no import paths, code uploads or eval from JSON."""
+"""Исполняется только установленный доверенный код Python. Пути импорта, загрузка кода и eval из JSON не поддерживаются."""
 from copy import deepcopy
 from .models import HomeError
 from .scenario_store import device_cap

@@ -1,4 +1,4 @@
-"""Bounded local copies into new slots only. No deletion, junctions or shared drives."""
+"""Копирование локальных файлов с ограничениями только в новые слоты. Удаление, точки повторной обработки и общие диски исключены."""
 import hashlib
 import os
 from pathlib import Path, PurePosixPath
@@ -71,7 +71,7 @@ def copy_tree(source,destination,cancel=lambda:False):
     local(destination)
     if destination.exists():failure('Каталог назначения уже существует')
     destination.mkdir(parents=True)
-    # Empty data directories also matter to component startup.
+    # Пустые папки данных тоже нужны для запуска компонентов.
     for directory,dirs,_ in os.walk(source):
         if cancel():failure('Операция остановлена')
         for name in dirs:(destination/(Path(directory)/name).relative_to(source)).mkdir(parents=True,exist_ok=True)
@@ -91,7 +91,7 @@ def copy_tree(source,destination,cancel=lambda:False):
         shutil.copymode(path,target)
 
 def no_running_slots(root):
-    # Never kill a process found by a path. Unknown leftovers block startup/recovery.
+    # Процесс, найденный по пути, не завершаем. Неизвестные оставшиеся процессы блокируют запуск и восстановление.
     prefix=root/'slots'
     for process in psutil.process_iter(['pid','cwd','exe']):
         if process.pid==os.getpid():continue

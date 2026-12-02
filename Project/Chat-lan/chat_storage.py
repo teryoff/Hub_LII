@@ -1,4 +1,4 @@
-"""Per-account chat history; drafts survive a stopped or interrupted generation."""
+"""История чатов конкретного аккаунта. Черновики сохраняются после остановки или сбоя генерации."""
 from contextlib import closing, contextmanager
 import sqlite3
 from time import time

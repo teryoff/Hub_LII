@@ -1,6 +1,6 @@
-"""Build a verified linux/x86_64 ZIP from official image artifacts.
+"""Собираем проверенный ZIP для Linux x86_64 из официальных образов.
 
-Images are read as archives, never started. End users need neither Docker nor npm.
+Образы читаются как архивы и не запускаются. Пользователю не нужны Docker или npm.
 """
 import argparse
 import hashlib
@@ -49,8 +49,8 @@ def build(cache, output, *, current_release=None, zigbee_version='2.14.1', broke
             export_tree(image, 'usr/share/icu', 'zigbee/usr/share/icu', content)
             export_tree(image, 'usr/bin/node', 'zigbee/usr/bin/node', content)
             export_node_app(image, 'app', 'zigbee/app', content)
-            # Keep upstream files intact. Prevent index.js from seeing a surrounding
-            # Hub git repository and attempting an unnecessary pnpm rebuild.
+            # Сохраняем исходные файлы. Не даём index.js обнаружить внешний
+            # репозиторий Hub и запустить ненужную пересборку через pnpm.
             content['zigbee/home-entry.cjs'] = Entry('file', (
                 "'use strict';\n"
                 "process.env.PATH = require('node:path').join(__dirname, 'usr/bin');\n"
@@ -95,7 +95,7 @@ def build(cache, output, *, current_release=None, zigbee_version='2.14.1', broke
     names = set()
     with zipfile.ZipFile(output, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for name in sorted(content):
-            # Validate archive names without thousands of Windows disk probes.
+            # Проверяем имена файлов архива без тысяч обращений к диску в Windows.
             if name.startswith('/') or '\\' in name or ':' in name or any(
                 part in {'', '.', '..'} or part.endswith(('.', ' ')) or
                 re.fullmatch(r'(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?', part, re.I)

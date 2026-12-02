@@ -22,7 +22,6 @@ let folderReady = false, matchingCount = 0;
 let listRequest = null, menuEntry = null, menuTrigger = null, uploadTarget = null;
 
 const can = (root, action) => !readOnly && root?.permissions?.[action] === true;
-const parentPath = path => path.split("/").slice(0, -1).join("/");
 const sameFolder = (a, b) => a && b && a.root.id === b.root.id && a.path === b.path;
 const samePin = (a, b) => a.rootId === b.rootId && a.path === b.path;
 
@@ -117,7 +116,7 @@ async function loadDiskCount(root) {
         });
         if (Number.isSafeInteger(data.count) && data.count >= 0) count = data.count;
     } catch {
-        // An unavailable disk should not block the rest of the sidebar.
+        // Недоступный диск не должен блокировать остальную боковую панель.
     }
     if (request.signal.aborted || !roots.includes(root)) return;
     root.countRequest = null;
@@ -127,28 +126,46 @@ async function loadDiskCount(root) {
 
 function renderPath() {
     const path = $("drivePath");
-    path.replaceChildren();
-    if (!folder) return;
+    const home = $("driveHome");
+    const heading = $("driveFolderTitle");
+    while (home.nextElementSibling) home.nextElementSibling.remove();
+    home.classList.toggle("breadcrumb-current", !folder);
+    if (!folder) {
+        heading.textContent = "ДИСКИ";
+        heading.removeAttribute("title");
+        home.setAttribute("aria-current", "page");
+        path.scrollLeft = 0;
+        return;
+    }
+    home.removeAttribute("aria-current");
     const {root, path: location} = folder;
     const segments = location ? location.split("/") : [];
+    heading.textContent = heading.title = segments.at(-1) ?? root.label;
+    const crumbs = document.createDocumentFragment();
     for (const [index, label] of [root.label, ...segments].entries()) {
-        if (index) {
-            const arrow = createElement("span", "path-arrow", "›");
-            arrow.setAttribute("aria-hidden", "true");
-            path.append(arrow);
-        }
+        const arrow = createElement("span", "breadcrumb-separator", "›");
+        arrow.setAttribute("aria-hidden", "true");
         const current = index === segments.length;
-        const crumb = current ? createElement("span", "current-folder", label) :
-            button("path-button", label, () => run(() => navigate(root, segments.slice(0, index).join("/"))));
+        const crumb = current ? createElement("span", "breadcrumb-current") : createElement("a", "breadcrumb-link");
         crumb.title = label;
         if (current) crumb.setAttribute("aria-current", "page");
-        path.append(crumb);
+        else {
+            const parent = segments.slice(0, index).join("/");
+            crumb.href = folderUrl(root, parent);
+            crumb.addEventListener("click", event => {
+                if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                event.preventDefault();
+                run(() => navigate(root, parent));
+            });
+        }
+        crumb.append(createElement("span", "drive-crumb-label", label));
+        crumbs.append(arrow, crumb);
     }
+    path.append(crumbs);
     path.scrollLeft = path.scrollWidth;
 }
 
 function renderTools() {
-    $("parentFolder").disabled = !folder?.path;
     $("refreshFolder").disabled = loading;
     $("driveSearch").disabled = !folderReady;
     $("newFolder").hidden = $("newFile").hidden = !can(folder?.root, "modify");
@@ -201,12 +218,17 @@ function renderEntries() {
     renderDiskCount(root);
 }
 
-function writeLocation(root, path, mode) {
-    if (!mode) return;
+function folderUrl(root, path) {
     const url = new URL(location.href);
     url.searchParams.set("root", root.id);
     if (path) url.searchParams.set("path", path);
     else url.searchParams.delete("path");
+    return url;
+}
+
+function writeLocation(root, path, mode) {
+    if (!mode) return;
+    const url = folderUrl(root, path);
     if (url.href !== location.href) history[mode + "State"](null, "", url);
 }
 
@@ -413,7 +435,6 @@ menu.addEventListener("click", event => {
         if (action === "delete") return remove(target);
     });
 });
-$("parentFolder").onclick = () => run(() => navigate(folder.root, parentPath(folder.path)));
 $("refreshFolder").onclick = () => run(() => {
     if (!folder) return loadRoots().then(loadPins);
     const opening = navigate(folder.root, folder.path, null, true);

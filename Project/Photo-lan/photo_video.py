@@ -1,4 +1,4 @@
-"""Local-file FFmpeg probing/posters and bounded, lazy browser-compatible copies."""
+"""FFmpeg читает локальные файлы для проверки и постеров. Браузерные копии создаются по требованию с ограничением размера."""
 from datetime import datetime
 from pathlib import Path
 import hashlib
@@ -26,7 +26,7 @@ def ffmpeg():
 
 
 def input_args(source):
-    # A video upload is a single file, not a playlist capable of reading other paths.
+    # Загрузка видео принимает один файл. Плейлисты, способные читать другие пути, не поддерживаются.
     return ['-protocol_whitelist', 'file,pipe', '-format_whitelist',
             'mov,matroska,webm,avi,mpeg,mpegvideo,mpegts,asf,flv,ogg,rm,mxf,dv,nut,gxf,yuv4mpegpipe,h264,hevc,av1,obu,ivf,mjpeg',
             '-threads', '2', '-i', str(source)]
@@ -84,7 +84,7 @@ def prune(store, budget, keep=None):
         for path in [*cache.glob('*.mp4'),*cache.glob('*.m4a')]:
             plain(checked(path, store.root()), False)
             stat = path.stat(); files.append((stat.st_mtime, stat.st_size, path))
-        # Called under the cross-process conversion lock: unfinished parts are stale.
+        # Вызывается под межпроцессной блокировкой преобразования. Незавершённые части считаются устаревшими.
         for path in cache.glob('*.video.part'):
             plain(checked(path, store.root()), False); path.unlink(missing_ok=True)
     total = sum(size for _, size, _ in files)
@@ -94,7 +94,7 @@ def prune(store, budget, keep=None):
         try:
             path.unlink(missing_ok=True); total -= size
         except PermissionError:
-            continue  # Windows may still be serving this file to a browser.
+            continue  # Windows может ещё отдавать этот файл браузеру.
     return total
 
 
@@ -107,7 +107,7 @@ def prepare(store, source, target, size, audio=False):
             with json_file_lock(store.root() / '.photolan-video'):
                 config = store.config(); cap = config['video_cache_mb'] * 1024**2
                 store.ensure_space(cap // 2)
-                # Reserve a portion of the cache for this conversion; old derived copies may be evicted.
+                # Резервируем место в кеше под преобразование. Старые производные копии можно вытеснить.
                 occupied = prune(store, cap // 2)
                 reserve = min(cap // 2, cap - occupied)
                 if reserve < 1024**2: raise PhotoError('Кэш видео занят. Повторите открытие позже', 503)

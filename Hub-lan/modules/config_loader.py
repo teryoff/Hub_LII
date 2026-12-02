@@ -1,4 +1,4 @@
-"""Hub settings use the common data directory, schema and writer."""
+"""Настройки Hub используют общий каталог данных, схему и механизм записи."""
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2] / 'Common'))

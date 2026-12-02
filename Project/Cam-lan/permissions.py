@@ -1,4 +1,4 @@
-"""Pure delegated management rights; CamLAN viewing is a service-level grant."""
+"""Делегированные права на управление. Просмотр определяется доступом к сервису CamLAN."""
 ACTIONS=('restart','settings','add','hide')
 
 

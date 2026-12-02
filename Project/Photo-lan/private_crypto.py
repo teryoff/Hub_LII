@@ -1,4 +1,4 @@
-"""AES-256-GCM envelopes; secret buffers are locked, zeroed and never serialized."""
+"""Контейнеры AES-256-GCM. Буферы секретов блокируются в памяти, обнуляются и не сериализуются."""
 import base64
 import ctypes
 import json
@@ -23,7 +23,7 @@ def wipe(buffer):
 
 
 class Secret:
-    """A separate anonymous page, mlocked and excluded from Linux core dumps."""
+    """Отдельная анонимная страница, закреплённая через mlock и исключённая из дампов Linux."""
     def __init__(self):
         self.memory=mmap.mmap(-1,mmap.PAGESIZE);self.closed=False
         self.address=ctypes.addressof(ctypes.c_char.from_buffer(self.memory))

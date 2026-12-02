@@ -32,7 +32,7 @@
             }
             image.src = next.src;
             if (sources.length > 1) {
-                // Warm only the next image, rather than downloading the whole folder.
+                // Предзагружаем только следующую картинку.
                 preload(sources[(index + 1) % sources.length]);
                 timer = setTimeout(() => {
                     index = (index + 1) % sources.length;

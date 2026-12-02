@@ -1,4 +1,4 @@
-/* Per-file browser progress. Only the main player calls save(). */
+/* Прогресс отдельного файла в браузере. save() вызывает только основной плеер. */
 (() => {
     'use strict';
     window.createVideoWatchHistory = function(scope) {
@@ -40,7 +40,7 @@
                 const key = identity(folder, file), row = {time: Math.min(time, duration), duration, updated: Date.now()};
                 const previous = entries.get(key);
                 if (previous && Math.abs(previous.time - row.time) < .05 && previous.duration === duration) return;
-                // Merge other tabs before writing; separate files never replace one another.
+                // Перед записью учитываем данные других вкладок, чтобы файлы не затирали прогресс друг друга.
                 const merged = read();
                 for (const [name, value] of entries) if (!merged.has(name) || value.updated > merged.get(name).updated) merged.set(name, value);
                 merged.set(key, row);

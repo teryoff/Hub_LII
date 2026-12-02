@@ -1,4 +1,4 @@
-"""Configure a TCP coordinator without replacing the Zigbee network or MQTT keys."""
+"""Настройка TCP-координатора с сохранением сети Zigbee и ключей MQTT."""
 from copy import deepcopy
 import os
 from pathlib import Path
@@ -14,7 +14,7 @@ from .models import HomeError
 def public_settings(core):
     config = core.store.config()
     result = deepcopy(config['installation'])
-    # Older installations kept the actual endpoint only in the vendor YAML.
+    # В старых установках фактический адрес сохранялся только в YAML компонента.
     if not result['coordinator']:
         slot = source_slot(config)
         if slot and (slot / 'data/zigbee/configuration.yaml').is_file():
@@ -35,7 +35,7 @@ def save_settings(core, data):
             or config['integrations']['zigbee']['enabled']):
         raise HomeError('Для внешнего Zigbee2MQTT координатор настраивается в самом Zigbee2MQTT', 'EXTERNAL', 409)
     if getattr(getattr(core, 'updates', None), 'block_commands', False):
-        # A failed initial preparation must still be configurable; active upgrade must finish.
+        # После сбоя первой настройки адрес можно изменить. Начатое обновление нужно завершить.
         if getattr(core.updates, 'record', lambda: {})().get('phase') not in (None, 'committed', 'rolled_back'):
             raise HomeError('Дождитесь завершения обновления Zigbee', 'BUSY', 409)
     def change(doc):
@@ -59,7 +59,7 @@ def _write_endpoint(slot, installation):
 
 
 def retarget_preparation(root, record, installation):
-    """An interrupted first install must use the address most recently saved in UI."""
+    """После прерывания первой установки берём последний адрес, сохранённый в интерфейсе."""
     if not installation['requested'] or (record.get('coordinator'), record.get('coordinator_port', 6638)) == (
             installation['coordinator'], installation['coordinator_port']):
         return record
@@ -75,7 +75,7 @@ def retarget_preparation(root, record, installation):
 
 
 def apply_pending(config):
-    """Only during startup, before broker/Z2M workers. Retriable after interrupted save."""
+    """Выполняется при запуске до процессов брокера и Z2M. После прерванного сохранения можно повторить."""
     installation = config['installation']
     if not installation['requested']:
         return False

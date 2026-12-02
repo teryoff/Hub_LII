@@ -1,4 +1,4 @@
-"""Storage schemas do not inspect deployment folders, devices, or network paths."""
+"""Схемы хранилища не обращаются к папкам установки, устройствам и сетевым путям."""
 from .fields import Field, boolean, complete, obj, text
 from . import drive, hub, info, note, who, cam, finance, lydka, tt, music, home, board, photo
 from .chat import prepare as prepare_chat

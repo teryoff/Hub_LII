@@ -1,4 +1,4 @@
-/* Approved media sidebar; book links and article search keep their own roles. */
+/* Боковая панель медиатеки. Ссылки книг и поиск статей выполняют свои задачи отдельно. */
 #content { grid-template-columns:210px minmax(0,1fr); gap:28px; padding:0 28px var(--content-bottom-gap) 18px; }
 .zim-sidebar {
     display:flex; flex-direction:column; min-height:0; overflow:auto;

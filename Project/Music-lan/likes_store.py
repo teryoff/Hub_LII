@@ -7,7 +7,7 @@ ExistingTrackLookup = Callable[[Iterable[str]], set[str]]
 
 
 class MusicLikesStore:
-    """Track lookup belongs to Music; recovery, locking and writes belong to Common."""
+    """Поиск трека выполняет MusicLAN. Восстановление, блокировки и запись выполняет Common."""
     SHORTCUT_TYPES = {"folder", "album", "artist", "playlist"}
 
     def __init__(self, existing_track_ids: ExistingTrackLookup, transaction):
@@ -17,7 +17,7 @@ class MusicLikesStore:
     def track_ids(self) -> list[str]:
         requested = self._transaction()["tracks"]
         known = self._existing_track_ids(requested)
-        # A temporarily absent catalog entry must not erase a saved preference.
+        # Временно исчезнувшая строка каталога не должна стирать сохранённое предпочтение.
         return [track_id for track_id in requested if track_id in known]
 
     def set_track_liked(self, track_id: object, liked: bool) -> bool:

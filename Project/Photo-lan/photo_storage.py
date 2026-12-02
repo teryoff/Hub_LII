@@ -1,4 +1,4 @@
-"""Live media-folder fallback; a full primary disk stays primary and rejects writes."""
+"""Запасная папка выбирается во время работы. Заполненный основной диск остаётся основным и отклоняет записи."""
 import errno
 import os
 from pathlib import Path
@@ -25,7 +25,7 @@ def primary_folder(value):
         try:
             with tempfile.TemporaryFile(dir=path):pass
         except OSError as error:
-            # Capacity/quota errors must not divert uploads onto the system disk.
+            # При нехватке места или превышении квоты нельзя переносить загрузку на системный диск.
             if error.errno not in (errno.ENOSPC,errno.EDQUOT):return None
         return path
     except (OSError,ValueError,PhotoError):return None

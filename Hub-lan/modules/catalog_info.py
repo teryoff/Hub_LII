@@ -1,4 +1,4 @@
-"""Read filesystem metadata for an existing catalog database."""
+"""Читаем атрибуты файла уже существующей базы каталога."""
 from stat import S_ISREG
 
 from common_config import CONFIG_DIR

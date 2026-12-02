@@ -1,4 +1,4 @@
-"""Load only the pure permission module owned by each service, never its app."""
+"""Загружаем только модуль прав конкретного сервиса без его основного приложения."""
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import sys

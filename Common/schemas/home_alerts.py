@@ -1,4 +1,4 @@
-"""Private relay identities; SSH passwords are deliberately not part of storage."""
+"""Закрытые данные шунта. Пароли SSH не входят в хранилище."""
 import re
 from .fields import obj, text, boolean, integer, array
 

@@ -1,4 +1,4 @@
-"""Private taskbar preferences; shared Drive roots are never copied to users."""
+"""Личные закрепления панели. Общие корни DriveLAN не копируются в профили пользователей."""
 from flask import abort, g
 from common_config import DRIVELAN_USER_CONFIG_DEFAULT, load_user_config, update_user_config
 from drive_core import DriveError, DriveStorage
@@ -24,7 +24,7 @@ def save_personal_pins(value, allowed_roots):
         raise DriveError("Некорректный путь закрепления", 400)
 
     def update(config):
-        # A save of the visible list must not erase temporarily inaccessible pins.
+        # Сохранение видимого списка не должно стирать временно недоступные закрепления.
         hidden = [pin for pin in DriveStorage.normalize_taskbar_pins(config["taskbar_pins"])
                   if pin["rootId"] not in allowed_roots]
         if len(hidden) + len(pins) > 100:

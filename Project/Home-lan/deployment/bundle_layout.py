@@ -1,4 +1,4 @@
-"""Convert an image's Node dependency graph to ordinary, symlink-free files."""
+"""Преобразуем зависимости Node из образа в обычные файлы без символических ссылок."""
 import json
 import posixpath
 
@@ -33,7 +33,7 @@ def export_tree(image, source, destination, output, *, skip=()):
 
 
 def module_locations(directory, name):
-    """Node's upward node_modules search, including scoped package ancestors."""
+    """Ищем node_modules вверх по дереву, включая родительские каталоги пакетов с областью имён."""
     while directory:
         if posixpath.basename(directory) != 'node_modules':
             yield directory + '/node_modules/' + name
@@ -43,8 +43,8 @@ def module_locations(directory, name):
 def export_node_app(image, source, destination, output):
     installed = {}
     queue = [(image.resolve(source), destination)]
-    # Each (real source package, output package) is processed once. Dependencies
-    # reuse the nearest identical ancestor, which also closes dependency cycles.
+    # Каждая пара исходного и выходного пакетов обрабатывается один раз.
+    # Зависимости повторно используют ближайшего совпадающего предка, в том числе при цикле.
     while queue:
         actual, target = queue.pop(0)
         export_tree(image, actual, target, output, skip=('node_modules', '.git'))

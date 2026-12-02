@@ -1,4 +1,4 @@
-"""Check a Zigbee bundle against the original archive or its exact contents."""
+"""Сверяем комплект Zigbee с исходным архивом или его точным содержимым."""
 
 from hashlib import file_digest, sha256
 import json

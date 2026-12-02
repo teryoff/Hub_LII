@@ -1,4 +1,4 @@
-"""Run a bounded WebSocket on MusicLAN's existing Werkzeug listener."""
+"""WebSocket с ограничениями на действующем порту Werkzeug MusicLAN."""
 from collections import deque
 import json
 from selectors import DefaultSelector, EVENT_READ

@@ -1,4 +1,4 @@
-"""Avoid duplicate starts while a newly launched service is binding its port."""
+"""Не запускаем второй экземпляр, пока первый занимает свой порт."""
 from functools import wraps
 from threading import Lock, RLock
 from time import monotonic

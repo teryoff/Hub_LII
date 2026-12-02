@@ -1,4 +1,4 @@
-"""Authenticated graph editing, publication and isolated debugger sessions."""
+"""Редактирование и публикация графов после входа и изолированные сеансы отладки."""
 from copy import deepcopy
 from hashlib import sha256
 from uuid import uuid4

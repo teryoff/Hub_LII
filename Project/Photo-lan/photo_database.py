@@ -1,4 +1,4 @@
-"""One SQLite database per album. No media bytes or passwords in SQLite."""
+"""Одна база SQLite на альбом. В ней нет содержимого медиафайлов или паролей."""
 from contextlib import contextmanager
 import sqlite3
 from photo_paths import plain
@@ -39,7 +39,7 @@ def connect(path, *, create=False):
                 db.execute('BEGIN IMMEDIATE')
                 db.execute(AUDIO_SCHEMA)
                 db.execute(SHARING_SCHEMA)
-                # Per-user permissions must never become a grant to everyone.
+                # Права отдельных пользователей не должны превращаться в разрешение для всех.
                 db.execute('INSERT OR IGNORE INTO sharing(id) VALUES(1)')
                 db.execute('PRAGMA user_version=3')
             yield db

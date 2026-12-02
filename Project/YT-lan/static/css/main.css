@@ -30,7 +30,7 @@
         inset 0 1px 0 rgba(255, 255, 255, .08);
 }
 
-/* Hide scrollbars in nested panels without disabling scrolling. */
+/* Скрываем полосы прокрутки во вложенных панелях, сохраняя прокрутку. */
 html, body, * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
@@ -781,7 +781,7 @@ body.video-watching #sidebar { display: none; }
 
     .sidebar-header::after {
         align-self: flex-start;
-        /* Center the line on the 13px / 1.2 heading. */
+        /* Центрируем линию по заголовку размером 13px с межстрочным интервалом 1.2. */
         margin-top: 7.3px;
     }
 

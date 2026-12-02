@@ -168,7 +168,7 @@
         for (const device of devices) for (const cap of device.capabilities) {
             const kind = capKind(cap);
             if (!cap.readable || cap.event_only || !kinds[kind]) continue;
-            // Prefer lux readings when a device also exposes a raw illumination value.
+            // Если устройство отдаёт и сырое значение освещённости, используем показания в люксах.
             if (cap.property === 'illuminance' && device.capabilities.some(c => c.property === 'illuminance_lux' && c.readable)) continue;
             const key = kind + ':' + unit(cap);
             if (!groups.has(key)) groups.set(key, {kind, cap, samples:[]});
@@ -193,8 +193,8 @@
         const groups = readingGroups(roomDevices());
         strip.hidden = !groups.length;
         for (const group of groups) {
-            // The server retains readings across sleep, disconnects and restarts.
-            // Freshness remains separate from the last known display value.
+            // Сервер сохраняет показания во время сна, разрывов связи и перезапуска.
+            // Свежесть хранится отдельно от последнего отображаемого значения.
             const known = group.samples.filter(sample => sample.value != null);
             const missing = group.samples.length - known.length;
             let value = 'Нет показаний';
@@ -710,7 +710,7 @@
         } finally { polling = false; }
     }
     async function refreshAfterCommand() {
-        // An already-running poll may precede the command: always perform a newer read.
+        // Текущий опрос мог начаться до команды, поэтому после неё всегда читаем состояние заново.
         while (polling && !stopped) await new Promise(resolve => setTimeout(resolve, 40));
         if (!stopped) await refresh();
     }
@@ -748,7 +748,7 @@
         } catch (error) { notice('home-command:' + key, performance.now() >= deadline ? 'Состояние не подтверждено' : error.message); return false; }
         finally {
             busy.delete(key); update();
-            // A slow state poll must not retain the local command lock.
+            // Медленный опрос состояния не должен удерживать локальную блокировку команды.
             void refreshAfterCommand();
         }
     }
@@ -808,8 +808,8 @@
         clock();
     }
     function serverEpoch() {
-        // Both the instant and UTC offset come from the server; the client's
-        // wall clock and timezone are deliberately not used between syncs.
+        // Момент времени и смещение UTC приходят с сервера.
+        // Между синхронизациями местные часы и часовой пояс клиента не используются.
         return serverClock ? serverClock.epoch + Math.max(0, performance.now() - serverClock.received) : null;
     }
     function clock() {

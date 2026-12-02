@@ -1,4 +1,4 @@
-"""Prepare and use the packaged Linux CPU runtime without network access."""
+"""Подготовка и запуск упакованной версии для ЦП Linux без доступа к сети."""
 from hashlib import file_digest
 import os
 from pathlib import Path

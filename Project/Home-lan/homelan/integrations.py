@@ -1,4 +1,4 @@
-"""Configuration editing and explicit runtime assembly; importing starts nothing."""
+"""Редактирование настроек и явная инициализация служб. Импорт ничего не запускает."""
 from copy import deepcopy
 from contextlib import contextmanager
 
@@ -50,7 +50,7 @@ def save_settings(core, data):
     candidate=core.store.config();candidate['integrations']['zigbee'].update(changes)
     try:prepare(candidate,CONFIG_DIR/'homelan.json')
     except JsonStructureError as error:raise HomeError('Проверьте адрес брокера, порт и MQTT-топик') from error
-    # No credential roundtrip. Empty password means preserve; clear is explicit.
+    # Учётные данные не возвращаются клиенту. Пустой пароль сохраняет прежний, очистка задаётся явно.
     def secrets(doc):
         if 'username' in data:doc['mqtt']['username']=data['username']
         if data.get('clear_password'):doc['mqtt']['password']=''
@@ -63,7 +63,7 @@ def save_settings(core, data):
 
 @contextmanager
 def running(core):
-    # Same Common cross-process owner lock; no private JSON writer or lock scheme.
+    # Используем существующую межпроцессную блокировку владельца в Common.
     with json_file_lock(CONFIG_DIR/'homelan-runtime-owner'):
         adapter=None
         lan=None
@@ -101,7 +101,7 @@ def running(core):
                     network_backup=NetworkBackup()
                     network_backup.start()
             except (JsonStructureError,ConfigReadError) as error:
-                # Common handles repair/quarantine; I/O errors must not stop LAN cleanup.
+                # Восстановление и изоляцию повреждённых файлов выполняет Common. Ошибки ввода-вывода не мешают остановке LAN.
                 event('HOME_STARTUP_FAILED',exception=type(error).__name__)
             yield
         finally:
@@ -110,7 +110,7 @@ def running(core):
                     if component:
                         try:component.stop()
                         except (JsonStructureError,ConfigReadError):
-                            pass  # Corrupt settings must not keep other workers alive.
+                            pass  # Повреждённые настройки не должны оставлять другие обработчики запущенными.
             finally:
                 try:
                     if supervisor:supervisor.quiesce()
@@ -127,8 +127,8 @@ def running(core):
                                 if supervisor:supervisor.stop()
                             finally:
                                 try:
-                                    # Flush history after the final adapter reports,
-                                    # when no MQTT/LAN producer can enqueue more.
+                                    # Сохраняем остаток истории после последних сообщений адаптеров,
+                                    # когда MQTT и LAN уже не могут добавить новые записи.
                                     core.history.stop()
                                 finally:
                                     if network_backup:network_backup.tick()

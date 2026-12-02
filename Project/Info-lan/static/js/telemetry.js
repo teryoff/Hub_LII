@@ -114,8 +114,8 @@
         item.boot = boot;
         if (item.stamp !== previous && item.stamp !== null) {
             if (previous === null) {
-                // Rebuild the same holds and short transitions used by the live tape.
-                // Connecting raw five-second samples directly changes its shape on reload.
+                // Воссоздаём те же участки удержания и короткие переходы, что на графике в реальном времени.
+                // Если соединить исходные пятисекундные показания напрямую, форма изменится после перезагрузки.
                 const age = online ? Math.max(0, Date.now() / 1000 - item.stamp) : 0;
                 item.lastReceived = now - age;
                 for (const [index, point] of item.samples.entries()) {
@@ -125,8 +125,8 @@
             } else {
                 const pending = item.samples.filter(point => point.time > previous);
                 if (pending.length > 1) {
-                    // Polling pauses in a hidden tab. Replay every real report received
-                    // on return, preserving source gaps rather than skipping to the last.
+                    // Опрос в скрытой вкладке приостанавливается. При возвращении воспроизводим все полученные реальные показания,
+                    // сохраняя пропуски источника вместо скачка к последней точке.
                     const received = now - Math.max(0, Date.now() / 1000 - item.stamp);
                     let prior = previous;
                     for (const point of pending) {

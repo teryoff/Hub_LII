@@ -1,4 +1,4 @@
-"""Literal substring search with Russian/US QWERTY keyboard alternatives."""
+"""Поиск подстроки с вариантами русской раскладки и американской QWERTY."""
 
 _EN = "`qwertyuiop[]asdfghjkl;'zxcvbnm,."
 _RU = "ёйцукенгшщзхъфывапролджэячсмитьбю"

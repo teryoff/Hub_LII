@@ -1,4 +1,4 @@
-"""Merge authorized ordinary albums and the current session's open private catalogs."""
+"""Объединяем доступные обычные альбомы и открытые закрытые каталоги текущей сессии."""
 import re
 from photo_paths import PhotoError
 
@@ -9,8 +9,8 @@ def search(store, vault, account, session, data):
             or type(offset) is not int or offset<0 or type(limit) is not int or not 1<=limit<=400
             or not isinstance(focus,str) or focus and not re.fullmatch(r'[a-f0-9]{32}',focus)):
         raise PhotoError('Некорректный поиск')
-    # Per-source prefixes are sufficient for a globally sorted page; never fetch
-    # preview/original bytes or decrypt closed catalogs to perform a search.
+    # Для общей отсортированной страницы достаточно начальных результатов каждого источника.
+    # При поиске не читаем превью и оригиналы и не расшифровываем закрытые каталоги.
     prefix=2**63-1 if focus else offset+limit
     result=store.catalog(account,query=query.strip(),limit=prefix,all_accessible=True)
     rows=result['photos'];total=result['total'];favorites=set(result['favorites'])

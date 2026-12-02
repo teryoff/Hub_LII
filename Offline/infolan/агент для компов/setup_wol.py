@@ -1,4 +1,4 @@
-"""One-time Windows WoL setup. Never touches BIOS or restarts network adapters."""
+"""Однократная настройка Wake-on-LAN в Windows без изменений BIOS и перезапуска сетевых адаптеров."""
 import ctypes
 import json
 import os
@@ -10,8 +10,8 @@ import time
 STATE_VERSION=1
 STATE_PATH=Path(__file__).resolve().with_name('wol-setup.json')
 
-# Only physical NICs and supported Magic Packet settings. No firewall, power
-# scheme, hibernation, BIOS, Disable/Enable-NetAdapter or Restart-NetAdapter.
+# Меняем только поддерживаемые параметры Magic Packet на физических адаптерах.
+# Не меняем firewall, схему питания, гибернацию, BIOS и состояние адаптеров.
 SETUP_SCRIPT=r'''
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=New-Object System.Text.UTF8Encoding($false)

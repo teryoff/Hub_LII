@@ -1,4 +1,4 @@
-"""Account and session operations independent of Flask and service processes."""
+"""Работа с аккаунтами и сессиями независимо от Flask и процессов сервисов."""
 from datetime import datetime, timezone
 import hashlib
 import secrets
@@ -95,7 +95,7 @@ def can_logout(account):
 
 
 def can_access_service(account, service_id):
-    """Call only with an account resolved on the server, never request JSON."""
+    """Передавайте сюда только аккаунт, определённый сервером. Не используйте JSON запроса."""
     if not account or not isinstance(service_id, str) or active_account_ban(account):
         return False
     if service_id in ADMIN_ONLY_SERVICES and account.get('is_admin') is not True:
@@ -162,7 +162,7 @@ def login_with_password(username, password, previous_token="", *, admin_only=Fal
 
     def save_session(data):
         nonlocal saved
-        # A login begun before a global reset must not create a session after it.
+        # Вход, начатый до общего сброса сессий, не должен создавать сессию после сброса.
         if data.get("generation", 0) != generation:
             return
         if previous_token:

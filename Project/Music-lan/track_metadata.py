@@ -59,7 +59,7 @@ def _tag_text(tags, *keys):
 
 
 def read_track_metadata(path: str | Path) -> dict:
-    """Read tags and technical properties only; never save the original file."""
+    """Читаем теги и технические данные без записи в исходный файл."""
     if MutagenFile is None: return {}
     try:
         audio = MutagenFile(Path(path))

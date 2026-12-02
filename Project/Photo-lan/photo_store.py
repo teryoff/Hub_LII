@@ -1,7 +1,7 @@
-"""Album catalogs, rights and quota accounting, serialized across processes.
+"""Каталоги альбомов, права и учёт квоты с межпроцессной синхронизацией.
 
-SQLite rows record pending filesystem operations so a restart completes them.
-Only marked PhotoLAN containers are inspected; existing root photos are ignored.
+Строки SQLite сохраняют незавершённые файловые операции, чтобы их можно было закончить после перезапуска.
+Проверяем только помеченные каталоги PhotoLAN. Существующие фото непосредственно в корне не учитываем.
 """
 from contextlib import contextmanager, ExitStack
 import json
@@ -90,7 +90,7 @@ class PhotoStore(AudioStore):
             try:
                 folder = container(root,owner)
             except PhotoError:
-                # A pre-existing directory is not an implicit import request.
+                # Уже существующая папка сама по себе не запускает импорт.
                 continue
             if folder:
                 yield owner, folder
@@ -116,7 +116,7 @@ class PhotoStore(AudioStore):
                     yield info
 
     def permissions(self, album, account):
-        # Deleted accounts cannot retain ownership of shared albums.
+        # Удалённые аккаунты не могут оставаться владельцами общих альбомов.
         effective_owner = album['owner'] if album['owner'] in self.accounts() else 'admin'
         if album.get('deleted_album'):
             manage=account.get('is_admin') is True or effective_owner==account['user_id']
@@ -300,7 +300,7 @@ class PhotoStore(AudioStore):
             return target,{**row,'mime':'video/mp4'}
         if not thumbnail:
             return source,row
-        # Each derived file is produced atomically; no giant originals in the grid.
+        # Производные файлы создаются атомарно. В сетку не попадают крупные оригиналы.
         stat = source.stat()
         cache = checked(album['path']/'.previews',self.root())
         if not cache.exists():cache.mkdir()
@@ -322,7 +322,7 @@ class PhotoStore(AudioStore):
         for row in rows:
             try:
                 info=self.row(album,row['id'])
-                # Decorative covers are visible to album readers; retain browser-safe animation.
+                # Обложки доступны читателям альбома. Сохраняем анимацию, которую поддерживает браузер.
                 if info['kind']=='cover' and info['mime'] in BROWSER_IMAGES:
                     return self.photo_path(album,info),info
                 return self.media(account,album_id,row['id'],thumbnail=True)
@@ -398,7 +398,7 @@ class PhotoStore(AudioStore):
                     save_audio(db,photo_id,info)
                 self.finish_upload(album,self.row(album,photo_id))
             except BaseException:
-                # Once published in SQL the operation belongs to recovery.
+                # После фиксации в SQL завершением операции занимается механизм восстановления.
                 with connect(album['database']) as db:
                     pending = db.execute('SELECT 1 FROM photos WHERE id=?',(photo_id,)).fetchone()
                 if not pending:
@@ -422,7 +422,7 @@ class PhotoStore(AudioStore):
         payload = json.loads(row['payload'])
         for old_id in payload.get('replace',[]):
             try:old = self.row(album,old_id)
-            except PhotoError:continue  # Already removed before a crash.
+            except PhotoError:continue  # Файл уже был удалён до сбоя.
             if old['name'] != row['name']:
                 self.live_path(album,old).unlink(missing_ok=True)
             with connect(album['database']) as db:
@@ -510,7 +510,7 @@ class PhotoStore(AudioStore):
                 if p.suffix in {'.jpg','.mp4','.m4a'}:
                     checked(p,self.root());plain(p,False)
                     try:p.unlink()
-                    except PermissionError:pass  # A Windows client may still be reading this derived file.
+                    except PermissionError:pass  # Клиент Windows может ещё читать этот производный файл.
 
     def recover(self):
         self.album_trash.recover()
@@ -584,7 +584,7 @@ class PhotoStore(AudioStore):
             if cleanup:self.album_trash.cleanup()
 
     def scan_album(self, album):
-        # Only files in an already-created album; no recursive import of the disk.
+        # Обрабатываем только файлы уже созданного альбома без рекурсивного импорта диска.
         with connect(album['database']) as db:
             rows = {r['name'].casefold():dict(r) for r in db.execute("SELECT * FROM photos WHERE state='active'")}
         seen = set()
@@ -628,7 +628,7 @@ class PhotoStore(AudioStore):
             if label==album['path'].name:return
             if any(p.name.casefold()==label.casefold() for p in album['container'].iterdir()):
                 raise PhotoError('Альбом с таким названием уже существует',409)
-            # The intended directory name is durable before moving the directory.
+            # Целевое имя записывается на диск до переноса каталога.
             with connect(album['database']) as db:db.execute('UPDATE album SET name=?',(label,))
             os.rename(album['path'],dest)
 

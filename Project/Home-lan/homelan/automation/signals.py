@@ -1,4 +1,4 @@
-"""Durable local signal delivery through the interpreter's existing event queue."""
+"""Надёжная локальная доставка сигналов через действующую очередь событий движка."""
 from hashlib import sha256
 
 from .portal import MAX_DEPTH, MAX_RECIPIENTS, SIGNAL_TTL, accepts, payload

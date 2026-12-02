@@ -1,4 +1,4 @@
-"""Opt-in owned broker/Z2M lifecycle. External components have no process handles."""
+"""Управляем брокером и Z2M только после явного включения. У внешних компонентов нет наших дескрипторов процессов."""
 from contextlib import nullcontext
 from copy import deepcopy
 import signal
@@ -62,8 +62,8 @@ class Supervisor:
                 if adapter and adapter.ready and adapter.pairing.required():
                     raise HomeError('Дождитесь завершения добавления Zigbee-устройства', 'BUSY', 409)
 
-                # The local bridge depends on the broker. Shut it down first
-                # and let the existing supervisor start it after MQTT is ready.
+                # Локальный мост зависит от брокера. Останавливаем мост первым
+                # и даём штатному наблюдателю запустить его после готовности MQTT.
                 targets = [name]
                 if name == 'broker' and self.config['zigbee']['mode'] == 'managed':
                     targets.insert(0, 'zigbee')
@@ -83,7 +83,7 @@ class Supervisor:
             self.restart_lock.release()
 
     def start(self):
-        self.tick() # Spawn broker first; Z2M waits for MQTT readiness.
+        self.tick() # Сначала запускаем брокер. Z2M ждёт готовности MQTT.
         self.worker=Thread(target=self._loop,name='homelan-supervisor',daemon=True);self.worker.start()
 
     def _stop(self,name,*,graceful=False):
@@ -93,7 +93,7 @@ class Supervisor:
             if hasattr(adapter,'owned_component_stopped'):
                 try:adapter.owned_component_stopped(name)
                 except Exception:
-                    # A corrupt runtime must not keep an owned OS process alive on stop.
+                    # Повреждённое состояние не должно мешать остановке принадлежащего нам процесса ОС.
                     self.error='Не удалось сохранить остановку компонента'
             try:stopped=process.stop_gracefully() if graceful else process.stop()
             except Exception:stopped=False
@@ -108,7 +108,7 @@ class Supervisor:
         process=self.processes.get(name)
         if not self._stop(name):return
         if process:
-            # Preserve the original status before cleanup can terminate descendants.
+            # Запоминаем исходное состояние до очистки, которая может завершить дочерние процессы.
             fields=dict(component=name,pid=getattr(process,'pid',None),reason=message,
                         returncode=exit_code,status='error',
                         uptime_seconds=round(max(0,self.timer()-self.started.get(name,self.timer())),2))
@@ -150,10 +150,10 @@ class Supervisor:
                 if settings['mode']=='external':
                     self.rows[name]=dict(state='external',ready=healthy,error='');continue
                 process=self.processes.get(name)
-                # A lost HomeLAN MQTT subscription does not prove that the
-                # broker/Z2M processes died. Keep a running Z2M through the same
-                # bounded health grace used below, rather than killing it at
-                # the first disconnect. Initial startup still waits for MQTT.
+                # Потеря MQTT-подписки HomeLAN не доказывает остановку
+                # брокера и Z2M. Даём работающему Z2M тот же ограниченный срок
+                # на восстановление, что используется ниже. Первый разрыв соединения не завершает процесс.
+                # При первом запуске по-прежнему ждём готовности MQTT.
                 broker_missing = self.config['broker']['mode']=='managed' and 'broker' not in self.processes
                 if name=='zigbee' and (broker_missing or not process and not self.health('broker')):
                     if self._stop(name):self.rows[name]=dict(state='waiting',ready=False,error='Ожидание MQTT')

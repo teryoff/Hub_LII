@@ -1,4 +1,4 @@
-/* One silent thumbnail player. It only reads progress; it never saves it. */
+/* Один беззвучный плеер для превью. Читает прогресс, сохранением занимается основной плеер. */
 (() => {
     'use strict';
     window.createEpisodePreviews = function({history, urlFor, enabled}) {

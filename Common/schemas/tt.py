@@ -1,4 +1,4 @@
-"""Shared TT folders and account-local feed preferences; no media access."""
+"""Общие папки TT и личные настройки ленты. Проверка не читает медиафайлы."""
 from config_defaults import SERVICE_DEFAULTS, TTLAN_USER_CONFIG_DEFAULT
 from .fields import array, obj, text, with_defaults
 

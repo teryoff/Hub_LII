@@ -1,4 +1,4 @@
-"""Expose a damaged config as an actionable failure, never as empty success."""
+"""Сообщаем о повреждённом конфиге как об ошибке, которую можно устранить. Пустой успешный ответ скрывал бы проблему."""
 from flask import g, jsonify, redirect, request
 from config_errors import JsonStructureError, ConfigReadError
 from user_storage import UserConfigUnavailable

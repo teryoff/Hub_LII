@@ -28,7 +28,7 @@ from audit_logging import install_flask_action_logging, log_service_started
 
 
 app = Flask(__name__)
-# Optional Project/!theme; this site remains independent of Common for decoration.
+# Необязательная тема из Project/!theme. Для её оформления сайт не зависит от Common.
 try:
     from pathlib import Path as _ThemePath
     _theme_file = _ThemePath(__file__).resolve().parents[1] / '!theme' / 'site.py'
@@ -37,7 +37,7 @@ try:
         _theme_run(str(_theme_file))['install'](app)
 except Exception as _theme_error:
     app.logger.warning('Optional theme unavailable (%s)', type(_theme_error).__name__)
-# End optional theme.
+# Конец подключения необязательной темы.
 spin_history = WheelHistory()
 
 SERVICE_ID = "lydkalan"

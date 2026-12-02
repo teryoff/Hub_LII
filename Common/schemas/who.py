@@ -1,4 +1,4 @@
-"""WhoLAN storage validation without running a scan."""
+"""Проверка хранилища WhoLAN без запуска сканирования."""
 from ipaddress import IPv4Address
 from pathlib import Path
 import re

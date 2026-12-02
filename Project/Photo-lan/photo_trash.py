@@ -1,4 +1,4 @@
-"""Verified final archives after clearing PhotoLAN's restorable internal trash."""
+"""Проверенные финальные архивы после очистки внутренней корзины PhotoLAN."""
 import hashlib
 import json
 import os
@@ -15,7 +15,7 @@ from common_config import read_json_resource
 
 
 def verify_complete(root,album,file_id):
-    """Recheck a published album archive after partial source cleanup."""
+    """Повторно проверяем опубликованный архив после частичной очистки исходных файлов."""
     if not all(isinstance(v,str) and re.fullmatch('[a-f0-9]{32}',v) for v in (album,file_id)):raise PhotoError('Некорректный архив корзины',409)
     root=storage_root(str(root));destination=checked(root/('photolan-'+album+'-'+file_id),root)
     marker=plain(checked(destination/'.photolan-archive',root),False)
@@ -74,11 +74,11 @@ def sync_directories(destination, root):
 
 
 def archive(root, album, file_id, sources, *, data=None, directories=(), min_free_disk_gb=20):
-    """Copy or hard-link, verify and publish; never remove the originals here.
+    """Копируем или создаём жёсткие ссылки, затем проверяем и публикуем. Оригиналы здесь не удаляются.
 
-    sources maps relative destination names to original paths. data contains only
-    public headers or already encrypted metadata, never passwords or clear SQL.
-    The stable owned directory makes a retry after a crash idempotent.
+    sources сопоставляет относительные имена назначения исходным путям. data содержит только
+    публичные заголовки или уже зашифрованные метаданные. Паролей и открытого SQL там нет.
+    Постоянная папка сервиса делает повтор после сбоя безопасным.
     """
     if not all(isinstance(v, str) and re.fullmatch('[a-f0-9]{32}', v) for v in (album, file_id)):
         raise PhotoError('Некорректный идентификатор корзины')

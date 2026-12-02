@@ -1,4 +1,4 @@
-/* ZIM reader adapter; archive errors share the project notice policy. */
+/* Подключение общих уведомлений об ошибках архивов для читалки ZIM. */
 (() => {
     window.ZimNotice={
         show(owner,message) { return ProjectNotice.error(message,{key:'zim-'+owner,passive:true}); },

@@ -1,4 +1,4 @@
-/* Keep the reader shell and its location in sync with archive navigation. */
+/* Адрес и оболочка читалки синхронизируются с переходами внутри архива. */
 (() => {
     'use strict';
     const toggle = document.getElementById('zimSidebarToggle');
@@ -68,7 +68,7 @@
             const target = new URL(reader);
             target.searchParams.set('path', path);
             if (current.search) target.searchParams.set('query', current.search.slice(1));
-            // The frame owns its back/forward entries; do not add a second one.
+            // Историей назад и вперёд управляет фрейм. Вторую запись добавлять не нужно.
             target.hash = current.hash;
             if (expand) {
                 const expanded = new URL(expand.href);
@@ -79,12 +79,12 @@
             const address = target.pathname + target.search + target.hash;
             if (address !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', address);
         } catch (_) {
-            // Authentication/error pages and foreign frames cannot describe a ZIM entry.
+            // Страницы входа, ошибки и чужие фреймы не определяют запись ZIM.
         }
     }
     function bindArticle() {
         if (observer) observer.disconnect();
-        try { dispose(); } catch (_) { /* The previous frame may have left this origin. */ }
+        try { dispose(); } catch (_) { /* Предыдущий фрейм мог перейти на другой источник. */ }
         syncLocation();
         try {
             const win = frame.contentWindow;

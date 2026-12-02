@@ -1,4 +1,4 @@
-"""Read the numeric version and optional release title from the root marker."""
+"""Читаем числовую версию и необязательное название выпуска из корневой метки."""
 from pathlib import Path
 import re
 

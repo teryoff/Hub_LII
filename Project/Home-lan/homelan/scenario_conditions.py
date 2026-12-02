@@ -1,4 +1,4 @@
-"""Bounded AND/OR trees and monotonic holds over fresh local observations."""
+"""Деревья И/ИЛИ с ограничениями и интервалы удержания по монотонным часам на свежих показаниях."""
 from datetime import datetime, timedelta
 from threading import RLock
 
@@ -77,15 +77,15 @@ class Conditions:
                 for scenario in tracked:self._evaluate(scenario,devices)
 
     def changed(self,device_id,state,scenarios,availability='online'):
-        # Do not miss a false report followed by true between engine ticks.
+        # Не пропускаем переход в false и обратно в true между тактами движка.
         self._reset(scenarios,lambda c:c.get('device_id')==device_id and (availability!='online' or
                     c.get('capability_id') in state))
 
     def _reset(self,scenarios,predicate):
         affected=[s for s in scenarios if s['enabled'] and held(s['conditions']) and any(predicate(c) for c in leaves(s['conditions']))]
         if affected:
-            # Re-evaluate ancestors too: a false leaf must not reset a held OR
-            # group when another child still keeps that group true.
+            # Повторно проверяем родительские условия. Ложное листовое условие не сбрасывает удержание группы ИЛИ,
+            # если другой элемент всё ещё оставляет группу истинной.
             with self.lock:
                 devices={d['id']:d for d in self.engine.core.snapshot()['devices']}
                 for scenario in affected:self._evaluate(scenario,devices)

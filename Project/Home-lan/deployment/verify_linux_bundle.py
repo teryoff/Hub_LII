@@ -1,4 +1,4 @@
-"""Static archive/ELF/Node graph verification on Windows or Linux, without execution."""
+"""Статическая проверка архива, ELF и зависимостей Node в Windows или Linux без исполнения."""
 import hashlib
 import json
 from pathlib import Path
@@ -53,7 +53,7 @@ def verify(directory):
     for path, entry in content.items():
         if not path.endswith('/package.json'):
             continue
-        # Test/example package.json files are not installed Node modules.
+        # Файлы package.json из тестов и примеров не считаются установленными модулями Node.
         folder = posixpath.dirname(path)
         suffix = folder.split('/node_modules/')[-1]
         module = folder == 'zigbee/app' or '/node_modules/' in folder and (

@@ -1,4 +1,4 @@
-"""Durable command intents over HomeCore, with bounded non-blocking dispatch."""
+"""Постоянная очередь намерений команд поверх HomeCore. Отправка ограничена и не блокирует движок."""
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 import json
@@ -29,7 +29,7 @@ class Commands:
                 try:
                     update_named_config('homelan', toggle)
                 except (OSError, ConfigReadError, JsonStructureError) as error:
-                    # The config write may have committed before the exception.
+                    # Запись могла сохраниться ещё до исключения.
                     raise HomeError('Не удалось сохранить состояние сценариев; результат неизвестен',
                                     'UNKNOWN', 409) from error
                 return {'id': item['id'], 'status': 'confirmed', 'result': changed}
@@ -71,7 +71,7 @@ class Commands:
         if (self.engine.closed.is_set() or not run or run['status'] not in {'running','waiting'} or run['now']>=run['deadline']
                 or not any(t.get('intent')==item['id'] for t in run['tokens'])):
             raise HomeError('Запуск остановлен','CANCELLED',409)
-        # Recheck permissions and enabled state immediately before touching hardware.
+        # Повторно проверяем права и включённость непосредственно перед обращением к оборудованию.
         row=next((g for g in core.store.config('graphs')['graphs'] if g['id']==item['graph_id']),None)
         if not row or not row['published'] or not row['published']['enabled']:
             raise HomeError('Сценарий выключен','CANCELLED',409)
@@ -134,11 +134,11 @@ class Commands:
                 if item.get('retry_at',0)>engine.core.clock(): continue
                 if item['operation'] == 'scenario.set_enabled':
                     item['boot_id'] = engine.core.boot_id
-                # Commit the uncertain boundary before dispatching in the worker.
+                # Фиксируем начало участка с неизвестным результатом до отправки команды в обработчик.
                 db.execute("UPDATE intents SET status='dispatching',document=? WHERE id=?",(encode(item),item['id']))
                 if item['device_id']:busy_targets.add(target)
                 slots-=1
-        # Only committed claims may reach the adapter. The engine has one owner.
+        # Адаптер получает только задания, закреплённые в транзакции. У движка один владелец.
         with engine.journal.transaction() as db:
             pending=db.execute("SELECT * FROM intents WHERE status='dispatching'").fetchall()
         for row in pending:

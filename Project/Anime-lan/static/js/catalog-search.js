@@ -1,4 +1,4 @@
-/* Sidebar input only; catalog requests and navigation stay in the player. */
+/* Только поле боковой панели. Запросами каталога и навигацией управляет плеер. */
 (() => {
     "use strict";
     window.createVideoCatalogSearch = ({onSearch, onClear}) => {

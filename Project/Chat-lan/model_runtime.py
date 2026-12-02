@@ -1,4 +1,4 @@
-"""Start one local llama-server instance for the selected GGUF file."""
+"""Запускаем один локальный llama-server для выбранного файла GGUF."""
 from contextlib import closing
 from http.client import HTTPConnection, HTTPException
 import json

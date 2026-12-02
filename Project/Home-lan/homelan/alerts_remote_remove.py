@@ -1,4 +1,4 @@
-"""Fixed SSH uninstaller. No arbitrary paths, shell commands or package removal."""
+"""Фиксированное удаление через SSH без произвольных путей, команд оболочки или удаления пакетов."""
 import grp
 import fcntl
 import hashlib
@@ -124,7 +124,7 @@ class Removal:
                 match=re.search(r'--port ([0-9]{1,5})(?:\s|$)',text)
                 if not match or not 1<=int(match[1])<=65535:raise RemovalError('unit')
                 self.port=int(match[1])
-        # Refuse unrecognised loaded units before executing even a stop command.
+        # При неизвестной загруженной службе прекращаем работу до команды остановки.
         for unit in UNITS:
             if self.loaded(unit):
                 fragment=self.call('systemctl','show','--property=FragmentPath','--value',unit).strip()
@@ -149,7 +149,7 @@ class Removal:
         raise RemovalError('command')
 
     def remove_ufw(self):
-        # Only exact rules tagged by our installer, never a generic port allow.
+        # Удаляем только точные правила с меткой нашего установщика. Общие разрешения порта сохраняем.
         if not shutil.which('ufw'):return
         result=self.run('ufw','show','added')
         if result.returncode:raise RemovalError('command')
@@ -200,7 +200,7 @@ class Removal:
         try:group=grp.getgrnam(ACCOUNT)
         except KeyError:group=None
         if group:self.call('groupdel','--',ACCOUNT)
-        # Keep credentials until the end; the root-owned receipt enables safe retry.
+        # Сохраняем учётные данные до конца. Запись установщика от root позволяет безопасно повторить удаление.
         for value in sorted(self.paths,key=lambda p:p=='/etc/homelan-alerts'):
             path=self.safe(value)
             if path.is_dir():

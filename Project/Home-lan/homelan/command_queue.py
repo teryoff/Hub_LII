@@ -1,4 +1,4 @@
-"""Bounded deferred writes. Common owns the ledger; sent requests never replay."""
+"""Ограниченная очередь отложенной записи. Журнал принадлежит Common. Отправленные запросы не повторяются."""
 from copy import deepcopy
 from hashlib import sha256
 import json
@@ -43,13 +43,13 @@ class CommandQueue:
         self.error = ''
 
     def wake(self, device_id):
-        # Called only for fresh non-retained state/availability. No MQTT I/O here.
+        # Вызывается только для свежего несохранённого MQTT-состояния или доступности. Запросов MQTT здесь нет.
         with self.lock:
             self.awake[device_id] = monotonic()
         self.signal.set()
 
     def start(self):
-        self.core.runtime()  # Old boot's queued/sent operations fail closed.
+        self.core.runtime()  # Ожидающие и отправленные операции предыдущего запуска считаются неуспешными.
         self.worker = Thread(target=self._loop, name='homelan-command-queue', daemon=True)
         self.worker.start()
 

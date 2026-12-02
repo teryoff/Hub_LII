@@ -80,7 +80,7 @@
                 paintNodeStates();
             }catch(error){
                 if(error.code==='csrf_failed')validationPaused=true;
-                // Keep the last diagnostic result during a connection outage.
+                // Сохраняем последний результат диагностики при разрыве связи.
             }
         },350);
     }
@@ -770,7 +770,7 @@
                 ? [...Object.keys(dashboardPortLabels),'event'].filter(key=>key in ports) : Object.keys(ports);
             for(const key of keys) {
                 const type=ports[key];
-                // Existing graphs can still show and use their original event connection.
+                // Существующие графы могут отображать и использовать первоначальное соединение события.
                 if(node.type==='trigger.dashboard'&&key==='event'&&!graph.edges.some(edge=>edge.from===node.id&&edge.out===key))continue;
                 const actual=resolveType(node,type),out=side==='outputs';
                 const label=portLabel(node,key);

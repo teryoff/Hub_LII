@@ -1,5 +1,5 @@
 'use strict';
-// Covers and thumbnails share one network slot; off-screen cards wait for scrolling.
+// У обложек и превью одна очередь сетевых запросов. Карточки за экраном ждут прокрутки.
 window.PhotoCoverQueue=(()=>{
     let active=null,queue=[];
     const jobs=new Map(),images=new WeakMap();

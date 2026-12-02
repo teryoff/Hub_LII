@@ -1,4 +1,4 @@
-"""SQLite artwork snapshots populated by the explicit catalog scan, never by GET."""
+"""Снимки обложек в SQLite наполняет явное сканирование каталога. GET только читает их."""
 from contextlib import closing
 import hashlib
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -78,7 +78,7 @@ class MusicArtworkStore:
                     mime=excluded.mime,image=excluded.image,etag=excluded.etag''',
                     (kind,key,str(root),*stamp,ARTWORK_VERSION,mime,data,etag))
         except (OSError,ValueError):
-            # A transient read failure must not replace a successful SQL snapshot.
+            # Временный сбой чтения не должен заменять сохранённый удачный снимок в SQL.
             return
 
     def scan(self, tracks):
@@ -97,7 +97,7 @@ class MusicArtworkStore:
             path=resolve_track_path(self.root,(folder+'/' if folder else '')+'icon.png')
             self._scan_one('folder',folder,path,self._root(folder),icon_reader)
         with closing(self.database._connect()) as db,db:
-            # Remove snapshots that no longer belong to the committed catalog.
+            # Удаляем снимки, которых уже нет в зафиксированной версии каталога.
             for row in db.execute('SELECT kind,item_key,source_root FROM artwork').fetchall():
                 key = row['item_key']
                 if key not in (keys if row['kind']=='track' else folders) or row['source_root']!=str(self._root(key)):

@@ -1,4 +1,4 @@
-"""Folder descriptions indexed during a library scan."""
+"""Описания папок индексируются во время сканирования медиатеки."""
 import json
 from pathlib import PurePosixPath
 from track_files import resolve_catalog_track_candidate, resolve_track_path

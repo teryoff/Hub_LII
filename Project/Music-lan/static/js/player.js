@@ -1565,7 +1565,7 @@ function setMediaSessionPlaybackState(state){
 
     }catch(err){
 
-        // Some older mobile browsers expose MediaSession incompletely.
+        // В некоторых старых мобильных браузерах MediaSession реализована частично.
 
     }
 
@@ -1620,7 +1620,7 @@ function syncMediaSessionPosition(force = false){
 
     }catch(err){
 
-        // Metadata may still be changing while the next file is attached.
+        // Метаданные могут ещё меняться, когда подключается следующий файл.
 
     }
 
@@ -2352,7 +2352,7 @@ if(
 
         }catch(err){
 
-            // Some browsers expose only a subset of Media Session actions.
+            // Некоторые браузеры поддерживают только часть действий MediaSession.
 
         }
 
@@ -2709,7 +2709,7 @@ dislikeBtn.onclick =
         ...visibleFiles.slice(0,Math.max(0,visibleIndex + 1))
     ].find(file => automaticFileSet.has(file));
 
-    // A late acknowledgement must never change a different, newly opened track.
+    // Запоздалое подтверждение не должно менять уже открытый другой трек.
     if(nextFile && currentPlayingTrackFile() === dislikedFile){
         await playLibrarySelection(
             automaticFiles,
@@ -2815,7 +2815,7 @@ function applyDesktopVolume({level,muted}){
         try{
             localStorage.setItem(desktopVolumeStateKey,String(level));
         }catch{
-            // Playback still works when storage is unavailable.
+            // Воспроизведение работает и без доступа к хранилищу браузера.
         }
     }
     applyNativeVolume();
@@ -2902,7 +2902,7 @@ function resumeAudioProcessing(){
     }
 }
 
-// Keep the same media element and transport; resume its EQ after interruptions too.
+// Сохраняем тот же элемент медиа и способ передачи. Восстанавливаем его эквалайзер и после прерываний.
 document.body.addEventListener("click", resumeAudioProcessing);
 audio.addEventListener("play", resumeAudioProcessing);
 

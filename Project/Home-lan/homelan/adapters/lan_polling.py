@@ -1,4 +1,4 @@
-"""Independent bounded polling schedules; a silent device cannot stall buttons."""
+"""Независимые интервалы опроса с ограничениями. Молчащее устройство не задерживает кнопки."""
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from time import monotonic
@@ -39,8 +39,8 @@ class LANPolling:
             try:
                 future.result()
                 self.failures.pop(key,None)
-                # Cadence is measured from request start, not after the last
-                # device completed. No concurrent requests to the same device.
+                # Период отсчитывается от начала запроса.
+                # Одно устройство не опрашивается несколькими запросами одновременно.
                 self.due[key]=max(now,started+interval)
             except Exception as error:
                 count=min(self.failures.get(key,0)+1,6);self.failures[key]=count

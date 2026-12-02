@@ -1,4 +1,4 @@
-"""Music configuration and likes schemas."""
+"""Схемы настроек музыки и отметок «Нравится»."""
 from config_defaults import SERVICE_DEFAULTS, MUSICLAN_USER_CONFIG_DEFAULT
 from .fields import Field, array, boolean, integer, obj, text, with_defaults
 

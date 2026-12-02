@@ -1,4 +1,4 @@
-"""Catalog-backed video browsing and background rescans for the three streamers."""
+"""Просмотр по каталогу и фоновое пересканирование в трёх видеосервисах."""
 from pathlib import Path
 import re
 from threading import Lock, Thread
@@ -150,7 +150,7 @@ class VideoLibrary:
         if not path.is_file():
             abort(404)
         response = send_file(path, conditional=True, max_age=31536000)
-        # Shared auth adds no-store afterwards; mark only authenticated immutable artwork.
+        # Общая авторизация позже добавляет no-store. Метку неизменяемого ресурса ставим только для доступных после входа обложек.
         response._video_catalog_artwork = True
         response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
         return response

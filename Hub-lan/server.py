@@ -86,9 +86,9 @@ def is_site_running(site):
         path = get_site_project_path(site)
         return bool(path and is_project_running(path, discover=True, remembered=False))
 
-    # All built-in Flask services listen on 0.0.0.0, so a single loopback
-    # probe is both sufficient and far faster than checking every LAN alias.
-    # Do not fall back to a process scan here: /api/status polls every tile.
+    # Встроенные сервисы Flask слушают 0.0.0.0, поэтому одной проверки через loopback
+    # достаточно и она работает быстрее, чем обход всех локальных адресов.
+    # Не переходим здесь к поиску процессов. /api/status опрашивает каждую карточку.
     return is_online(
         "127.0.0.1",
         port
@@ -183,7 +183,7 @@ def get_server_ip():
     )
 
     if not lan_prefix:
-        # No configured subnet: use this host's routing, never a developer LAN.
+        # Если подсеть не указана, используем маршрутизацию хоста. Адреса сети разработки сюда не подставляем.
         return get_local_ip()
 
     try:
@@ -306,7 +306,7 @@ def hub_favicon_interval_ms():
     return load_settings()['ui']['favicon_interval_ms']
 
 
-# Optional Project/!theme; this site remains independent of Common for decoration.
+# Необязательная тема из Project/!theme. Для её оформления сайт не зависит от Common.
 try:
     from pathlib import Path as _ThemePath
     _theme_file = _ThemePath(__file__).resolve().parents[1] / 'Project' / '!theme' / 'site.py'
@@ -315,7 +315,7 @@ try:
         _theme_run(str(_theme_file))['install'](app)
 except Exception as _theme_error:
     app.logger.warning('Optional theme unavailable (%s)', type(_theme_error).__name__)
-# End optional theme.
+# Конец подключения необязательной темы.
 install_auth(app)
 install_music_catalog_routes(app)
 install_video_catalog_routes(app)
@@ -994,8 +994,8 @@ def api_stop_all():
 def api_restart_all():
     running_sites = []
 
-    # Take the snapshot before stopping anything. Offline services must stay
-    # offline: this endpoint only restarts services that were already alive.
+    # Делаем снимок перед остановкой. Выключенные сервисы должны остаться выключенными.
+    # Этот маршрут перезапускает только сервисы, которые уже работали.
     for site in load_sites():
 
         if not is_site_running(site):

@@ -1,4 +1,4 @@
-"""Keep autostart services running while Hub is alive, respecting manual stops."""
+"""Поддерживаем автозапуск сервисов, пока работает Hub, с учётом ручной остановки."""
 from threading import Event
 from time import monotonic
 
@@ -36,7 +36,7 @@ class AutostartSupervisor:
         try:
             self.log(action, text)
         except Exception:
-            # A full/unwritable log must not disable recovery of other services.
+            # Переполненный или недоступный для записи журнал не должен отключать восстановление других сервисов.
             pass
 
     def _check(self, site, state):
@@ -56,7 +56,7 @@ class AutostartSupervisor:
         if path is None:
             raise ValueError('No project path')
         files = self.startup_files(site)
-        # A process binding its port is still alive: do not kill or duplicate it.
+        # Процесс, занявший свой порт, ещё работает. Его нельзя завершать или запускать второй раз.
         if self.has_process(path, files):
             state['observed'] = True
             return
@@ -121,5 +121,5 @@ class AutostartSupervisor:
             self.closed.wait(self.interval)
 
     def stop(self):
-        # Stopping the monitor never stops service processes.
+        # Остановка наблюдателя не останавливает процессы сервисов.
         self.closed.set()

@@ -1,4 +1,4 @@
-"""Registered HTTP/ESP devices only; no scan, retries or process startup on import."""
+"""Только зарегистрированные устройства HTTP/ESP. Импорт не запускает сканирование, повторы или процессы."""
 from threading import Event, RLock, Thread
 from time import monotonic
 
@@ -74,8 +74,8 @@ class LANAdapter:
         if self.stopped.is_set() or self._key(device['id'])!=key:
             raise HomeError('Доступ к устройству изменён','LAN_REVOKED',409)
         if panel and type(data.get('panel_protocol')) is int and data['panel_protocol']==2 and data.get('restore_requested') is True:
-            # Explicit request from the authenticated app. Never replace the server
-            # registry with its empty/new local state before returning the saved copy.
+            # Явный запрос от приложения после авторизации. До возврата сохранённой копии
+            # серверный реестр нельзя заменять пустым или новым локальным состоянием.
             fresh=next((item for item in self.core.store.config('devices')['devices'] if item['id']==device['id']),None)
             if not fresh or not fresh['enabled'] or fresh.get('lan')!=device.get('lan') or fresh['source_id']!=device['source_id'] or not windows_buttons.is_panel(fresh):
                 raise HomeError('Подключение панели изменилось','LAN_REVOKED',409)

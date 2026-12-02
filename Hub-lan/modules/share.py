@@ -1,4 +1,4 @@
-"""Admin maintenance without starting or importing the ShareLAN web application."""
+"""Обслуживание администратором без запуска или импорта веб-приложения ShareLAN."""
 from pathlib import Path
 import sys
 

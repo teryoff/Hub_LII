@@ -1,4 +1,4 @@
-"""Home-owned relay service; importing or constructing it never starts network activity."""
+"""Домашний сервис уведомлений. Импорт и создание объекта не запускают сетевую активность."""
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event,Lock,Thread
 import re

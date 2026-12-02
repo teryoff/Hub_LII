@@ -1,4 +1,4 @@
-"""Select preference storage by the authenticated account, never request data."""
+"""Хранилище предпочтений выбирается по аккаунту, прошедшему авторизацию."""
 from flask import abort, g
 from copy import deepcopy
 from common_config import (

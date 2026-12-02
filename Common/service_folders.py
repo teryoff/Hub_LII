@@ -1,4 +1,4 @@
-"""Runtime folder selection; configured paths are never replaced in JSON."""
+"""Выбор рабочей папки во время запуска. Настроенные пути в JSON не перезаписываются."""
 import os
 from pathlib import Path
 import re
@@ -23,7 +23,7 @@ def accessible(path, *, writable=False):
     try:
         if not path.is_dir():
             return False
-        # Open, but do not enumerate or scan the library to test access.
+        # Для проверки доступа открываем каталог без перечисления и сканирования библиотеки.
         with os.scandir(path):
             pass
         if writable:
@@ -44,7 +44,7 @@ def configured_path(value):
 
 
 def volume_available(path):
-    """Do not create storage on an absent drive or a declared unmounted volume."""
+    """Не создаём хранилище на отсутствующем диске или объявленном несмонтированном томе."""
     if not Path(path.anchor).is_dir():
         return False
     if os.name != 'posix' or not Path('/proc/self/mountinfo').is_file():
@@ -82,7 +82,7 @@ def prepare_primary(value, *, writable=False):
 
 def ensure_fallback(service, *, trash=False, writable=False):
     path = fallback_path(service, trash=trash)
-    # A local fallback must never redirect into another directory via a link.
+    # Запасная локальная папка не должна вести в другой каталог через ссылку.
     for item in (path.parent, path):
         if item.is_symlink() or item.exists() and getattr(item.lstat(), 'st_file_attributes', 0) & 0x400:
             raise OSError('Fallback storage must be a plain local folder: ' + service)
@@ -113,7 +113,7 @@ def resolve_folders(service, values):
 
 
 class LiveFolder(os.PathLike):
-    """Path-like root for existing readers; refresh selection once per second."""
+    """Объект пути для существующих читателей. Выбор папки проверяется раз в секунду."""
     def __init__(self, service, value):
         self.service, self.value = service, value
         self._lock, self._until, self._path = Lock(), 0, None

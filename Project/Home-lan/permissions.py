@@ -1,8 +1,8 @@
-"""Pure account permissions; importing these never starts HomeLAN."""
+"""Права аккаунта без побочных эффектов. Импорт не запускает HomeLAN."""
 from account_access_rules import HOME_SETTINGS_RULES, action_allowed, resource_allowed
 
 ACTIONS = ('control', 'dashboard_control')
-# Keep the persisted control key for settings; settings also grant dashboard control.
+# Сохраняемый флаг control обозначает права на настройки. Они также дают управление на главной.
 
 def normalize_home_permissions(value):
     value = value if isinstance(value, dict) else {}

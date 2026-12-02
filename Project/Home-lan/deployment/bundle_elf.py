@@ -1,4 +1,4 @@
-"""Static ELF dependency checks; never execute a downloaded binary on the build PC."""
+"""Статическая проверка зависимостей ELF без запуска скачанных программ на машине сборки."""
 import struct
 
 
@@ -10,7 +10,7 @@ def needed(data):
     phoff = struct.unpack_from('<Q', data, 32)[0]
     phsize, phcount = struct.unpack_from('<HH', data, 54)
     if not phcount:
-        return []  # Relocatable build objects may accompany a native Node addon.
+        return []  # Вместе с нативным дополнением Node могут поставляться перемещаемые объектные файлы.
     if phsize != 56 or phcount > 1024:
         raise ValueError('Invalid ELF program table')
     headers = [struct.unpack_from('<IIQQQQQQ', data, phoff + i * phsize) for i in range(phcount)]

@@ -1,4 +1,4 @@
-"""Local root helper transport. No sudo or hardware access in the Hub process."""
+"""Обмен с локальным помощником root. Процесс Hub не вызывает sudo и не обращается к оборудованию."""
 import json
 from pathlib import Path
 import socket
@@ -25,7 +25,7 @@ def request_smart(device):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
         connection.settimeout(25)
         connection.connect(SOCKET_PATH)
-        # The runtime directory is root-owned. Also check the actual peer.
+        # Рабочая папка принадлежит root. Дополнительно проверяем подключившийся процесс.
         _, uid, _ = struct.unpack('3i',connection.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))
         if uid != 0:
             raise PermissionError('SMART peer is not root')

@@ -1,4 +1,4 @@
-"""Configured browser-facing addresses; never changes internal service ports."""
+"""Настроенные адреса для браузера. Внутренние порты сервисов не меняются."""
 from ipaddress import ip_address
 import re
 from urllib.parse import urlsplit

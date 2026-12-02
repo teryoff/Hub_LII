@@ -1,4 +1,4 @@
-/* Operational notices: passive messages expire after 3s; required actions persist. */
+/* Уведомления: обычные скрываются через 3 секунды, требующие действия остаются на экране. */
 (() => {
     'use strict';
     if (window.ProjectNotice) return;

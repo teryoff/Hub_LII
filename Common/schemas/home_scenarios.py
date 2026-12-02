@@ -1,4 +1,4 @@
-"""Pure scenario definitions and runtime records; no code execution or devices."""
+"""Описание сценариев и записей об их выполнении без исполнения кода и обращения к устройствам."""
 import re
 from config_errors import JsonStructureError
 from .fields import Field, array, boolean, integer, mapping, obj, text

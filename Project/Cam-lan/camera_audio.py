@@ -1,4 +1,4 @@
-"""One optional PCM decoder per camera, shared by listeners and recording taps."""
+"""По одному необязательному PCM-декодеру на камеру, общему для прослушивания и записи."""
 from collections import deque
 from contextlib import contextmanager
 import os
@@ -34,7 +34,7 @@ def decoder_command(source, encoder, position=None):
 
 
 class AudioClip:
-    """Disk-backed PCM tap; gaps are silence, not a shifted audio timeline."""
+    """Запись PCM на диск. В пропусках оставляем тишину, чтобы не сдвигать звук."""
     def __init__(self, start):
         self.start = start
         self.file = tempfile.TemporaryFile()
@@ -54,7 +54,7 @@ class AudioClip:
         with self._lock:
             if self.closed:
                 return
-            # Repeated/overlapping chunks never duplicate sound.
+            # Повторяющиеся и пересекающиеся фрагменты не дублируют звук.
             skip = max(0, self.samples - offset)
             pcm = pcm[skip * SAMPLE_BYTES:]
             if not pcm:
@@ -122,7 +122,7 @@ class AudioReader:
             if packets:
                 self.sequence = packets[0][0]
                 packets.reverse()
-            # Reconnects/slow tabs get live sound, never minutes of buffered speech.
+            # После переподключения или задержки вкладка получает текущий звук без старого буфера.
             return [(self.owner.epoch, data) for _, stamp, data in packets if now - .25 <= stamp <= now + .1]
 
 
@@ -217,7 +217,7 @@ class CameraAudio:
                 try:
                     self._decode()
                 except Exception:
-                    pass  # Never put source URLs or FFmpeg's credential-bearing stderr into logs.
+                    pass  # Не записываем в журналы адреса источников и вывод FFmpeg, который может содержать реквизиты подключения.
                 if self._stop.is_set():break
                 self.status = 'unavailable'
                 if self._stop.wait(30):break

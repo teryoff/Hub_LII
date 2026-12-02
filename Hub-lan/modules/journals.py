@@ -1,4 +1,4 @@
-"""Manage the shared journals from Hub settings."""
+"""Управление общими журналами через настройки Hub."""
 from flask import abort, g, jsonify, request
 
 from auth_logging import AUTH_LOG_FILE

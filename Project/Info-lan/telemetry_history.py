@@ -1,4 +1,4 @@
-"""Bounded telemetry history collected even when no dashboard is open."""
+"""Ограниченная история телеметрии собирается и при закрытой панели."""
 from copy import deepcopy
 import math
 from threading import Lock

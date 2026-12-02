@@ -1,4 +1,4 @@
-"""Clear shared files with the ordinary storage lock and configured trash policy."""
+"""Очистка общей папки под штатной блокировкой хранилища и с учётом правил корзины."""
 import os
 
 from common_config import CONFIG_DIR, PROJECT_ROOT, get_service_config
@@ -44,7 +44,7 @@ def reset_files():
                 for source in list(directory.iterdir()):
                     if is_link(source) or source in protected:
                         continue
-                    # Preserve a nested trash directory, but still clear its siblings.
+                    # Сохраняем вложенную корзину и очищаем остальные папки рядом с ней.
                     if any(path.is_relative_to(source) for path in protected):
                         if source.is_dir():
                             clear(source)

@@ -1,4 +1,4 @@
-"""Configuration errors never include stored values or credentials."""
+"""Сообщения об ошибках конфигурации не содержат сохранённых значений или учётных данных."""
 
 class JsonStructureError(ValueError):
     pass

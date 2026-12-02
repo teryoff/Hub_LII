@@ -1,4 +1,4 @@
-"""Only explicit/initial indexing traverses media. Artwork lives beside the SQL index."""
+"""Медиафайлы обходятся только при первом или явном сканировании. Обложки лежат рядом с SQL-индексом."""
 import hashlib
 import json
 import os
@@ -66,7 +66,7 @@ def scan_catalog(store, roots, hidden, encoder, probe):
         return any(path == item or item in path.parents for item in hidden)
     for root in roots:
         root = Path(root)
-        # Failure must preserve the old index, not publish a partial traversal.
+        # При ошибке оставляем старый индекс. Результат неполного обхода не публикуем.
         stack = [(root, '')]
         while stack:
             directory, relative = stack.pop()

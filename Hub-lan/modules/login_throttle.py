@@ -1,4 +1,4 @@
-"""Thread-safe login cooldown for the single Hub process."""
+"""Потокобезопасная пауза между попытками входа для одного процесса Hub."""
 from math import ceil
 from threading import RLock
 from time import monotonic
@@ -22,7 +22,7 @@ class LoginThrottle:
             return max(0, ceil(self.deadlines.get(address, now) - now))
 
     def attempt(self, address, authenticate):
-        # Serialize check/authenticate/failure so concurrent requests cannot slip through.
+        # Выполняем проверку, вход и учёт ошибки последовательно, чтобы одновременные запросы не нарушили ограничение.
         with self.lock:
             wait = self.remaining(address)
             if wait:

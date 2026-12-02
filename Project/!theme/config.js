@@ -14,7 +14,7 @@ window.HubChristmasDefaults = {
   },
   garland: {
     enabled: true,
-    // random, steady, flow, chase, twinkle, blink, wave
+    // Режимы: random, steady, flow, chase, twinkle, blink, wave
     // random выбирает один из шести режимов при каждом открытии.
     mode: 'random',
     speed: 0.8,       // 0.2–3; резкое мигание дополнительно ограничено

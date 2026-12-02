@@ -1,4 +1,4 @@
-"""Bounded byte-cursor pages; never read a journal into memory in full."""
+"""Чтение страниц ограниченного размера по смещению в байтах без загрузки журнала целиком."""
 import hashlib
 import json
 import os
@@ -64,7 +64,7 @@ def read_page(path, kind, before=None, limit=50, identity=None):
             window_start = start
             file.seek(start)
             data = file.read(end - start)
-            # Drop a partial first line only when a later boundary exists.
+            # Отбрасываем неполную первую строку, только если дальше есть граница строки.
             if start and b"\n" in data:
                 offset = data.index(b"\n") + 1
                 if offset < len(data):

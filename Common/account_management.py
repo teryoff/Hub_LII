@@ -1,4 +1,4 @@
-"""Creation and public listing of accounts; all writes use common transactions."""
+"""Создание аккаунтов и выдача их публичного списка. Все записи идут через общие транзакции."""
 import secrets
 import math
 import unicodedata
@@ -153,8 +153,8 @@ def set_account_ban(user_id, payload=None, *, remove=False):
         if expires is not None and expires > 253402300799999:
             raise ValueError('Дата окончания блокировки слишком далека')
         user['ban'] = {'started_at_ms':started, 'expires_at_ms':expires}
-        # Revoke existing cookies and handoffs atomically with the ban.
-        # Keep the epoch after expiry or manual removal.
+        # Аннулируем действующие сессии и переходы при входе в той же транзакции, что и бан.
+        # Сохраняем поколение сессии после истечения или ручного снятия бана.
         user['session_epoch'] = secrets.token_hex(16)
 
     data = update_named_config('hub_accounts', update, ACCOUNTS_DEFAULT)
@@ -187,7 +187,7 @@ def delete_account(user_id):
             raise ValueError('Удаление администратора запрещено')
         delete_user_directory(user_id)
         del data['users'][user_id]
-    # Account removal already invalidates its sessions, even before this cleanup.
+    # Удаление аккаунта аннулирует его сессии ещё до этой очистки.
     def cleanup(data):
         data['sessions'] = {key: value for key, value in data['sessions'].items()
                             if value.get('user_id') != user_id}

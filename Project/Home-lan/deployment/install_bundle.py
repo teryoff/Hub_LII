@@ -1,4 +1,4 @@
-"""Explicit offline HomeLAN setup. Does not start services or contact the coordinator."""
+"""Явная офлайн-установка HomeLAN без запуска сервисов и связи с координатором."""
 import argparse
 from contextlib import nullcontext
 from copy import deepcopy
@@ -83,7 +83,7 @@ def verify_versions(slot, versions):
 
 
 def probe(slot):
-    """Versions and module loading only: never instantiate a controller/connect MQTT."""
+    """Проверяем версии и загрузку модулей без создания контроллера и подключения к MQTT."""
     package.manifest(slot / 'package')
     node = runtime_command(slot, 'zigbee', 'usr/bin/node')
     version = native_run(node + ['--version'], cwd=slot)
@@ -113,7 +113,7 @@ def prepare_data(slot, coordinator, port, password, *, username='homelan', base_
         f'user {user}\nlistener {port} 127.0.0.1\nallow_anonymous false\n'
         'password_file data/broker/passwords\npersistence true\npersistence_location data/broker/\n'
         'log_dest file data/broker/mosquitto.log\n', encoding='utf-8')
-    # Hash using the bundled upstream utility; the secret is never an argv value.
+    # Хеш вычисляет штатная утилита пакета. Секрет не передаётся в аргументах процесса.
     password_file = broker / 'passwords'
     password_file.write_text(username + ':' + password + '\n', encoding='utf-8')
     native_run(runtime_command(slot, 'broker', 'usr/bin/mosquitto_passwd') + ['-U', str(password_file)], cwd=slot)
@@ -149,7 +149,7 @@ def free_port(port):
 
 
 def install(root, bundle_dir, coordinator, port, *, runtime_locked=False, preserve_credentials=False, coordinator_port=6638):
-    """runtime_locked is internal: caller already holds the Common Home owner lock."""
+    """runtime_locked предназначен для внутренних вызовов. Вызывающий код уже держит блокировку владельца HomeLAN."""
     require_linux()
     address = ipaddress.IPv4Address(coordinator)
     if not address.is_private or address.is_loopback or address.is_unspecified or not 1024 <= port <= 65535 or type(coordinator_port) is not int or not 1 <= coordinator_port <= 65535:
@@ -185,8 +185,8 @@ def install(root, bundle_dir, coordinator, port, *, runtime_locked=False, preser
                 pristine(config, credentials, preserve_credentials=preserve_credentials)
                 if selected_config(config) != state['previous']:
                     raise ValueError('Настройки изменились после прерванной подготовки')
-                # A stopped unpack may have left partial files. Keep them, choose
-                # a fresh slot; no data here has ever been activated in Home.
+                # После прерванной распаковки могли остаться неполные файлы. Сохраняем их и выбираем
+                # новый слот. Эти данные ещё не использовались в HomeLAN.
                 if slot.exists():
                     state['slot'] = 'initial-' + uuid4().hex
                     slot = files.slot(root, state['slot'])
@@ -211,7 +211,7 @@ def install(root, bundle_dir, coordinator, port, *, runtime_locked=False, preser
                          base_topic=config['integrations']['zigbee']['base_topic'], coordinator_port=coordinator_port)
             state['phase'] = 'prepared'
             save_json(marker, state)
-        # Neither this check nor native probes start the broker or contact Zigbee.
+        # Проверки не запускают брокер и не обращаются к Zigbee.
         free_port(port)
         version = probe(slot)
         local_settings = yaml.safe_load((slot / 'data/zigbee/configuration.yaml').read_text(encoding='utf-8'))

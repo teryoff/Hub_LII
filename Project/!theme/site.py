@@ -1,4 +1,4 @@
-"""Optional, per-site theme adapter. It has no dependency on Common or the Hub."""
+"""Необязательное подключение темы для отдельного сайта. Зависимостей от Common и Hub нет."""
 from pathlib import Path
 import re
 
@@ -22,8 +22,8 @@ def install(app):
         except OSError:
             return False
 
-    # Registered before service authentication: only these public decoration
-    # assets are handled here; all other requests keep the site's normal hooks.
+    # Обработчик регистрируется до авторизации сервиса. Здесь обслуживаются только публичные
+    # файлы оформления. Остальные запросы идут через штатные обработчики сайта.
     @app.before_request
     def optional_theme_asset():
         if not request.path.startswith(PREFIX):
@@ -53,7 +53,7 @@ def install(app):
             return response
         try:
             body = response.get_data()
-            # Only complete pages: leave fragments and raw HTML files untouched.
+            # Обрабатываем только целые страницы. Фрагменты и исходные HTML-файлы оставляем как есть.
             head = HEAD.search(body)
             if head is None or PREFIX.encode() + b'christmas.js' in body:
                 return response
@@ -63,7 +63,7 @@ def install(app):
             for header in ('ETag', 'Content-MD5'):
                 response.headers.pop(header, None)
         except OSError:
-            # Optional decoration must never turn a working page into an error.
+            # Сбой необязательного оформления не должен мешать открытию страницы.
             return response
         return response
 

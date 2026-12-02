@@ -1,4 +1,4 @@
-"""One shared drawing, Common atomic JSON transactions, ordered live updates."""
+"""Один общий рисунок, атомарные транзакции JSON через Common и упорядоченные обновления."""
 from collections import deque
 from copy import deepcopy
 import json
@@ -10,7 +10,7 @@ from schemas.board import incoming
 
 
 class BoardGenerationChanged(ValueError):
-    """A stroke from before an admin reset must never restore an old drawing."""
+    """Штрих, начатый до сброса администратором, не должен восстановить старый рисунок."""
 
 
 class DrawingStore:

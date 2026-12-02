@@ -1,4 +1,4 @@
-"""A read-only search tool that exposes public result snippets to the model."""
+"""Поиск только для чтения, передающий модели общедоступные выдержки из результатов."""
 from html.parser import HTMLParser
 import json
 import os
@@ -41,7 +41,7 @@ def plain(value, limit):
 
 
 def fetch(url):
-    # The WSL preview can use an explicitly configured host transport. Linux deployments use HTTPS directly.
+    # Пробник WSL может использовать явно заданный транспорт хоста. В Linux запросы идут напрямую по HTTPS.
     curl = os.environ.get('CHATLAN_PREVIEW_SEARCH_CURL')
     if curl:
         return subprocess.run([curl, '--fail', '--silent', '--show-error', '--max-time', '8',

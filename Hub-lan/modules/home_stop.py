@@ -1,7 +1,7 @@
-"""Home-only shutdown via shared Common runtime, followed by verified tree cleanup.
+"""Остановка HomeLAN через общее состояние Common с проверенной очисткой дерева процессов.
 
-There is no network shutdown endpoint. The existing local Config write boundary
-is the authority; a boot ID and process creation time prevent stale PID reuse.
+Сетевого маршрута остановки нет. Право записи в локальный Config задаёт границу доступа.
+Идентификатор запуска и время создания процесса защищают от повторного использования PID.
 """
 from pathlib import Path
 import time
@@ -18,10 +18,10 @@ def is_home_project(path):
 
 
 def home_roots(processes):
-    """Discovery may see external tools whose cwd happens to be Home's folder.
+    """При поиске могут встретиться внешние инструменты с рабочей папкой HomeLAN.
 
-    Only Home's Python entrypoint is a discovered owner. Child ownership is
-    established through the OS process tree, never a port or folder alone.
+    Владельцем считаем только штатную точку входа Python HomeLAN. Принадлежность дочернего
+    процесса проверяем по дереву ОС. Одного порта или рабочей папки недостаточно.
     """
     roots = []
     for process in processes:
@@ -52,7 +52,7 @@ def alive(process):
 
 
 def capture_tree(processes):
-    """Capture descendants before parents exit and OS reparenting loses the tree."""
+    """Запоминаем дочерние процессы до завершения родителей и перепривязки процессов в ОС."""
     found = {}
     for process in processes:
         try:
@@ -94,7 +94,7 @@ def stop_home(processes, *, grace_seconds=8, kill_seconds=3):
         deadline = time.monotonic() + grace_seconds
         while any(alive(p) for p in owned) and time.monotonic() < deadline:
             time.sleep(.05)
-    # Include children created during draining while their parent is still alive.
+    # Пока родитель ещё работает, учитываем дочерние процессы, созданные во время остановки.
     owned = capture_tree([p for p in owned if alive(p)]) + owned
     unique = {(p.pid, p.create_time()):p for p in owned}
     for process in reversed(list(unique.values())):

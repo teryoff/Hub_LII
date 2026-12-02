@@ -1,4 +1,4 @@
-"""Pure node evaluation and explicit missing-data semantics. No eval or scripts."""
+"""Вычисление нод без побочных эффектов и отдельное состояние отсутствующих данных. eval и скрипты не используются."""
 import json
 import math
 from copy import deepcopy

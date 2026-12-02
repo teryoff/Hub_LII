@@ -1,4 +1,4 @@
-"""Browser redirects for services with separate local DNS names."""
+"""Переходы между сервисами с отдельными локальными DNS-именами."""
 import secrets
 from urllib.parse import urlencode
 
@@ -46,7 +46,7 @@ def install_handoff(app, service_id, session_cookie):
     def callback():
         if not uses_domain_login(service_id):
             denied('handoff_unavailable', 400)
-        # A locked kiosk login must never be replaced through the callback.
+        # Обработчик возврата не должен заменять защищённую киоск-сессию.
         current = resolve_session(request.cookies.get(session_cookie, ''))
         if current and not can_logout(current):
             g.account = current
@@ -59,7 +59,7 @@ def install_handoff(app, service_id, session_cookie):
         try:
             account = resolve_session(token) or {}
         except Exception:
-            account = {}  # consume already validated the session and its access.
+            account = {}  # consume уже проверил сессию и её права.
         g.auth_audit = {"action": "LOGIN_HANDOFF", "user_id": account.get("user_id", ""),
                         "username": account.get("username", "")}
         from service_auth import local_path

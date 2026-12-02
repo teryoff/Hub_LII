@@ -1,4 +1,4 @@
-"""Paired managed upgrades. New directories only; crash recovery chooses rollback."""
+"""Обновляем управляемые компоненты вместе в новых папках. После сбоя выполняем откат."""
 from copy import deepcopy
 import platform
 import sys
@@ -209,7 +209,7 @@ class Updates:
             verify_versions(slot,upstream.versions(target))
             size=sum(files.tree(old/section)[1] for section in ('package','data'))
             files.space(root,size*3)
-            # Only the mutable network data needs the processes to be stopped.
+            # Остановка процессов требуется только для изменяемых данных сети.
             staged_snapshot=stage/'snapshot'
             checksums=self._copy_snapshot_section(old,staged_snapshot,'package')
             self._checkpoint()
@@ -252,7 +252,7 @@ class Updates:
                 try:
                     self.write(error=message,retry_after=0)
                     if self._cancelled():
-                        # Journal survives stop/power loss. Startup rolls back before normal spawn.
+                        # Журнал переживает остановку и отключение питания. При старте сначала выполняем откат, затем штатный запуск.
                         if record['phase']=='preparing':self.write(phase='failed')
                         return
                     if record['phase'] in PENDING or operation!='apply':

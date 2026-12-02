@@ -673,7 +673,7 @@ body::-webkit-scrollbar{
 
 }
 
-/* Shared breadcrumb header */
+/* Общая шапка с хлебными крошками */
 .header{
     height:60px;
     min-height:60px;
@@ -707,7 +707,7 @@ body::-webkit-scrollbar{
     .header .global-actions{width:auto;justify-content:flex-end;flex-direction:row;gap:6px}
 }
 
-/* Service cards */
+/* Карточки сервисов */
 .main{
     padding:28px;
 }
@@ -925,7 +925,7 @@ body::-webkit-scrollbar{
     .card:hover{transform:none}
 }
 
-/* Railway-inspired split-flap Hub statistics */
+/* Статистика Hub в стиле перекидного железнодорожного табло */
 .hub-metrics-board{
     position:relative;
     width:100vw;
@@ -1181,7 +1181,7 @@ body>#content{margin-top:0!important}
 .project-header>:not(.breadcrumb-nav){margin-left:auto}
 /* CANONICAL_PROJECT_SHELL_END */
 
-/* Hide scrollbars in nested panels without disabling scrolling. */
+/* Скрываем полосы прокрутки во вложенных панелях, сохраняя прокрутку. */
 html, body, * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 

@@ -1,4 +1,4 @@
-"""Built-in service cards and neutral titles of the clean distribution."""
+"""Стандартные карточки сервисов и нейтральные заголовки чистой сборки."""
 
 SITES_DEFAULT = {
     'sites': [

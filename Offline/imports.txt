@@ -1,8 +1,8 @@
-# HUB_LII offline dependencies
-# Linux x86_64 dependencies
-# Updated: 2026-10-10
+# Офлайн-зависимости HUB_LII
+# Зависимости для Linux x86_64
+# Обновлено: 2026-10-10
 
-# Direct imports used by the current project.
+# Прямые зависимости текущей версии проекта.
 Flask==3.1.3
 cryptography==50.0.2
 paramiko==5.1.0
@@ -37,5 +37,5 @@ nvidia-ml-py==13.610.43
 imageio-ffmpeg==0.6.0
 libzim==3.13.1
 
-# Offline/wheels contains Linux x86_64 and universal pure-Python wheels.
-# Supported offline: CPython 3.12, 3.13, 3.14 with glibc 2.28+.
+# В Offline/wheels лежат колёса для Linux x86_64 и универсальные колёса Python.
+# Офлайн поддерживаются CPython 3.12, 3.13 и 3.14 с glibc 2.28 и новее.

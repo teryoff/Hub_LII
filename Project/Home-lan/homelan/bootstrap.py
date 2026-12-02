@@ -1,4 +1,4 @@
-"""First real Linux startup prepares the bundled runtime; import does nothing."""
+"""При первом запуске в Linux подготавливается комплект компонентов. Импорт ничего не запускает."""
 import os
 from pathlib import Path
 import platform
@@ -15,7 +15,7 @@ DEFAULT_MQTT_PORT = 1883
 
 
 def prepare_on_start():
-    """Called before services spawn, under homelan-runtime-owner. Return UI error."""
+    """Вызывается до запуска сервисов под блокировкой homelan-runtime-owner. Возвращает сообщение об ошибке для интерфейса."""
     if sys.platform != 'linux':
         return ''
     try:
@@ -32,14 +32,14 @@ def prepare_on_start():
             files.local(marker)
             pending = read_marker(root)
             if pending.get('complete'):
-                return ''  # Never reset settings, rerun probes or regenerate keys.
+                return ''  # Настройки, результаты проверок и ключи используем повторно.
             from .coordinator import retarget_preparation
             pending = retarget_preparation(root, pending, config['installation'])
         if pending is None and not config['installation']['coordinator']:
-            return ''  # Wait for an explicit coordinator address from the setup window.
+            return ''  # Ждём явно указанный адрес координатора из окна настройки.
         if pending is None:
-            # Explicit external/managed settings, even disabled ones, belong to
-            # the administrator. Only an unconfigured integration is bootstrapped.
+            # Внешние и управляемые подключения, в том числе отключённые, принадлежат администратору.
+            # Автоматически подготавливаем только ещё не настроенную интеграцию.
             if config['integrations']['zigbee']['host'] or config['integrations']['zigbee']['enabled'] or config['updates']['root'] or any(
                 row['mode'] == 'managed' or row['executable'] for row in config['supervisor'].values()
             ):
@@ -53,8 +53,8 @@ def prepare_on_start():
         port = pending['port'] if pending else (config['integrations']['zigbee']['port']
             if config['installation']['requested'] else DEFAULT_MQTT_PORT)
         print('HomeLAN: подготовка встроенных компонентов Zigbee при первом запуске…', flush=True)
-        # Preparation precedes all Home workers; private vendor configs and keys
-        # are created with the same restrictive mask as explicit CLI setup.
+        # Подготовка выполняется до запуска обработчиков HomeLAN. Закрытые настройки и ключи компонентов
+        # создаются с той же строгой маской прав, что и при явной настройке через CLI.
         previous_mask = os.umask(0o077)
         try:
             options = {'preserve_credentials': True} if config['installation']['requested'] else {}
@@ -64,7 +64,7 @@ def prepare_on_start():
             os.umask(previous_mask)
         return ''
     except (ConfigReadError, JsonStructureError):
-        raise  # Preserve normal Common CONFIG_INVALID handling.
+        raise  # Сохраняем штатную обработку CONFIG_INVALID в Common.
     except (ValueError, HomeError) as error:
         return 'Подготовка Zigbee не завершена: ' + str(error)
     except PermissionError:

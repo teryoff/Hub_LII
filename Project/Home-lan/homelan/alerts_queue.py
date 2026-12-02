@@ -1,4 +1,4 @@
-"""Bounded durable per-VPS outbox; stable event IDs and sequences survive restarts."""
+"""Ограниченная постоянная очередь для каждого VPS. Идентификаторы и порядок событий сохраняются после перезапуска."""
 from contextlib import contextmanager
 import json
 import os

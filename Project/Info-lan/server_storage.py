@@ -1,4 +1,4 @@
-"""Explicit server mount selection. Windows agents have their own automatic list."""
+"""Тома сервера выбираются явно. У агентов Windows свой автоматический список."""
 import psutil
 import time
 import threading

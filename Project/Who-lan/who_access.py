@@ -1,4 +1,4 @@
-"""Session and per-action checks; device updates check their current registration."""
+"""Проверяем сессию и право каждого действия. При обновлении устройства проверяем действующую регистрацию."""
 from flask import abort, g, request
 
 from service_auth import install_service_auth

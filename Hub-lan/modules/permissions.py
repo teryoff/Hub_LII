@@ -1,4 +1,4 @@
-"""Per-account controls for individual Hub cards, never bulk administration."""
+"""Права аккаунта на отдельные карточки Hub. Общие административные действия исключены."""
 ACTIONS = ("start", "autostart", "restart", "stop")
 ENDPOINT_ACTIONS = {"api_start": "start", "api_toggle_autostart": "autostart",
                     "api_restart": "restart", "api_stop": "stop"}

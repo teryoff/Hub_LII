@@ -1,4 +1,4 @@
-"""Typed InfoLAN data nodes. Read existing samples; never collect or control hosts."""
+"""Типизированные данные InfoLAN. Ноды читают готовые показания без сбора и управления хостами."""
 from copy import deepcopy
 from info_telemetry import snapshot, configuration, fresh, TTL, AFK_TTL
 

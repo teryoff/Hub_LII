@@ -1,4 +1,4 @@
-"""Small shared signing protocol; only Python standard library is required."""
+"""Общий протокол подписей на стандартной библиотеке Python."""
 import hashlib
 import hmac
 import secrets

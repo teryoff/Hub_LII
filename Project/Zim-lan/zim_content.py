@@ -1,4 +1,4 @@
-"""Keep archive-local root/relative URLs inside their selected ZIM book."""
+"""Корневые и относительные адреса архива остаются внутри выбранной книги ZIM."""
 from html import escape
 from html.parser import HTMLParser
 import posixpath

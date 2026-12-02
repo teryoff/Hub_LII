@@ -1,4 +1,4 @@
-"""Optional audio selection with bounded, reusable MP4 renditions."""
+"""Выбор аудиодорожки с ограниченными по размеру и повторно используемыми версиями MP4."""
 import hashlib
 import json
 import os
@@ -60,7 +60,7 @@ def run_probe(file, encoder, probe):
         ]
     if not encoder:
         raise RuntimeError("FFmpeg is not installed: set ffmpeg_path or install imageio-ffmpeg")
-    # The portable imageio distribution has FFmpeg but no FFprobe.
+    # Переносимая сборка imageio включает FFmpeg, но в ней нет FFprobe.
     result = subprocess.run(
         [encoder, "-hide_banner", "-i", str(file)], capture_output=True,
         timeout=20, creationflags=flags,
@@ -165,7 +165,7 @@ class AudioRenditions:
             return state
         with self.lock:
             self.expire_cancellations()
-            # A cancelled browser request may still be probing the source file.
+            # После отмены запроса браузера анализ исходного файла может ещё выполняться.
             if client is not None and client in self.cancelled:
                 return {"state": "cancelled"}
             existing = self.jobs.get(str(output), {})
@@ -214,7 +214,7 @@ class AudioRenditions:
             return {"state": "cancelled", "shared": shared}
 
     def prune(self, reserve=0, keep=None):
-        # The active output is already accounted for by reserve. Never evict it.
+        # Текущий создаваемый файл уже учтён в reserve. При очистке его нужно сохранить.
         files = sorted((p for p in self.cache.glob("*.mp4")
                         if not p.name.endswith(".part.mp4")), key=lambda p: p.stat().st_mtime)
         total = sum(p.stat().st_size for p in files)
@@ -246,7 +246,7 @@ class AudioRenditions:
             self.prune(reserve)
             if shutil.disk_usage(self.cache).free < reserve + 256 * 1024 * 1024:
                 raise RuntimeError("Not enough free space for the audio cache")
-            # Only the selected audio is encoded. Video packets are copied unchanged.
+            # Кодируется только выбранное аудио. Видеопакеты копируются без изменений.
             with tempfile.TemporaryFile() as errors:
                 if cancelled.is_set():
                     raise AudioCancelled()

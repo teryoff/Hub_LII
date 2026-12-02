@@ -1,4 +1,4 @@
-"""Correlated Z2M removal requests and durable local forget markers."""
+"""Удаление Z2M с привязкой к запросам и сохраняемыми отметками удаления из локального реестра."""
 from copy import deepcopy
 from uuid import uuid4
 from common_config import update_named_config

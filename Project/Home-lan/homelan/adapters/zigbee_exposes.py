@@ -1,4 +1,4 @@
-"""Pure Z2M exposes normalization. Never infer writes from clusters or model names."""
+"""Нормализация возможностей Z2M. Права записи не выводим из кластеров и названий моделей."""
 from copy import deepcopy
 from hashlib import sha256
 import math
@@ -61,7 +61,7 @@ def capabilities(exposes):
                     if valid and (target!='step' or value>=.000001):cap[target]=value
             if cap.get('min',-math.inf)>cap.get('max',math.inf):
                 cap.pop('min',None);cap.pop('max',None);cap['writable']=False
-            # Composite children are readable; partial writes could omit required siblings.
+            # Вложенные свойства доступны для чтения. Частичная запись могла бы пропустить обязательные соседние поля.
             found.setdefault(cid,cap)
             if kind == 'composite': walk(features,path,ep,depth+1)
     walk(exposes)
@@ -119,10 +119,10 @@ def command_payload(cap, value):
 
 
 def command_target(source, cap, payload, operation):
-    """Address a declared switch endpoint explicitly, including unsuffixed state.
+    """Явно адресуем объявленную клавишу, в том числе при state без суффикса.
 
-    Incoming state keeps its original expose property/capability id. Only the
-    outbound wire key is unsuffixed for Z2M's /device/endpoint/set|get syntax.
+    Входное состояние сохраняет исходное свойство и идентификатор возможности.
+    Суффикс убираем только в отправляемом ключе для адресов /device/endpoint/set|get.
     """
     endpoint=cap.get('endpoint','')
     if not endpoint or not switch_channel(cap):return source+'/'+operation,payload

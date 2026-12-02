@@ -20,7 +20,7 @@ function cacheVolume(value) {
     try {
         localStorage.setItem(VOLUME_KEY, String(value));
     } catch {
-        // Playback remains available when browser storage is disabled.
+        // Воспроизведение доступно и при отключённом хранилище браузера.
     }
 }
 

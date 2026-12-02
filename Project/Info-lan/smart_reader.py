@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Installed root-owned outside the project. One fixed read-only SMART operation."""
+"""Ставится за пределами проекта и принадлежит root. Выполняет одну фиксированную операцию чтения SMART."""
 import json
 import os
 import re
@@ -43,7 +43,7 @@ def probe(raw):
         device = read_request(raw)
         if not all(trusted_file(Path(p)) for p in (BINARY, DATABASE)):
             raise ValueError('installation')
-        # -a reads information; no tests, enabling SMART, settings or writes.
+        # Ключ -a читает сведения. Тесты, включение SMART, изменение настроек и запись не выполняются.
         result = subprocess.run([BINARY, '--json=c', '--all', '--nocheck=standby,3',
                                  '-B', DATABASE, '--', device], capture_output=True,
                                 timeout=20, check=False,

@@ -1,7 +1,7 @@
-"""Home logical views over separate documents, using Common locks and writes.
+"""Объединённое представление отдельных документов HomeLAN с общими блокировками и записью Common.
 
-Adapters still use one validated Home view. No legacy backup conversion is done.
-A small write-ahead journal finishes an interrupted multi-document transaction.
+Адаптеры работают с одним проверенным представлением. Старые бэкапы не преобразуются.
+Журнал предварительной записи позволяет завершить прерванную транзакцию с несколькими документами.
 """
 from copy import deepcopy
 from pathlib import Path
@@ -60,7 +60,7 @@ def _recover():
         if not isinstance(value, dict) or value.get('version') != 1 or not isinstance(value.get('documents'), dict) or set(value['documents']) != set(NAMES):
             raise c.ConfigReadError('Повреждён журнал сохранения HomeLAN')
         documents = {name: _prepare(name, doc) for name, doc in value['documents'].items()}
-        _view(documents)  # Validate references before completing any writes.
+        _view(documents)  # Проверяем ссылки между документами перед записью.
     except (c.ConfigReadError, c.JsonStructureError):
         from config_recovery import archive_broken
         archive_broken(journal)
@@ -75,7 +75,7 @@ def _recover():
 
 def _view(documents):
     from schemas.home import prepare
-    # prepare() owns the returned tree; do not copy the same registries twice.
+    # prepare() возвращает собственную структуру. Эти реестры не нужно копировать второй раз.
     result = dict(documents['homelan'])
     result.pop('storage_version', None)
     for name, keys in PARTS.items():
@@ -91,13 +91,13 @@ def _publish(documents, before):
     if not changes:
         return {}
     if set(changes) == {'homelan_state'}:
-        # State has no cross-document references. Atomic replacement already
-        # gives old-or-new recovery; no six-document journal is needed here.
+        # В файле состояния нет ссылок на другие документы. Атомарная замена уже позволяет прочитать
+        # целую старую или новую версию. Журнал для шести документов здесь не нужен.
         path = _path('homelan_state')
         c._save_json_unlocked(path, changes['homelan_state'])
         return {'homelan_state': _fingerprint(path)}
     journal = c.CONFIG_DIR / '.homelan-transaction.json'
-    # All six documents in the journal allow validation/replay after power loss.
+    # Все шесть документов в журнале позволяют проверить и повторить запись после отключения питания.
     c._save_json_unlocked(journal, {'version': 1, 'documents': documents})
     written = {}
     for name, document in changes.items():
@@ -116,8 +116,8 @@ def _operate_documents(documents, name, callback, *, view=None, sections=(), enc
     current = _view(documents) if name == 'homelan' else deepcopy(documents[name])
     result = callback(current)
     updated = current if result is None else result
-    # Nested Common transactions may have changed other documents during the
-    # callback. Copy-on-write keeps both those changes and cached trees isolated.
+    # Вложенные транзакции Common могли изменить другие документы во время работы обработчика.
+    # Копирование при записи изолирует эти изменения и структуры в кеше.
     prepared = dict(documents)
     if name == 'homelan':
         settings = prepare(updated, _path(name))
@@ -128,7 +128,7 @@ def _operate_documents(documents, name, callback, *, view=None, sections=(), enc
         prepared['homelan_secrets'] = deepcopy(documents['homelan_secrets'])
         settings['storage_version'] = 2
         prepared['homelan'] = settings
-        # Validate the physical documents changed by splitting the logical view.
+        # Проверяем файлы, изменившиеся при разделении общего представления на документы.
         for item in CONFIG_NAMES:
             prepared[item] = _prepare(item, prepared[item])
     else:
@@ -140,7 +140,7 @@ def _operate_documents(documents, name, callback, *, view=None, sections=(), enc
 
 
 def read(name, *sections):
-    """Read complete or selected top-level sections under the normal Home lock."""
+    """Читаем все данные или выбранные разделы верхнего уровня под штатной блокировкой HomeLAN."""
     if name not in (*NAMES, 'homelan_runtime'):
         raise ValueError('Unknown HomeLAN document')
     if any(not isinstance(key, str) for key in sections):
@@ -160,7 +160,7 @@ def operate(path, callback=None, *, replacement=_MISSING, sections=()):
     nested = getattr(_active, 'documents', None)
     if nested is not None:
         return _operate_documents(nested, name, callback, sections=sections)
-    # The file lock coordinates processes; the RLock protects the process cache.
+    # Файловая блокировка синхронизирует процессы. RLock защищает кеш внутри процесса.
     with _cache_lock, c.json_file_lock(c.CONFIG_DIR / 'homelan-documents'):
         root = str(c.CONFIG_DIR)
         try:
@@ -201,8 +201,8 @@ def _operate_locked(root, name, callback, replaced, *, sections=()):
                           for item in CONFIG_NAMES)
         view = cached['view'] if same_config else _view(documents)
     except c.JsonStructureError:
-        # A lost room registry can leave device references inconsistent.
-        # Preserve only the affected document; keep unrelated Home files.
+        # При потере реестра комнат ссылки на комнаты в устройствах могут стать недействительными.
+        # Сохраняем копию только затронутого документа. Остальные файлы HomeLAN не трогаем.
         candidate = dict(documents)
         candidate['homelan_devices'] = _prepare('homelan_devices', {})
         view = _view(candidate)
@@ -211,7 +211,7 @@ def _operate_locked(root, name, callback, replaced, *, sections=()):
         before['homelan_devices'] = None
         documents = candidate
     if not replaced:
-        # Repair the stored group independently of a possibly rejected API payload.
+        # Восстанавливаем сохранённые документы отдельно от данных запроса API, которые ещё могут быть отклонены.
         stamps.update(_publish(documents, before))
         before = dict(documents)
     initial = dict(documents)
@@ -223,13 +223,13 @@ def _operate_locked(root, name, callback, replaced, *, sections=()):
     stamps.update(_publish(documents, before))
     if any(documents[item] is not initial[item] for item in CONFIG_NAMES):
         view = _view(documents)
-    # Manual edits are not required to use Common's lock. Do not associate
-    # old parsed data with a file changed while this operation was running.
+    # При ручных правках блокировку Common могут не брать. Не связываем старые разобранные данные
+    # с файлом, который изменился во время этой операции.
     if all(stamps[item] is not None and stamps[item] == _fingerprint(_path(item)) for item in NAMES):
         if root not in _cache and len(_cache) >= 8:
             _cache.pop(next(iter(_cache)))
-        # Drop serialized copies for changed documents immediately, including
-        # commits which did not themselves read a cached representation.
+        # Сразу сбрасываем сериализованные копии изменённых документов, даже если
+        # при записи не читалась версия из кеша.
         sources = {**documents, 'homelan': view}
         encoded = {key: entry for key, entry in encoded.items() if entry[0] is sources[key]}
         _cache[root] = {'entries': {item: (stamps[item], documents[item]) for item in NAMES},

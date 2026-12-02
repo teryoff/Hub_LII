@@ -1,4 +1,4 @@
-"""Snapshot worker and recovery of data into a freshly unpacked offline bundle."""
+"""Снимки и восстановление данных в только что распакованный офлайн-комплект."""
 from copy import deepcopy
 import os
 from pathlib import Path
@@ -17,7 +17,7 @@ def _selected(config):
 
 
 def _finish_restore(root, marker):
-    """Complete the path transaction after a crash without making a new network."""
+    """Завершаем перенос путей после сбоя с сохранением существующей сети."""
     recovery = marker.get('network_restore')
     if (not isinstance(recovery, dict) or set(recovery) != {'previous', 'wanted'}
             or any(not isinstance(recovery[key], dict)
@@ -75,11 +75,11 @@ class NetworkBackup:
     def stop(self):
         self.closed.set()
         if self.worker:
-            self.worker.join()  # Finish a snapshot before components are stopped.
+            self.worker.join()  # Завершаем создание снимка до остановки компонентов.
 
 
 def restore_missing(root, bundle):
-    """Restore only a missing installation. Existing slots are never overwritten."""
+    """Восстанавливаем только отсутствующую установку. Существующие слоты сохраняются."""
     root = local(Path(root))
     backup = CONFIG_DIR / DIRECTORY
     marker_path = root / 'bootstrap.json'
@@ -111,7 +111,7 @@ def restore_missing(root, bundle):
     except ValueError:
         configured = None
     if configured is not None and configured.exists():
-        return False  # A working managed installation may live in a custom root.
+        return False  # Рабочая управляемая установка может находиться в другом корне.
     if (root / 'slots').exists():
         return repair_existing(root)
     from . import update_files as files, update_package as package
@@ -152,27 +152,27 @@ def restore_missing(root, bundle):
                     destination.chmod(0o600)
                     if digest(destination) != checksum:
                         raise ValueError('Данные резервной копии изменились при восстановлении')
-                # The original service user may not exist on a new Linux system.
+                # На новой системе Linux может не быть прежнего пользователя службы.
                 import pwd
                 user = pwd.getpwuid(os.geteuid()).pw_name
                 broker = slot / 'data/broker/mosquitto.conf'
                 lines = broker.read_text(encoding='utf-8').splitlines()
                 lines = [line for line in lines if not line.lstrip().startswith('user ')]
                 broker.write_text('user ' + user + '\n' + '\n'.join(lines) + '\n', encoding='utf-8')
-                probe(slot)  # Native dependency probes only; no broker/radio start.
+                probe(slot)  # Проверяем только нативные зависимости, без запуска брокера и радио.
                 config['supervisor'] = package.processes(slot)
                 config['updates'].update(root=str(root), active_slot=slot.name)
                 config['integrations']['zigbee'].update(enabled=True, host='127.0.0.1', port=port,
                     base_topic=mqtt.get('base_topic', 'zigbee2mqtt'), tls=False)
-                # Do not generate a network key, PAN ID or MQTT password here.
+                # Сетевой ключ, PAN ID и пароль MQTT здесь не генерируются.
                 marker = dict(id=metadata['id'], slot=slot.name, complete=False,
                     coordinator=urlsplit(configuration['serial']['port']).hostname or '', port=port,
                     network_restore=dict(previous=previous, wanted=_selected(config)))
                 save_json(root / 'bootstrap.json', marker)
             except Exception:
                 if marker_path.exists():
-                    raise  # A published recovery journal owns this slot now.
-                # Only our newly created slot, checked in the local runtime root.
+                    raise  # Этот слот теперь принадлежит опубликованному журналу восстановления.
+                # Только созданный этим процессом слот, проверенный в локальном корне компонентов.
                 files.tree(slot)
                 if slot.parent != root / 'slots' or not slot.name.startswith('restored-'):
                     raise ValueError('Небезопасный путь восстановления HomeLAN')

@@ -1,4 +1,4 @@
-"""Read-only SMART decoding. No probes at import; unknown health never means OK."""
+"""Разбор SMART только для чтения. Импорт не опрашивает диски. Неизвестное состояние не означает исправность."""
 import math
 
 
@@ -45,7 +45,7 @@ def decode_smart(data, returncode=0):
             'failed': text(attribute.get('when_failed'))})
         if ident in (5, 197, 198) and (number(raw.get('value')) or 0) > 0:
             row['warnings'].append({5:'reallocated',197:'pending',198:'uncorrectable'}[ident])
-        # SSD lifetime semantics are vendor-specific: use explicit names only.
+        # Смысл показателей ресурса SSD зависит от производителя. Используем только явно заданные названия.
         if attribute.get('name') in ('Percent_Lifetime_Remain', 'SSD_Life_Left', 'Remaining_Lifetime_Perc'):
             value = number(attribute.get('value'))
             if value is not None and 0 <= value <= 100:

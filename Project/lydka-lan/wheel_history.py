@@ -1,4 +1,4 @@
-"""Volatile spin results, separate from persistent wheel settings."""
+"""Временные результаты вращения отдельно от сохраняемых настроек колеса."""
 from copy import deepcopy
 from datetime import datetime
 from threading import Lock

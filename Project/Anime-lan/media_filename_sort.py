@@ -1,4 +1,4 @@
-"""Universal contextual sorting for media filenames and folder names."""
+"""Контекстная сортировка имён медиафайлов и папок."""
 
 from collections import Counter
 from dataclasses import dataclass
@@ -89,7 +89,7 @@ def _parsed(value, pattern="", group_source="", numbers=(), requires_group=False
 
 
 def parse_media_sort_key(value):
-    """Parse only explicit episode contexts; unrelated numbers remain natural text."""
+    """Разбираем явные номера эпизодов. Другие числа остаются частью текста."""
     stem = _stem(value)
 
     match = _SEASON_EPISODE_RE.search(stem)
@@ -148,7 +148,7 @@ def parse_media_sort_key(value):
 
 
 def sort_media_items(items, name_getter=lambda item: item):
-    """Return one deterministically sorted list using parsed groups and numbers."""
+    """Возвращаем список в устойчивом порядке по распознанным группам и числам."""
     records = [
         (item, parse_media_sort_key(name_getter(item)))
         for item in items
