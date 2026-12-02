@@ -4,6 +4,7 @@
     const check = get('updateCheck');
     const install = get('updateInstall');
     const result = get('updateResult');
+    const resultText = get('updateResultText');
     const groups = [...panel.querySelectorAll('[data-update-kind]')];
     const labels = {
         checked: 'Проверка завершена', installed: 'Обновление установлено', failed: 'Обновление прервано',
@@ -12,6 +13,11 @@
     let status, timer, loading = false, submitting = false, lastPlan, lastLog;
 
     function showText(id, value) { get(id).textContent = value || '—'; }
+
+    function showResult(text, busy = false) {
+        result.classList.toggle('is-busy', busy);
+        if (resultText.textContent !== text) resultText.textContent = text;
+    }
 
     function draw(data) {
         status = data;
@@ -51,8 +57,9 @@
                 return line;
             }));
         }
-        result.textContent = data.source_error || (data.busy ? (data.job === 'install' ? 'Установка и проверка запуска…' : 'Проверка GitHub…') :
-            labels[data.result] || (data.worker_ready ? '' : 'Системный процесс обновления недоступен'));
+        const progress = data.job === 'install' ? 'Установка и проверка запуска' : 'Проверка GitHub';
+        showResult(data.source_error || (data.busy ? progress :
+            labels[data.result] || (data.worker_ready ? '' : 'Системный процесс обновления недоступен')), !data.source_error && data.busy);
     }
 
     async function read(response) {
@@ -74,7 +81,8 @@
             draw(await read(response));
         } catch {
             check.disabled = install.disabled = true;
-            result.textContent = status?.job === 'install' ? 'Ожидаем запуска Hub…' : 'Не удалось получить состояние обновления';
+            const restarting = status?.job === 'install';
+            showResult(restarting ? 'Ожидаем запуска Hub' : 'Не удалось получить состояние обновления', restarting);
         } finally {
             loading = false;
             schedule(status?.busy ? 1800 : 5500);
@@ -84,11 +92,12 @@
     async function request(url, data) {
         submitting = true;
         check.disabled = install.disabled = true;
+        if (url === '/api/update/check') showResult('Проверка GitHub', true);
         try {
             const headers = data ? {'Content-Type': 'application/json'} : {};
             await read(await fetch(url, {method: 'POST', headers, body: data ? JSON.stringify(data) : null}));
         } catch (error) {
-            result.textContent = error.message;
+            showResult(error.message);
             schedule(3500);
             return;
         } finally {

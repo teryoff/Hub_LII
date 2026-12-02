@@ -5,6 +5,8 @@
 .update-details dd { margin: 4px 0 0; overflow-wrap: anywhere; }
 .update-source { grid-column: 1 / -1; }
 .update-warning { padding-left: 10px; border-left: 2px solid #ffcc00; overflow-wrap: anywhere; }
+#updateResult { display: flex; align-items: center; gap: 6px; min-height: 18px; }
+#updateResult.is-busy .settings-card-spinner { display: block; flex: none; color: #f4f4f4; font: 18px/1 Consolas, monospace; }
 .update-file-group { margin: 8px 0; font-size: 13px; }
 .update-file-group summary { cursor: pointer; }
 .update-files, .update-log { max-height: 18rem; overflow: auto; margin: 6px 0 0; padding: 0; list-style: none; }

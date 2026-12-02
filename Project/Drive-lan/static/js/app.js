@@ -12,6 +12,7 @@ const preview = createPreview({
     content: $("previewContent"), footer: $("previewFooter"), canDownload,
 });
 const sidebar = $("driveSidebar");
+const main = document.querySelector(".drive-main");
 const diskBadges = new Map();
 const mobile = matchMedia("(max-width: 760px)");
 const menu = $("fileActions");
@@ -166,11 +167,13 @@ function renderPath() {
 }
 
 function renderTools() {
+    const uploadButton = $("uploadFiles");
     $("refreshFolder").disabled = loading;
-    $("driveSearch").disabled = !folderReady;
-    $("newFolder").hidden = $("newFile").hidden = !can(folder?.root, "modify");
-    $("uploadFiles").hidden = !can(folder?.root, "upload");
-    for (const id of ["newFolder", "newFile", "uploadFiles"]) $(id).disabled = !folderReady;
+    $("driveSearch").disabled = $("driveSearchClear").disabled = !folderReady;
+    $("folderActions").hidden = !can(folder?.root, "modify");
+    $("folderActions").disabled = !folderReady;
+    uploadButton.hidden = !can(folder?.root, "upload");
+    uploadButton.disabled = !folderReady || uploadButton.getAttribute("aria-busy") === "true";
 }
 
 function showEmpty(text) {
@@ -323,25 +326,28 @@ function closeMenu() {
 }
 
 function openMenu(root, entry, trigger, point) {
-    if (menu.matches(":popover-open") && menuTrigger === trigger) {
+    if (!point && menu.matches(":popover-open") && menuTrigger === trigger) {
         closeMenu();
         return;
     }
     menuTrigger?.setAttribute("aria-expanded", "false");
     menuTrigger = trigger;
     menuEntry = {root, entry};
+    menu.setAttribute("aria-label", entry ? "Действия с файлом" : "Действия в папке");
     for (const control of menuButtons) {
         const action = control.dataset.action;
-        control.parentElement.hidden = action === "download" ? !canDownload :
-            action === "rename" ? !can(root, "modify") : action === "delete" ? !can(root, "delete") : false;
-        if (action === "pin") control.textContent = pins.some(pin => samePin(pin, pinFor(root, entry))) ? "ОТКРЕПИТЬ" : "ЗАКРЕПИТЬ";
+        const creation = action === "new-folder" || action === "new-file";
+        control.parentElement.hidden = creation ? !folderReady || !can(folder?.root, "modify") :
+            !entry || (action === "download" && !canDownload) ||
+            (action === "rename" && !can(root, "modify")) || (action === "delete" && !can(root, "delete"));
+        if (action === "pin" && entry) control.textContent = pins.some(pin => samePin(pin, pinFor(root, entry))) ? "ОТКРЕПИТЬ" : "ЗАКРЕПИТЬ";
     }
     if (!menu.matches(":popover-open")) menu.showPopover();
     trigger.setAttribute("aria-expanded", "true");
     const anchor = trigger.getBoundingClientRect();
     menu.style.left = Math.max(8, Math.min(point?.clientX ?? anchor.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8)) + "px";
     menu.style.top = Math.max(8, Math.min(point?.clientY ?? anchor.bottom + 5, innerHeight - menu.offsetHeight - 8)) + "px";
-    menu.querySelector("button").focus({preventScroll:true});
+    menu.querySelector("li:not([hidden]) > button")?.focus({preventScroll:true});
 }
 
 function refreshIfCurrent(target) {
@@ -350,7 +356,7 @@ function refreshIfCurrent(target) {
 
 async function createItem(directory) {
     const target = folder;
-    if (!target || !can(target.root, "modify")) return;
+    if (!folderReady || !target || !can(target.root, "modify")) return;
     const name = await dialogs.prompt({title:directory ? "НОВАЯ ПАПКА" : "НОВЫЙ ФАЙЛ",
         value:directory ? "" : "new_file.txt", acceptLabel:"СОЗДАТЬ"});
     if (!name) return;
@@ -359,18 +365,20 @@ async function createItem(directory) {
 }
 
 async function upload(files, target) {
-    if (!files.length || !can(target?.root, "upload")) return;
+    const control = $("uploadFiles");
+    if (!files.length || !can(target?.root, "upload") || control.getAttribute("aria-busy") === "true") return;
     const data = new FormData();
     data.append("root", target.root.id);
     data.append("path", target.path);
     for (const file of files) data.append("files", file, file.name);
-    const control = $("uploadFiles");
     control.setAttribute("aria-busy", "true");
+    renderTools();
     try {
         await requestJson("/api/upload", {method:"POST", body:data});
         await refreshIfCurrent(target);
     } finally {
         control.removeAttribute("aria-busy");
+        renderTools();
     }
 }
 
@@ -428,6 +436,8 @@ menu.addEventListener("click", event => {
     const target = menuEntry;
     closeMenu();
     run(() => {
+        if (action === "new-folder" || action === "new-file") return createItem(action === "new-folder");
+        if (!target.entry) return;
         if (action === "open") return openEntry(target.root, target.entry);
         if (action === "download" && canDownload) return location.assign(downloadUrl(target.root.id, target.entry.path));
         if (action === "pin") return togglePin(pinFor(target.root, target.entry));
@@ -442,8 +452,23 @@ $("refreshFolder").onclick = () => run(() => {
     return opening;
 });
 $("driveSearch").oninput = renderEntries;
-$("newFolder").onclick = () => run(() => createItem(true));
-$("newFile").onclick = () => run(() => createItem(false));
+$("driveSearchForm").onsubmit = event => {
+    event.preventDefault();
+    if (mobile.matches) setSidebar(false, true);
+};
+$("driveSearchClear").onclick = () => {
+    const search = $("driveSearch");
+    search.value = "";
+    renderEntries();
+    search.focus();
+};
+const folderActions = $("folderActions");
+folderActions.onclick = () => openMenu(folder.root, null, folderActions);
+main.addEventListener("contextmenu", event => {
+    if (event.defaultPrevented || folderActions.disabled || folderActions.hidden) return;
+    event.preventDefault();
+    openMenu(folder.root, null, folderActions, event);
+});
 $("uploadFiles").onclick = () => {
     uploadTarget = folder;
     $("uploadInput").click();
@@ -458,7 +483,7 @@ $("uploadInput").oncancel = () => { uploadTarget = null; };
 $("sidebarToggle").onclick = () => setSidebar(!sidebar.classList.contains("open"), true);
 $("sidebarBackdrop").onclick = () => setSidebar(false, true);
 $("closePreview").onclick = () => $("previewDialog").close();
-document.querySelector(".drive-main").addEventListener("scroll", closeMenu);
+main.addEventListener("scroll", closeMenu);
 mobile.addEventListener("change", () => setSidebar(false));
 window.addEventListener("resize", closeMenu);
 window.addEventListener("popstate", () => run(() => navigateFromUrl(null)));

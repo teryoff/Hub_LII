@@ -35,7 +35,7 @@ body > #content { height: 0; }
     font:14px "Segoe UI", sans-serif;
     min-height: 0; overflow: auto;
     margin-bottom: calc(-1 * var(--sidebar-bottom-gap));
-    padding: 0 18px var(--sidebar-bottom-gap) 0;
+    padding: 0 18px 16px 0;
     border-right: 1px solid rgba(255,255,255,.08);
 }
 .music-library-navigation { display: flex; flex-direction: column; min-height: 100%; gap: 5px; }
@@ -72,7 +72,6 @@ body > #content { height: 0; }
 .music-sidebar-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
 .music-search-clear { border:0; background:none; color:#aaa; font-size:18px; line-height:1; padding:0; }
 .music-sidebar-search:has(input:placeholder-shown) .music-search-clear { display:none; }
-.music-library-navigation::after { content: ""; min-height: 16px; }
 .music-sidebar-toggle.ui-button, .music-sidebar-scrim { display: none; }
 .music-sidebar-toggle.ui-button:hover, #musicPlayerClose.ui-button:hover,
 .music-dialog header .ui-button:hover { transform:none; }
@@ -142,7 +141,7 @@ body > #content { height: 0; }
     .music-library-overlay { display: block; padding: 0 14px 5px; }
     .music-sidebar-heading, .music-library-panel-head { min-height:34px; }
     .music-right-pane { height:100%; gap:10px; }
-    .music-library-sidebar { display: none; position: fixed; inset:48px auto 0 0; width:226px; margin-bottom:0; padding:18px 18px 0; border-right:0; z-index:10012; background:#222; }
+    .music-library-sidebar { display: none; position: fixed; inset:48px auto 0 0; width:226px; margin-bottom:0; padding:18px 18px 16px; border-right:0; z-index:10012; background:#222; }
     .music-library-sidebar.is-open { display:block; }
     .music-library-nav-item { min-height:45px; font-size:12px; }
     .music-library-nav-shortcut { min-height:36px; font-size:11px; }

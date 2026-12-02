@@ -30,7 +30,7 @@ button:focus-visible, .file-actions button:focus-visible { outline: 1px solid #9
     display: flex;
     flex-direction: column;
     min-height: 0;
-    padding: 5px 16px 16px;
+    padding: 5px 13px 16px 16px;
     border-right: 1px solid #333;
     background: var(--page);
     overflow: auto;
@@ -46,8 +46,9 @@ button:focus-visible, .file-actions button:focus-visible { outline: 1px solid #9
     line-height: 1.2;
     white-space: nowrap;
 }
+.content-heading { margin-bottom: 12px; }
 .content-heading h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.content-heading::after { min-width: 12px; }
+.content-heading::after { min-width: 12px; order: 1; }
 .sidebar-heading { margin-bottom: 10px; }
 .sidebar-list { display: grid; align-content: start; gap: 4px; margin-bottom: 18px; }
 .sidebar-entry {
@@ -91,18 +92,18 @@ button:focus-visible, .file-actions button:focus-visible { outline: 1px solid #9
 .drive-crumb-label { max-width: min(36ch, 50vw); overflow: hidden; text-overflow: ellipsis; }
 .drive-tools {
     display: flex;
+    flex: none;
+    order: 2;
     align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
     gap: 8px;
-    margin: 12px 0 16px;
 }
-.drive-tools > .ui-button { white-space: nowrap; }
 .drive-search {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 9px;
     width: min(100%, 190px);
+    margin-top: auto;
     height: 34px;
     min-height: 34px;
     padding: 0 11px;
@@ -115,7 +116,25 @@ button:focus-visible, .file-actions button:focus-visible { outline: 1px solid #9
 .drive-search .line-icon { width: 14px; height: 14px; }
 .drive-search input { width: 100%; min-width: 0; padding: 1px 2px; border: 0; outline: 0; background: none; color: var(--text); font: 11px/1.8 "Segoe UI", sans-serif; }
 .drive-search input::placeholder { color: #737373; }
-#uploadFiles[aria-busy="true"] { color: var(--accent); cursor: progress; }
+.drive-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.drive-search-clear { flex: 0 0 auto; padding: 0; border: 0; background: none; color: #aaa; font: 18px/1 "Segoe UI", sans-serif; cursor: pointer; }
+.drive-search:has(input:placeholder-shown) .drive-search-clear { display: none; }
+.drive-tools #uploadFiles { min-height: 28px; padding: 0 14px; gap: 7px; }
+#uploadFiles .line-icon { width: 14px; height: 14px; }
+.drive-upload-spinner { display: none; flex: 0 0 14px; width: 14px; text-align: center; font: 18px/1 Consolas, monospace; letter-spacing: 0; }
+#uploadFiles[aria-busy="true"] .drive-upload-spinner { display: block; }
+.drive-upload-spinner::before { content: "⠙"; animation: drive-upload-spin 780ms steps(1, end) infinite; }
+@keyframes drive-upload-spin {
+    0% { content: "⠙"; }
+    16.6667% { content: "⠸"; }
+    33.3333% { content: "⠴"; }
+    50% { content: "⠦"; }
+    66.6667% { content: "⠇"; }
+    83.3333% { content: "⠋"; }
+}
+@media (hover: hover) and (pointer: fine) {
+    .drive-tools .ui-button:hover:not(:active, :disabled) { transform: none; }
+}
 
 .file-panel { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .file-columns, .file-row {
@@ -233,7 +252,7 @@ button.file-more { width: 26px; min-width: 26px; height: 26px; min-height: 26px;
         z-index: 20;
         width: min(265px, 82vw);
         height: auto;
-        padding: 10px 12px;
+        padding: 10px 12px 16px;
         border-right: none;
         visibility: hidden;
         transform: translateX(-100%);
@@ -249,10 +268,9 @@ button.file-more { width: 26px; min-width: 26px; height: 26px; min-height: 26px;
         display: inline-flex;
     }
     .sidebar-toggle .line-icon { width: 16px; height: 16px; }
-    .drive-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 9px 0 11px; }
-    .drive-search { grid-column: span 3; }
-    #refreshFolder { justify-self: end; }
-    #uploadFiles { grid-column: span 2; }
+    .content-heading { gap: 8px; min-height: 34px; }
+    .drive-tools { gap: 7px; }
+    .drive-tools #uploadFiles { min-height: 32px; padding: 0 11px; }
     .file-columns, .file-row { grid-template-columns: minmax(0, 1fr) 56px 30px; }
     .file-type, .file-date, .file-created { display: none; }
     .file-name { min-height: 44px; }

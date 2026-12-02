@@ -30,7 +30,7 @@
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/journals.css') }}?v=20261201-journal-clear">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/updates.css') }}?v=2">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/updates.css') }}?v=3">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
     <script src="{{ url_for('static', filename='js/auth.js') }}?v=20261106-notice-ui"></script>
@@ -256,7 +256,10 @@
                 <button id="updateCheck" class="ui-button" type="button" disabled>ПРОВЕРИТЬ ОБНОВЛЕНИЯ</button>
                 <button id="updateInstall" class="ui-button" type="button" disabled aria-haspopup="dialog">УСТАНОВИТЬ ОБНОВЛЕНИЕ</button>
             </div>
-            <p class="settings-feedback" id="updateResult" role="status">Загрузка состояния</p>
+            <p class="settings-feedback" id="updateResult" role="status">
+                <span id="updateResultText">Загрузка состояния</span>
+                <span class="settings-card-spinner" aria-hidden="true"></span>
+            </p>
         </div>
         <div id="updateFiles" class="settings-block update-panel" hidden>
             <div class="hub-heading"><h2>Файлы обновления</h2></div>
@@ -312,7 +315,7 @@
 <script src="{{ url_for('static', filename='js/catalog-settings.js') }}?v=20261201-catalog-size"></script>
 <script src="{{ url_for('static', filename='js/accounts.js') }}?v=20261201-dialog-dismiss"></script>
 <script src="{{ url_for('static', filename='js/journals.js') }}?v=20261201-journal-clear"></script>
-<script src="{{ url_for('static', filename='js/updates.js') }}?v=1"></script>
+<script src="{{ url_for('static', filename='js/updates.js') }}?v=3"></script>
 
 </body>
 </html>
