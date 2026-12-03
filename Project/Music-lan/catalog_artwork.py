@@ -3,7 +3,7 @@ from contextlib import closing
 import hashlib
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-from cover_art import MAX_EMBEDDED_ARTWORK_BYTES, read_embedded_artwork
+from embedded_audio_artwork import MAX_EMBEDDED_ARTWORK_BYTES, read_embedded_artwork
 from track_files import MusicLibraries, resolve_track_path, track_identifier_for_path, track_library
 
 ARTWORK_VERSION = 1

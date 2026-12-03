@@ -8,8 +8,9 @@
     <link rel="icon" href="/static/icons/drive.ico">
     <link rel="stylesheet" href="/static/css/header.css?v=20261016-breadcrumb">
     <link rel="stylesheet" href="/static/css/drive-controls.css?v=20261203-dialog-layout">
-    <link rel="stylesheet" href="/static/css/main.css?v=20261203-bracket-buttons">
-    <link rel="stylesheet" href="/static/css/drive-audio-player.css?v=20261201-explorer">
+    <link rel="stylesheet" href="/static/css/main.css?v=20261203-preview-original">
+    <link rel="stylesheet" href="/static/css/drive-audio-player.css?v=20261203-track-card">
+    <link rel="stylesheet" href="/static/css/drive-video-player.css?v=20261203-video-preview">
     <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
     <script src="/static/js/resilient-fetch.js"></script>
     <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
@@ -22,7 +23,7 @@
         <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
         <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
         <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
-        <a id="driveHome" class="breadcrumb-link breadcrumb-current" href="/" aria-current="page">DRIVELAN</a>
+        <a id="driveHome" class="breadcrumb-link breadcrumb-current" href="/?view=disks" aria-current="page">DRIVELAN</a>
     </nav>
     <button id="sidebarToggle" class="ui-button ui-button-icon sidebar-toggle" type="button" title="Открыть или закрыть меню" aria-label="Меню проводника" aria-controls="driveSidebar" aria-expanded="false">
         <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -55,6 +56,9 @@
                     <span class="drive-tool-spinner" aria-hidden="true"></span>
                 </button>
                 <input id="uploadInput" type="file" multiple hidden>
+                <button id="downloadPreview" class="ui-button" type="button" title="Скачать файл" aria-label="Скачать файл" hidden>
+                    <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>
+                </button>
                 <button id="folderActions" class="ui-button ui-button-icon" type="button" title="Действия в папке" aria-label="Действия в папке" aria-haspopup="true" aria-expanded="false" aria-controls="fileActions" hidden>⋯</button>
             </div>
         </div>
@@ -79,6 +83,7 @@
                     <h2 id="previewTitle" tabindex="-1"></h2>
                     <p id="previewMeta"></p>
                 </div>
+                <button id="openPreviewOriginal" type="button" class="ui-button" hidden>ОТКРЫТЬ ОРИГИНАЛ</button>
                 <button id="closePreview" type="button" class="ui-button ui-button-icon" aria-label="Закрыть предпросмотр" title="Закрыть предпросмотр">&times;</button>
             </div>
             <div class="preview-body">
@@ -125,7 +130,102 @@
         <strong></strong>
     </div>
 </template>
+<template id="driveVideoPlayer">
+    <div class="drive-video-player show-controls" role="group" aria-label="Видеоплеер" tabindex="0">
+        <video data-video="media" preload="metadata" playsinline></video>
+        <div class="drive-video-controls" role="group" aria-label="Управление воспроизведением">
+            <input data-video="seek" class="drive-video-range drive-video-seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Перемотка" disabled>
+            <div class="drive-video-bar">
+                <div class="drive-video-transport">
+                    <button class="drive-video-icon" data-video="back" type="button" title="Назад на 5 секунд" aria-label="Назад на 5 секунд">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="filled" d="M4 4h3v16H4zm15 0L8 12l11 8z"/></svg>
+                    </button>
+                    <button class="drive-video-icon drive-video-play" data-video="play" type="button" title="Воспроизвести" aria-label="Воспроизвести">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="filled drive-video-play-shape" d="M8 4v16l13-8Z"/><path class="filled drive-video-pause-shape" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+                        <span class="drive-video-spinner" data-video="spinner" aria-hidden="true" hidden></span>
+                    </button>
+                    <button class="drive-video-icon" data-video="forward" type="button" title="Вперёд на 5 секунд" aria-label="Вперёд на 5 секунд">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="filled" d="M17 4h3v16h-3zM5 4l11 8-11 8z"/></svg>
+                    </button>
+                </div>
+                <div class="drive-video-volume">
+                    <button class="drive-video-icon" data-video="mute" type="button" title="Выключить звук" aria-label="Выключить звук" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5Z"/><path class="drive-video-waves" d="M15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14"/><path class="drive-video-muted" d="m16 8 6 8m0-8-6 8"/></svg>
+                    </button>
+                    <div class="drive-video-volume-popup">
+                        <input data-video="volume" class="drive-video-range" type="range" min="0" max="100" step="1" value="100" aria-label="Громкость">
+                    </div>
+                </div>
+                <span class="drive-video-time" data-video="time">0:00 / 0:00</span>
+                <button class="drive-video-icon drive-video-fullscreen" data-video="fullscreen" type="button" title="Полный экран" aria-label="Полный экран" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="drive-video-enter" d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><path class="drive-video-exit" d="M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</template>
 
-<script type="module" src="/static/js/app.js?v=20261203-save-label"></script>
+<template id="driveAudioPlayer">
+    <section class="drive-audio-player" aria-label="Аудиоплеер">
+        <div class="drive-audio-stage">
+            <div class="drive-audio-artwork" data-audio="artwork"></div>
+        </div>
+        <div class="drive-audio-bar">
+            <div class="drive-audio-progress" aria-hidden="true"></div>
+            <div class="drive-audio-timeline">
+                <input data-audio="seek" class="drive-audio-seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Перемотка" disabled>
+                <span data-audio="elapsed" class="drive-audio-time">0:00</span>
+                <span data-audio="duration" class="drive-audio-time">0:00</span>
+            </div>
+            <div class="drive-audio-now">
+                <img data-audio="cover" alt="" draggable="false">
+                <div class="drive-audio-labels"><strong data-audio="title"></strong><span data-audio="folder"></span></div>
+            </div>
+            <div class="drive-audio-controls" role="group" aria-label="Управление воспроизведением">
+                <button class="drive-audio-icon" data-audio="shuffle" type="button" title="Случайный порядок" aria-label="Случайный порядок" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c4 0 8 12 12 12h3m-4-4 4 4-4 4M3 18h3c1.6 0 3-2 4.4-4.3M14 8c1.4-1.5 2.5-2 4-2h3m-4-4 4 4-4 4"/></svg>
+                </button>
+                <button class="drive-audio-icon drive-audio-skip" data-audio="previous" type="button" title="Предыдущий трек" aria-label="Предыдущий трек">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="filled" d="M4 4h3v16H4zm15 0L8 12l11 8z"/></svg>
+                </button>
+                <button class="drive-audio-icon drive-audio-play" data-audio="play" type="button" title="Воспроизвести" aria-label="Воспроизвести">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="filled drive-audio-play-shape" d="M8 4v16l13-8Z"/><path class="filled drive-audio-pause-shape" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+                </button>
+                <button class="drive-audio-icon drive-audio-skip" data-audio="next" type="button" title="Следующий трек" aria-label="Следующий трек">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="filled" d="M17 4h3v16h-3zM5 4l11 8-11 8z"/></svg>
+                </button>
+                <button class="drive-audio-icon" data-audio="repeat" type="button" title="Повтор трека" aria-label="Повтор трека" aria-pressed="true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a5 5 0 0 1 5-5h11m-4-3 4 3-4 3M20 15a5 5 0 0 1-5 5H4m4 3-4-3 4-3"/></svg>
+                </button>
+            </div>
+            <div class="drive-audio-extra">
+                <div class="drive-audio-volume">
+                    <button class="drive-audio-icon" data-audio="mute" type="button" title="Выключить звук" aria-label="Выключить звук" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5Z"/><path class="drive-audio-waves" d="M15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14"/><path class="drive-audio-muted" d="m16 8 6 8m0-8-6 8"/></svg>
+                    </button>
+                    <div class="drive-audio-volume-popup">
+                        <input data-audio="volume" type="range" min="0" max="100" step="1" value="100" aria-label="Громкость">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div data-audio="tracks" class="drive-audio-tracks" role="group" aria-label="Треки в папке"></div>
+        <audio preload="auto" hidden></audio>
+    </section>
+</template>
+<template id="driveAudioTrack">
+    <button class="drive-audio-track" type="button">
+        <span class="drive-audio-track-cover">
+            <img alt="" draggable="false" loading="lazy">
+            <span class="drive-audio-track-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="drive-audio-play-shape" d="M8 4v16l13-8Z"/><path class="drive-audio-pause-shape" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+            </span>
+        </span>
+        <span class="drive-audio-labels"><strong></strong><span></span></span>
+        <span class="drive-audio-track-duration"></span>
+    </button>
+</template>
+
+<script type="module" src="/static/js/app.js?v=20261203-track-card"></script>
 </body>
 </html>

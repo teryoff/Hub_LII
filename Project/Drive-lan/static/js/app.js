@@ -1,7 +1,7 @@
 import { downloadUrl, endpoint, requestJson } from "./drive-api.js";
 import { createDriveDialogs } from "./drive-dialogs.js?v=20261201-explorer";
 import { fileIcon } from "./drive-icons.js?v=20261201-explorer";
-import { createPreview } from "./drive-preview-window.js?v=20261203-save-label";
+import { createPreview } from "./drive-preview-window.js?v=20261203-track-card";
 import { createElement, formatBytes, formatDate, normalizePath, typeLabel } from "./drive-utils.js?v=20261201-file-details";
 
 const $ = id => document.getElementById(id);
@@ -9,6 +9,7 @@ const dialogs = createDriveDialogs($("driveDialog"));
 const canDownload = document.body.dataset.canDownload === "true";
 const preview = createPreview({
     panel: $("drivePreview"), folderTitle: $("driveFolderTitle"), title: $("previewTitle"), subtitle: $("previewMeta"),
+    downloadButton: $("downloadPreview"), openOriginal: $("openPreviewOriginal"),
     content: $("previewContent"), footer: $("previewFooter"), statusTemplate: $("drivePreviewStatus"), canDownload,
 });
 const sidebar = $("driveSidebar");
@@ -246,6 +247,7 @@ function renderEntries() {
 
 function folderUrl(root, path) {
     const url = new URL(location.href);
+    url.searchParams.delete("view");
     url.searchParams.set("root", root.id);
     if (path) url.searchParams.set("path", path);
     else url.searchParams.delete("path");
@@ -324,22 +326,32 @@ async function loadRoots() {
 
 async function navigateFromUrl(mode) {
     const query = new URLSearchParams(location.search);
+    if (query.get("view") === "disks") {
+        showDiskOverview();
+        return;
+    }
     const requested = roots.find(root => root.id === query.get("root"));
     const root = requested || roots.find(root => root.id === defaultRoot) || roots[0];
     if (root) await navigate(root, requested ? normalizePath(query.get("path")) : "", mode);
-    else {
-        preview.close(false);
-        listRequest?.abort();
-        listRequest = null;
-        loading = folderReady = false;
-        folder = null;
-        entries = [];
-        $("driveFiles").replaceChildren();
-        showEmpty("НЕТ ДОСТУПНЫХ ДИСКОВ");
-        renderSidebar();
-        renderPath();
-        renderTools();
-    }
+    else showDiskOverview();
+}
+
+function showDiskOverview() {
+    setSidebar(false);
+    closeMenu();
+    preview.close(false);
+    listRequest?.abort();
+    listRequest = null;
+    loading = folderReady = false;
+    folder = null;
+    entries = [];
+    $("driveSearch").value = "";
+    $("driveFiles").replaceChildren();
+    main.scrollTop = 0;
+    showEmpty(roots.length ? "ВЫБЕРИТЕ ДИСК" : "НЕТ ДОСТУПНЫХ ДИСКОВ");
+    renderSidebar();
+    renderPath();
+    renderTools();
 }
 
 function openEntry(root, entry) {
@@ -474,6 +486,13 @@ refreshButton.onclick = () => run(() => withToolSpinner(refreshButton, () => {
     roots.forEach(loadDiskCount);
     return opening;
 }));
+$("driveHome").addEventListener("click", event => {
+    if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const url = event.currentTarget.href;
+    if (location.href !== url) history.pushState(null, "", url);
+    showDiskOverview();
+});
 $("driveSearch").oninput = renderEntries;
 $("driveSearchForm").onsubmit = event => {
     event.preventDefault();
@@ -488,7 +507,7 @@ $("driveSearchClear").onclick = () => {
 const folderActions = $("folderActions");
 folderActions.onclick = () => openMenu(folder.root, null, folderActions);
 main.addEventListener("contextmenu", event => {
-    if (event.defaultPrevented || event.target.closest("#drivePreview") || folderActions.disabled || folderActions.hidden) return;
+    if (event.defaultPrevented || !$("drivePreview").hidden || folderActions.disabled || folderActions.hidden) return;
     event.preventDefault();
     openMenu(folder.root, null, folderActions, event);
 });
@@ -511,7 +530,9 @@ mobile.addEventListener("change", () => setSidebar(false));
 window.addEventListener("resize", closeMenu);
 window.addEventListener("popstate", () => run(() => navigateFromUrl(null)));
 document.addEventListener("keydown", event => {
-    if (event.key !== "Escape" || event.defaultPrevented || $("driveDialog").open || menu.matches(":popover-open")) return;
+    if (event.key !== "Escape" || event.defaultPrevented || document.fullscreenElement ||
+        $("drivePreview").querySelector("video")?.webkitDisplayingFullscreen ||
+        $("driveDialog").open || menu.matches(":popover-open")) return;
     if (sidebar.classList.contains("open")) {
         setSidebar(false, true);
         event.preventDefault();

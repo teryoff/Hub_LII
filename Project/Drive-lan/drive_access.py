@@ -13,7 +13,8 @@ IS_WINDOWS = os.name == "nt"
 READ_ENDPOINTS = {"index", "drive_api.status", "drive_api.roots",
                   "drive_api.delete_policy",
                   "drive_api.taskbar_pins", "drive_api.list_folder", "drive_api.disk_usage",
-                  "drive_api.preview", "drive_api.serve_file", "drive_api.download"}
+                  "drive_api.preview", "drive_api.serve_file", "drive_api.audio_cover",
+                  "drive_api.download"}
 WRITES = {"drive_api.upload": "upload", "drive_api.delete": "delete",
           "drive_api.mkdir": "modify", "drive_api.create_file": "modify",
           "drive_api.rename": "modify", "drive_api.save_text": "modify"}

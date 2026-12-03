@@ -30,7 +30,7 @@
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/journals.css') }}?v=20261201-journal-clear">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/updates.css') }}?v=3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/updates.css') }}?v=7">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
     <script src="{{ url_for('static', filename='js/auth.js') }}?v=20261106-notice-ui"></script>
@@ -249,9 +249,15 @@
                 <div><dt>ДОСТУПНАЯ ВЕРСИЯ</dt><dd id="updateCandidateVersion">—</dd></div>
                 <div><dt>ТЕКУЩИЙ SHA</dt><dd id="updateCurrentSha">—</dd></div>
                 <div><dt>ДОСТУПНЫЙ SHA</dt><dd id="updateCandidateSha">—</dd></div>
-                <div class="update-source"><dt>РЕПОЗИТОРИЙ</dt><dd id="updateRepository">—</dd></div>
+                <div class="update-source">
+                    <dt>РЕПОЗИТОРИЙ</dt>
+                    <dd class="update-source-row" tabindex="0">
+                        <span id="updateRepository">—</span>
+                        <span id="updateSourceWarning" hidden>Репозиторий был изменен</span>
+                        <span id="updatePreviousSource" hidden></span>
+                    </dd>
+                </div>
             </dl>
-            <p id="updateSourceWarning" class="update-warning" hidden></p>
             <div class="settings-actions">
                 <button id="updateCheck" class="ui-button" type="button" disabled>ПРОВЕРИТЬ ОБНОВЛЕНИЯ</button>
                 <button id="updateInstall" class="ui-button" type="button" disabled aria-haspopup="dialog">УСТАНОВИТЬ ОБНОВЛЕНИЕ</button>
@@ -261,18 +267,22 @@
                 <span class="settings-card-spinner" aria-hidden="true"></span>
             </p>
         </div>
-        <div id="updateFiles" class="settings-block update-panel" hidden>
-            <div class="hub-heading"><h2>Файлы обновления</h2></div>
-            {% for kind, title in [('add', 'Добавить'), ('change', 'Изменить'), ('delete', 'Удалить')] %}
-            <details class="update-file-group" data-update-kind="{{ kind }}" open>
-                <summary>{{ title }} <span></span></summary><ul class="update-files"></ul>
-            </details>
-            {% endfor %}
-        </div>
-        <div class="settings-block update-panel">
-            <div class="hub-heading"><h2>Журнал обновления</h2></div>
-            <ul id="updateLog" class="update-log" aria-label="Журнал обновления"></ul>
-        </div>
+        <section id="updateFiles" class="update-section" aria-labelledby="update-files-title" hidden>
+            <div class="hub-heading"><h2 id="update-files-title">Файлы обновления</h2></div>
+            <div class="settings-block update-panel">
+                {% for kind, title in [('add', 'Добавить'), ('change', 'Изменить'), ('delete', 'Удалить')] %}
+                <details class="update-file-group" data-update-kind="{{ kind }}" open>
+                    <summary>{{ title }} <span></span></summary><ul class="update-files"></ul>
+                </details>
+                {% endfor %}
+            </div>
+        </section>
+        <section class="update-section" aria-labelledby="update-journal-title">
+            <div class="hub-heading"><h2 id="update-journal-title">Журнал обновления</h2></div>
+            <div class="settings-block update-panel">
+                <ul id="updateLog" class="update-log" aria-labelledby="update-journal-title"></ul>
+            </div>
+        </section>
     </section>
 
 </main>
@@ -315,7 +325,7 @@
 <script src="{{ url_for('static', filename='js/catalog-settings.js') }}?v=20261201-catalog-size"></script>
 <script src="{{ url_for('static', filename='js/accounts.js') }}?v=20261201-dialog-dismiss"></script>
 <script src="{{ url_for('static', filename='js/journals.js') }}?v=20261201-journal-clear"></script>
-<script src="{{ url_for('static', filename='js/updates.js') }}?v=3"></script>
+<script src="{{ url_for('static', filename='js/updates.js') }}?v=5"></script>
 
 </body>
 </html>

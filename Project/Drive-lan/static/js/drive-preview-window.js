@@ -1,6 +1,7 @@
 import { downloadUrl, endpoint, fileUrl, requestJson } from "./drive-api.js";
-import { createDriveAudioPlayer } from "./drive-audio-player.js?v=20261201-explorer";
+import { createDriveAudioPlayer } from "./drive-audio-player.js?v=20261203-track-card";
 import { createTextEditor } from "./drive-text-editor.js?v=20261203-save-label";
+import { mountDriveVideo } from "./drive-video-player.js";
 import { createElement, formatBytes, formatDate, typeLabel } from "./drive-utils.js";
 
 const SUPPORTED = new Set(["image", "video", "audio", "pdf", "html", "text"]);
@@ -9,7 +10,7 @@ function frameFor(data) {
     const frame = document.createElement("iframe");
     frame.src = data.file_url;
     frame.title = data.entry.name;
-    frame.sandbox = "allow-scripts allow-forms allow-popups";
+    if (data.kind === "html") frame.sandbox = "allow-scripts allow-forms allow-popups";
     return frame;
 }
 
@@ -20,7 +21,7 @@ function assetButton(label, action) {
     return button;
 }
 
-export function createPreview({panel, folderTitle, title, subtitle, content, footer, statusTemplate, canDownload}) {
+export function createPreview({panel, folderTitle, title, subtitle, content, footer, statusTemplate, downloadButton, openOriginal, canDownload}) {
     const workspace = panel.parentElement;
     let request = null, player = null;
     let returnFocus = null, folderScroll = 0;
@@ -32,7 +33,11 @@ export function createPreview({panel, folderTitle, title, subtitle, content, foo
         content.className = "preview-content";
         content.replaceChildren();
         footer.replaceChildren();
-        footer.hidden = false;
+        footer.hidden = true;
+        downloadButton.hidden = true;
+        downloadButton.onclick = null;
+        openOriginal.hidden = true;
+        openOriginal.onclick = null;
     }
     function onStatus(message, error) {
         if (error) ProjectNotice.error(message, {key:"drive-preview"});
@@ -72,10 +77,12 @@ export function createPreview({panel, folderTitle, title, subtitle, content, foo
             title.textContent = info.name;
             subtitle.textContent = [typeLabel(info), Number.isFinite(info.size) ? formatBytes(info.size) : "",
                 info.modified ? formatDate(info.modified) : ""].filter(Boolean).join(" · ");
+            if (canDownload) {
+                downloadButton.hidden = false;
+                downloadButton.onclick = () => location.assign(downloadUrl(root.id, info.path));
+            }
         };
         updateMeta(entry);
-        if (canDownload) footer.append(assetButton("СКАЧАТЬ", () => location.assign(downloadUrl(root.id, entry.path))));
-        footer.hidden = !footer.childElementCount;
         const supported = SUPPORTED.has(entry.kind);
         showPlaceholder(supported ? "ЗАГРУЗКА ПРЕДПРОСМОТРА" : "ПРЕДПРОСМОТР НЕДОСТУПЕН");
         panel.hidden = false;
@@ -88,23 +95,19 @@ export function createPreview({panel, folderTitle, title, subtitle, content, foo
             updateMeta(data.entry);
             content.replaceChildren();
             if (data.kind !== "audio") {
-                footer.prepend(assetButton("ОТКРЫТЬ ОРИГИНАЛ", () => window.open(fileUrl(root.id, entry.path), "_blank", "noopener")));
-                footer.hidden = false;
+                openOriginal.hidden = false;
+                openOriginal.onclick = () => window.open(fileUrl(root.id, entry.path), "_blank", "noopener");
             }
-            if (data.kind === "image" || data.kind === "video") {
-                const media = document.createElement(data.kind === "image" ? "img" : "video");
-                if (data.kind === "image") media.alt = data.entry.name;
-                else {
-                    media.controls = true;
-                    media.playsInline = true;
-                    media.preload = "metadata";
-                }
-                media.src = data.file_url;
-                content.append(media);
+            if (data.kind === "image") {
+                const image = document.createElement("img");
+                image.alt = data.entry.name;
+                image.src = data.file_url;
+                content.append(image);
+            } else if (data.kind === "video") {
+                mountDriveVideo({content, src:data.file_url, signal, onStatus});
             } else if (data.kind === "audio") {
-                footer.hidden = true;
                 const current = await createDriveAudioPlayer({
-                    root, entry:data.entry, content, heading:title, subtitle, onStatus, signal,
+                    root, entry:data.entry, content, onTrackChange:updateMeta, onStatus, signal,
                 });
                 if (signal.aborted) current?.destroy();
                 else player = current;
@@ -136,6 +139,7 @@ export function createPreview({panel, folderTitle, title, subtitle, content, foo
                 } else content.classList.add("has-text-editor");
                 content.append(editor.element);
                 footer.prepend(editor.bracketBar, editor.saveButton);
+                footer.hidden = ![...footer.children].some(child => !child.hidden);
             }
         } catch (error) {
             if (signal.aborted) return;

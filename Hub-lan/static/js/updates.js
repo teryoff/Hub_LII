@@ -24,13 +24,16 @@
         if (data.csrf_token) document.querySelector('meta[name="csrf-token"]').content = data.csrf_token;
         const candidate = data.candidate;
         showText('updateRepository', data.repository);
+        get('updateRepository').title = data.repository || '';
         showText('updateCurrentVersion', data.current_version);
         showText('updateCandidateVersion', candidate?.version);
         showText('updateCurrentSha', data.current_sha && (data.current_sha + (data.sha_from_version ? ' (по метке версии)' : '')));
         showText('updateCandidateSha', candidate?.sha);
         const warning = get('updateSourceWarning');
+        const previous = get('updatePreviousSource');
         warning.hidden = !data.previous_repository;
-        warning.textContent = data.previous_repository ? `Источник изменился. Предыдущий адрес ${data.previous_repository}` : '';
+        previous.hidden = warning.hidden;
+        previous.textContent = data.previous_repository || '';
         check.disabled = submitting || !data.can_check;
         install.disabled = submitting || !data.can_install;
         get('updateFiles').hidden = !candidate?.id;

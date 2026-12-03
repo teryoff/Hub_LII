@@ -1,15 +1,12 @@
 import { endpoint, fileUrl, requestJson } from "./drive-api.js";
-import { createElement, formatBytes, formatDate, normalizePath } from "./drive-utils.js";
+import { normalizePath } from "./drive-utils.js";
+import { mountAudioArtwork, setTrackCover } from "./drive-audio-artwork.js";
 
 const VOLUME_KEY = "drivelan.audioVolume.v1";
 
 function readCachedVolume() {
     try {
-        const cached = localStorage.getItem(VOLUME_KEY);
-        if (cached === null) {
-            return 1;
-        }
-        const value = Number(cached);
+        const value = Number(localStorage.getItem(VOLUME_KEY) ?? 1);
         return Number.isFinite(value) && value >= 0 && value <= 1 ? value : 1;
     } catch {
         return 1;
@@ -20,313 +17,278 @@ function cacheVolume(value) {
     try {
         localStorage.setItem(VOLUME_KEY, String(value));
     } catch {
-        // Воспроизведение доступно и при отключённом хранилище браузера.
+        // Воспроизведение доступно без хранилища браузера.
     }
 }
 
 function formatTime(value) {
-    if (!Number.isFinite(value) || value < 0) {
-        return "0:00";
-    }
-    const minutes = Math.floor(value / 60);
-    const seconds = Math.floor(value % 60);
-    return `${minutes}:${String(seconds).padStart(2, "0")}`;
+    const seconds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+    return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
 function trackTitle(entry) {
-    return String(entry?.name || "NO TRACK").replace(/\.[^.]+$/, "");
+    return entry.name.replace(/\.[^.]+$/, "") || entry.name;
 }
 
-function parentPath(path) {
-    const parts = normalizePath(path).split("/").filter(Boolean);
-    parts.pop();
-    return parts.join("/");
-}
-
-async function readPlaylist(root, initialEntry, signal) {
+async function readPlaylist(root, entry, folder, signal) {
     try {
-        const data = await requestJson(endpoint("/api/list", root.id, parentPath(initialEntry.path)), {signal});
-        const entries = (data.entries || []).filter((entry) => !entry.is_dir && entry.kind === "audio");
-        return entries.length ? entries : [initialEntry];
+        const data = await requestJson(endpoint("/api/list", root.id, folder), {signal});
+        const tracks = (data.entries || []).filter(item => !item.is_dir && item.kind === "audio");
+        if (!tracks.some(item => normalizePath(item.path) === normalizePath(entry.path))) tracks.unshift(entry);
+        return tracks;
     } catch {
-        return [initialEntry];
+        return [entry];
     }
 }
 
-function createRoundButton(label, title) {
-    const button = createElement("button", "drive-player-button", label);
-    button.type = "button";
-    button.title = title;
-    return button;
-}
-
-export async function createDriveAudioPlayer({ root, entry, content, heading, subtitle, onStatus, signal }) {
-    const playlist = await readPlaylist(root, entry, signal);
+export async function createDriveAudioPlayer({ root, entry, content, onTrackChange, onStatus, signal }) {
+    const folder = normalizePath(entry.path).split("/").slice(0, -1).join("/");
+    const folderName = folder.split("/").pop() || root.label || root.name || root.id;
+    const tracks = await readPlaylist(root, entry, folder, signal);
     if (signal.aborted) return;
-    let index = Math.max(0, playlist.findIndex((item) => normalizePath(item.path) === normalizePath(entry.path)));
+
+    const player = document.getElementById("driveAudioPlayer").content.firstElementChild.cloneNode(true);
+    const rowTemplate = document.getElementById("driveAudioTrack").content.firstElementChild;
+    const control = name => player.querySelector('[data-audio="' + name + '"]');
+    const audio = player.querySelector("audio");
+    const bar = player.querySelector(".drive-audio-bar");
+    const playButton = control("play");
+    const elapsedLabel = control("elapsed");
+    const durationLabel = control("duration");
+    const seek = control("seek");
+    const volume = control("volume");
+    const mute = control("mute");
+    const shuffle = control("shuffle");
+    const repeat = control("repeat");
+    const artwork = mountAudioArtwork(control("artwork"), control("cover"), root);
+
+    let index = tracks.findIndex(item => normalizePath(item.path) === normalizePath(entry.path));
     let currentObjectUrl = "";
     let currentController = null;
-    let preloadController = null;
     let preloaded = null;
     let loadSequence = 0;
-    let audioContext = null;
-    let analyser = null;
-    let animationFrame = 0;
+    let playOnLoad = false;
+    let randomOrder = false;
+    let upcomingIndex = null;
 
-    const shell = createElement("section", "drive-audio-player");
-    const coverRing = createElement("div", "drive-player-cover-ring");
-    const volumeKnob = createElement("span", "drive-player-volume-knob");
-    const cover = document.createElement("img");
-    const title = createElement("div", "drive-player-title");
-    const time = createElement("div", "drive-player-time", "0:00 / 0:00");
-    const progress = createElement("button", "drive-player-progress");
-    const progressFill = createElement("span", "drive-player-progress-fill");
-    const controls = createElement("div", "drive-player-controls");
-    const previousButton = createRoundButton("⏮️", "Предыдущий трек");
-    const playButton = createRoundButton("😶", "Воспроизвести или поставить на паузу");
-    const nextButton = createRoundButton("⏭️", "Следующий трек");
-    const visualizer = document.createElement("canvas");
-    const queue = createElement("div", "drive-player-queue");
-    const audio = document.createElement("audio");
-
-    cover.src = "/static/icons/icon.png";
-    cover.alt = "DRIVELAN MUSIC";
-    cover.className = "drive-player-cover";
-    audio.preload = "auto";
+    const trackList = document.createDocumentFragment();
+    const rows = tracks.map((item, trackIndex) => {
+        const row = rowTemplate.cloneNode(true);
+        row.querySelector("strong").textContent = trackTitle(item);
+        row.querySelector(".drive-audio-labels span").textContent = folderName;
+        setTrackCover(row.querySelector("img"), root, item);
+        row.addEventListener("click", () => trackIndex === index ? togglePlayback() : loadTrack(trackIndex, true));
+        trackList.append(row);
+        return row;
+    });
+    control("tracks").append(trackList);
+    control("folder").textContent = folderName;
     audio.loop = true;
     audio.volume = readCachedVolume();
-    visualizer.className = "drive-player-visualizer";
-    visualizer.width = 760;
-    visualizer.height = 90;
-    progress.type = "button";
-    progress.title = "Перемотать аудио";
-    progress.append(progressFill);
-    coverRing.append(volumeKnob, cover);
-    controls.append(previousButton, playButton, nextButton);
-    shell.append(coverRing, title, time, progress, controls, visualizer, queue, audio);
-    content.replaceChildren(shell);
+    shuffle.disabled = tracks.length < 2;
+    control("previous").disabled = tracks.length < 2;
+    control("next").disabled = tracks.length < 2;
+    content.replaceChildren(player);
     content.classList.add("has-audio-player");
 
-    function updatePreviewMeta(item) {
-        heading.textContent = item.name;
-        subtitle.textContent = `АУДИО · ${formatBytes(item.size)} · ${formatDate(item.modified)}`;
+    function setButtonLabel(button, label) {
+        button.title = label;
+        button.setAttribute("aria-label", label);
     }
 
-    function updatePlaybackUi() {
+    function updatePlayback() {
         const playing = !audio.paused && !audio.ended;
-        playButton.textContent = playing ? "🤐" : "😶";
-        cover.classList.toggle("playing", playing);
+        const showPause = playing || playOnLoad;
+        playButton.classList.toggle("is-playing", showPause);
+        rows[index].classList.toggle("is-playing", playing);
+        setButtonLabel(playButton, showPause ? "Пауза" : "Воспроизвести");
     }
 
-    function updateVolumeKnob() {
-        const angle = (135 - audio.volume * 90) * Math.PI / 180;
-        const radius = coverRing.clientWidth * .48;
-        const center = coverRing.clientWidth / 2;
-        volumeKnob.style.left = `${center + Math.cos(angle) * radius - 7}px`;
-        volumeKnob.style.top = `${center + Math.sin(angle) * radius - 7}px`;
+    function updateTime() {
+        const duration = audio.duration;
+        const ready = Boolean(currentObjectUrl) && Number.isFinite(duration) && duration > 0;
+        const position = ready ? audio.currentTime / duration : 0;
+        seek.disabled = !ready;
+        seek.value = position;
+        bar.style.setProperty("--drive-audio-progress", (100 * position) + "%");
+        elapsedLabel.textContent = formatTime(ready ? audio.currentTime : 0);
+        durationLabel.textContent = formatTime(ready ? duration : 0);
+        if (ready) rows[index].querySelector(".drive-audio-track-duration").textContent = durationLabel.textContent;
     }
 
-    function renderQueue() {
-        queue.replaceChildren();
-        playlist.forEach((item, itemIndex) => {
-            const row = createElement("button", "drive-player-queue-track");
-            const number = createElement("span", "drive-player-queue-number", String(itemIndex + 1));
-            const name = createElement("span", "drive-player-queue-title", trackTitle(item));
-            row.type = "button";
-            row.title = "Воспроизвести: " + trackTitle(item);
-            row.classList.toggle("active", itemIndex === index);
-            row.append(number, name);
-            row.addEventListener("click", () => loadTrack(itemIndex, true));
-            queue.append(row);
-        });
+    function updateVolume() {
+        const muted = audio.muted || audio.volume === 0;
+        const level = audio.muted ? 0 : Math.round(audio.volume * 100);
+        volume.value = level;
+        volume.style.setProperty("--drive-audio-level", level + "%");
+        mute.setAttribute("aria-pressed", String(muted));
+        setButtonLabel(mute, muted ? "Включить звук" : "Выключить звук");
     }
 
-    function clearPreloaded() {
-        preloadController?.abort();
-        preloadController = null;
+    function clearPreload() {
+        preloaded?.controller.abort();
         preloaded = null;
     }
 
-    async function preloadNext() {
-        clearPreloaded();
-        if (playlist.length < 2) {
-            return;
+    function nextTrack() {
+        if (randomOrder && tracks.length > 1) {
+            const offset = 1 + Math.floor(Math.random() * (tracks.length - 1));
+            return (index + offset) % tracks.length;
         }
-        const nextIndex = (index + 1) % playlist.length;
-        const item = playlist[nextIndex];
-        const controller = new AbortController();
-        preloadController = controller;
-        try {
-            const response = await fetch(fileUrl(root.id, item.path), {
-                cache: "no-store",
-                signal: controller.signal,
-            });
-            if (!response.ok) {
-                return;
-            }
-            const blob = await response.blob();
-            if (!controller.signal.aborted && preloadController === controller) {
-                preloaded = { path: normalizePath(item.path), blob };
-            }
-        } catch (error) {
-            if (error?.name !== "AbortError") {
-                console.warn("DRIVELAN AUDIO PRELOAD:", error);
-            }
-        }
+        return (index + 1) % tracks.length;
     }
 
-    async function fetchTrack(item, sequence) {
-        const normalized = normalizePath(item.path);
-        if (preloaded?.path === normalized) {
-            const blob = preloaded.blob;
-            preloaded = null;
-            return blob;
-        }
-        currentController?.abort();
-        const controller = new AbortController();
-        currentController = controller;
+    function planUpcomingTrack() {
+        if (tracks.length < 2) return;
+        upcomingIndex = nextTrack();
+        artwork.preload(tracks[upcomingIndex]);
+    }
+
+    async function fetchBlob(item, controller) {
         const response = await fetch(fileUrl(root.id, item.path), {
             cache: "no-store",
             signal: controller.signal,
         });
         if (!response.ok) {
             const payload = await response.json().catch(() => ({}));
-            throw new Error(payload.error || `HTTP ${response.status}`);
+            throw new Error(payload.error || "HTTP " + response.status);
         }
-        const blob = await response.blob();
-        if (sequence !== loadSequence) {
-            throw new DOMException("Superseded", "AbortError");
-        }
-        return blob;
+        return response.blob();
     }
 
-    async function loadTrack(nextIndex, autoplay) {
-        if (!playlist.length) {
-            return;
+    function preloadNext() {
+        clearPreload();
+        if (upcomingIndex === null) return;
+        const nextIndex = upcomingIndex;
+        const controller = new AbortController();
+        const state = {index: nextIndex, controller, blob: null};
+        preloaded = state;
+        void fetchBlob(tracks[nextIndex], controller).then(blob => {
+            if (preloaded === state) state.blob = blob;
+        }).catch(() => {
+            if (preloaded === state) preloaded = null;
+        });
+    }
+
+    function reportError(error) {
+        if (!signal.aborted && error?.name !== "AbortError") {
+            onStatus(error instanceof Error ? error.message : "Не удалось воспроизвести аудио", true);
         }
-        index = (nextIndex + playlist.length) % playlist.length;
-        const item = playlist[index];
+    }
+
+    function clearSource() {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+        if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = "";
+    }
+
+    async function loadTrack(nextIndex, autoplay, direction = Math.sign(nextIndex - index)) {
         const sequence = ++loadSequence;
-        title.textContent = trackTitle(item);
-        time.textContent = "0:00 / 0:00";
-        progressFill.style.width = "0%";
-        updatePreviewMeta(item);
-        renderQueue();
-        onStatus("AUDIO LOADING...");
+        const cached = preloaded?.index === nextIndex ? preloaded.blob : null;
+        clearPreload();
+        currentController?.abort();
+        const controller = new AbortController();
+        currentController = controller;
+
+        rows[index].classList.remove("active", "is-playing");
+        rows[index].removeAttribute("aria-current");
+        clearSource();
+        index = nextIndex;
+        playOnLoad = autoplay;
+        const item = tracks[index];
+        void artwork.show(item, direction);
+        planUpcomingTrack();
+        rows[index].classList.add("active");
+        rows[index].setAttribute("aria-current", "true");
+        control("title").textContent = trackTitle(item);
+        onTrackChange(item);
+        updatePlayback();
+        updateTime();
 
         try {
-            const blob = await fetchTrack(item, sequence);
-            if (sequence !== loadSequence) {
-                return;
-            }
-            if (currentObjectUrl) {
-                URL.revokeObjectURL(currentObjectUrl);
-            }
+            const blob = cached ?? await fetchBlob(item, controller);
+            if (signal.aborted || sequence !== loadSequence) return;
             currentObjectUrl = URL.createObjectURL(blob);
             audio.src = currentObjectUrl;
-            audio.load();
-            if (autoplay) {
-                await ensureAudioGraph();
+            if (playOnLoad) {
+                playOnLoad = false;
                 await audio.play();
             }
-            onStatus("");
-            preloadNext();
+            if (sequence === loadSequence) preloadNext();
         } catch (error) {
-            if (error?.name !== "AbortError") {
-                onStatus(error instanceof Error ? error.message : "AUDIO LOAD ERROR", true);
+            if (sequence === loadSequence) reportError(error);
+        } finally {
+            if (sequence === loadSequence) {
+                currentController = null;
+                playOnLoad = false;
+                updatePlayback();
             }
         }
     }
 
-    async function ensureAudioGraph() {
-        if (audioContext || !(window.AudioContext || window.webkitAudioContext)) {
-            await audioContext?.resume();
-            return;
-        }
-        audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        const source = audioContext.createMediaElementSource(audio);
-        analyser = audioContext.createAnalyser();
-        analyser.fftSize = 128;
-        source.connect(analyser);
-        analyser.connect(audioContext.destination);
-        drawVisualizer();
-    }
-
-    function drawVisualizer() {
-        if (!analyser) {
-            return;
-        }
-        const context = visualizer.getContext("2d");
-        const values = new Uint8Array(analyser.frequencyBinCount);
-        const draw = () => {
-            animationFrame = requestAnimationFrame(draw);
-            analyser.getByteFrequencyData(values);
-            context.clearRect(0, 0, visualizer.width, visualizer.height);
-            const width = visualizer.width / values.length;
-            values.forEach((value, valueIndex) => {
-                const height = value * .34;
-                context.fillStyle = "#ffcc00";
-                context.fillRect(valueIndex * width, visualizer.height - height, Math.max(1, width - 2), height);
-            });
-        };
-        draw();
-    }
-
-    audio.addEventListener("loadedmetadata", () => {
-        time.textContent = `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`;
-    });
-    audio.addEventListener("timeupdate", () => {
-        const percent = audio.duration ? audio.currentTime / audio.duration * 100 : 0;
-        progressFill.style.width = `${percent}%`;
-        time.textContent = `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`;
-    });
-    audio.addEventListener("play", updatePlaybackUi);
-    audio.addEventListener("pause", updatePlaybackUi);
-    audio.addEventListener("volumechange", () => {
-        cacheVolume(audio.volume);
-        updateVolumeKnob();
-    });
-    progress.addEventListener("click", (event) => {
-        if (!audio.duration) {
-            return;
-        }
-        const rect = progress.getBoundingClientRect();
-        audio.currentTime = audio.duration * Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-    });
-    coverRing.addEventListener("wheel", (event) => {
-        event.preventDefault();
-        audio.volume = Math.max(0, Math.min(1, audio.volume + (event.deltaY < 0 ? .05 : -.05)));
-    }, { passive: false });
-    previousButton.addEventListener("click", () => loadTrack(index - 1, true));
-    playButton.addEventListener("click", async () => {
-        if (!audio.currentSrc) {
+    async function togglePlayback() {
+        if (currentController && !currentObjectUrl) {
+            playOnLoad = !playOnLoad;
+            updatePlayback();
+        } else if (!currentObjectUrl) {
             await loadTrack(index, true);
         } else if (audio.paused) {
-            await ensureAudioGraph();
-            await audio.play().catch((error) => onStatus(error.message, true));
+            await audio.play().catch(reportError);
         } else {
             audio.pause();
         }
-    });
-    nextButton.addEventListener("click", () => loadTrack(index + 1, true));
+    }
 
-    updateVolumeKnob();
-    renderQueue();
+    for (const event of ["loadedmetadata", "durationchange", "timeupdate"]) audio.addEventListener(event, updateTime);
+    for (const event of ["play", "pause", "ended"]) audio.addEventListener(event, updatePlayback);
+    audio.addEventListener("ended", () => {
+        if (upcomingIndex !== null) void loadTrack(upcomingIndex, true, 1);
+    });
+    audio.addEventListener("error", () => {
+        if (currentObjectUrl) reportError(new Error("Не удалось воспроизвести аудио"));
+    });
+    audio.addEventListener("volumechange", () => {
+        cacheVolume(audio.volume);
+        updateVolume();
+    });
+
+    seek.addEventListener("input", () => {
+        if (!seek.disabled) audio.currentTime = Number(seek.value) * audio.duration;
+    });
+    volume.addEventListener("input", () => {
+        audio.muted = false;
+        audio.volume = Number(volume.value) / 100;
+    });
+    mute.addEventListener("click", () => {
+        if (audio.volume === 0) audio.volume = 1;
+        else audio.muted = !audio.muted;
+    });
+    playButton.addEventListener("click", togglePlayback);
+    control("previous").addEventListener("click", () => loadTrack((index + tracks.length - 1) % tracks.length, true, -1));
+    control("next").addEventListener("click", () => loadTrack(upcomingIndex, true, 1));
+    repeat.addEventListener("click", () => {
+        audio.loop = !audio.loop;
+        repeat.setAttribute("aria-pressed", String(audio.loop));
+    });
+    shuffle.addEventListener("click", () => {
+        randomOrder = !randomOrder;
+        shuffle.setAttribute("aria-pressed", String(randomOrder));
+        planUpcomingTrack();
+        if (currentObjectUrl && !currentController) preloadNext();
+    });
+
+    updateVolume();
     void loadTrack(index, false);
 
     return {
         destroy() {
             loadSequence++;
+            artwork.destroy();
             currentController?.abort();
-            clearPreloaded();
-            cancelAnimationFrame(animationFrame);
-            audio.pause();
-            audio.removeAttribute("src");
-            audio.load();
-            if (currentObjectUrl) {
-                URL.revokeObjectURL(currentObjectUrl);
-            }
-            audioContext?.close();
+            clearPreload();
+            clearSource();
         },
     };
 }

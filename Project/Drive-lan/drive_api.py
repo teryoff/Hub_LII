@@ -4,6 +4,8 @@ import tempfile
 from pathlib import Path
 
 from flask import Blueprint
+from flask import Response
+from flask import current_app
 from flask import jsonify
 from flask import request
 from flask import send_file
@@ -16,6 +18,7 @@ from drive_core import natural_sort_key
 from drive_core import positive_int
 from drive_streaming import send_preview_file
 from drive_trash import move_to_trash, remove_permanently
+from embedded_audio_artwork import artwork_signature_mime, read_embedded_artwork
 
 
 PREVIEW_KINDS = frozenset({"image", "video", "audio", "pdf", "html", "text"})
@@ -392,6 +395,24 @@ def create_drive_api(storage):
             raise DriveError("Открытие этого формата запрещено; файл можно только скачать", 415)
         ensure_preview_size(storage, target)
         return send_preview_file(target, kind)
+
+    @api.get("/audio-cover")
+    def audio_cover():
+        root = storage.get_root(request.args.get("root"))
+        target = storage.safe_target(root, request.args.get("path"), must_exist=True, allow_root=False)
+        if not target.is_file() or storage.file_kind(target) != "audio":
+            raise DriveError("Обложка доступна только для аудиофайлов", 415)
+        ensure_preview_size(storage, target)
+
+        artwork = read_embedded_artwork(target)
+        mime = artwork_signature_mime(artwork[0]) if artwork else None
+        if mime:
+            response = Response(artwork[0], mimetype=mime)
+        else:
+            placeholder = Path(current_app.static_folder) / "icons/icon/music-placeholder.png"
+            response = send_file(placeholder, conditional=False, etag=False)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     @api.get("/download")
     def download():

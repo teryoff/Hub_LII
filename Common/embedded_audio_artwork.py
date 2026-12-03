@@ -18,10 +18,7 @@ class _ArtworkNotFound(Exception):
     """Не удалось прочитать встроенную обложку в поддерживаемом формате."""
 
 
-def _image_mime(data: bytes, declared: str = "") -> str:
-    mime = str(declared or "").strip().lower()
-    if mime.startswith("image/"):
-        return mime
+def artwork_signature_mime(data: bytes) -> str | None:
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
         return "image/png"
     if data.startswith(b"\xff\xd8\xff"):
@@ -30,7 +27,14 @@ def _image_mime(data: bytes, declared: str = "") -> str:
         return "image/gif"
     if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
         return "image/webp"
-    return "application/octet-stream"
+    return None
+
+
+def _image_mime(data: bytes, declared: str = "") -> str:
+    mime = str(declared or "").strip().lower()
+    if mime.startswith("image/"):
+        return mime
+    return artwork_signature_mime(data) or "application/octet-stream"
 
 
 def _frame_artwork(frame) -> tuple[bytes, str] | None:

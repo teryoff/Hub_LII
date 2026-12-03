@@ -33,6 +33,8 @@ VIDEO_MIME_TYPES = {
 
 def send_preview_file(path: Path, kind: str):
     mime_type = VIDEO_MIME_TYPES.get(path.suffix.lower()) if kind == "video" else None
+    if kind == "pdf":
+        mime_type = "application/pdf"
     response = send_file(
         path,
         conditional=True,
@@ -42,5 +44,7 @@ def send_preview_file(path: Path, kind: str):
 
     if kind in {"video", "audio"}:
         response.headers.setdefault("Accept-Ranges", "bytes")
+    if kind == "pdf":
+        response.headers["X-Content-Type-Options"] = "nosniff"
 
     return response

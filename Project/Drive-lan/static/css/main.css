@@ -132,8 +132,8 @@ button:focus-visible, .file-actions button:focus-visible { outline: 1px solid #9
 .drive-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
 .drive-search-clear { flex: 0 0 auto; padding: 0; border: 0; background: none; color: #aaa; font: 18px/1 "Segoe UI", sans-serif; cursor: pointer; }
 .drive-search:has(input:placeholder-shown) .drive-search-clear { display: none; }
-.drive-tools :is(#refreshFolder, #uploadFiles) { width: 44px; flex: 0 0 44px; padding: 0; }
-#uploadFiles .line-icon { width: 14px; height: 14px; }
+.drive-tools :is(#refreshFolder, #uploadFiles, #downloadPreview) { width: 44px; flex: 0 0 44px; padding: 0; }
+:is(#uploadFiles, #downloadPreview) .line-icon { width: 14px; height: 14px; }
 .drive-tool-spinner { display: none; flex: 0 0 14px; width: 14px; text-align: center; font: 18px/1 Consolas, monospace; letter-spacing: 0; }
 .drive-tools .ui-button[aria-busy="true"] { opacity: 1; cursor: wait; }
 .drive-tools .ui-button[aria-busy="true"] > svg { display: none; }
@@ -231,6 +231,7 @@ button.file-more { width: 26px; min-width: 26px; height: 26px; min-height: 26px;
 }
 
 .drive-main:has(> .drive-preview:not([hidden])) > :is(.file-panel, .drive-empty) { display: none; }
+.drive-main:has(> .drive-preview:not([hidden])) :is(#folderActions, #uploadFiles) { display: none; }
 .drive-preview {
     display: flex;
     flex: 1 0 0;
@@ -246,10 +247,11 @@ button.file-more { width: 26px; min-width: 26px; height: 26px; min-height: 26px;
 .preview-heading h2 { margin: 0; color: #fff; font-size: 15px; font-weight: 800; }
 .preview-heading p { margin: 4px 0 0; color: var(--soft); font-size: 12px; }
 .preview-heading p:empty { display: none; }
+#openPreviewOriginal { flex: none; white-space: nowrap; }
 #closePreview { width: 34px; min-width: 34px; height: 34px; min-height: 34px; flex-basis: 34px; }
 .preview-body { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 18px; }
 .preview-content { display: grid; flex: 1 1 0; grid-template: minmax(0,1fr) / minmax(0,1fr); min-height: 0; place-items: safe center; overflow: auto; }
-.preview-content > img, .preview-content > video { display: block; width: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
+.preview-content > img { display: block; width: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
 .preview-content > iframe { width: 100%; height: 100%; border: 0; border-radius: 5px; background: #fff; }
 .preview-content.has-text-editor {
     place-items: stretch;
