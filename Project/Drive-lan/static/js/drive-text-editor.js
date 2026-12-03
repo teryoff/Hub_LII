@@ -9,7 +9,9 @@ function errorText(error) {
 export function createTextEditor({ root, data, onStatus, onSaved }) {
     const shell = createElement("div", "text-editor-shell");
     const editorBody = createElement("div", "text-editor-body");
-    const bracketBar = createElement("aside", "text-editor-brackets");
+    const bracketBar = createElement("div", "text-editor-brackets");
+    bracketBar.setAttribute("role", "group");
+    bracketBar.setAttribute("aria-label", "Вставить парные символы");
     const editor = document.createElement("textarea");
     const codeMode = isCodeEntry(data.entry);
     const codeStage = codeMode ? createElement("div", "text-editor-code-stage") : null;
@@ -33,6 +35,7 @@ export function createTextEditor({ root, data, onStatus, onSaved }) {
     editor.setAttribute("aria-label", `Редактор ${data.entry.name}`);
     saveButton.hidden = !editable;
     saveButton.disabled = true;
+    bracketBar.hidden = !editable;
 
     if (codeMode) {
         editor.classList.add("syntax-input");
@@ -76,16 +79,15 @@ export function createTextEditor({ root, data, onStatus, onSaved }) {
     }
 
     pairs.forEach(([label, opening, closing]) => {
-        const button = createElement("button", "text-editor-bracket", label);
+        const button = createElement("button", "ui-button text-editor-bracket", label);
         button.type = "button";
-        button.disabled = !editable;
         button.title = `Вставить ${label}`;
         button.addEventListener("pointerdown", (event) => event.preventDefault());
         button.addEventListener("click", () => insertPair(opening, closing));
         bracketBar.append(button);
     });
 
-    editorBody.append(bracketBar, codeStage || editor);
+    editorBody.append(codeStage || editor);
     shell.append(editorBody);
 
     function snapshot() {
@@ -144,7 +146,6 @@ export function createTextEditor({ root, data, onStatus, onSaved }) {
     function updateDirtyState() {
         const dirty = editable && editor.value !== original;
         saveButton.disabled = saving || !dirty;
-        saveButton.textContent = dirty ? "СОХРАНИТЬ *" : "СОХРАНИТЬ";
     }
 
     async function save() {
@@ -221,10 +222,12 @@ export function createTextEditor({ root, data, onStatus, onSaved }) {
     return {
         element: shell,
         editor,
+        bracketBar,
         saveButton,
         save,
         setVisible(visible) {
             shell.hidden = !visible;
+            bracketBar.hidden = !visible || !editable;
             saveButton.hidden = !visible || !editable;
             if (visible) {
                 requestAnimationFrame(() => editor.focus({ preventScroll: true }));

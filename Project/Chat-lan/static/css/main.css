@@ -200,6 +200,7 @@ dialog h2 { font-size: 15px; margin: 0 0 18px; }
     .sidebar-backdrop { display: block; position: fixed; z-index: 99; inset: var(--project-header-height) 0 0; border: 0; background: #0008; }
     .mobile-history { display: block; }
     .chat-toolbar { flex-wrap: wrap; gap: 6px; padding-bottom: 4px; }
+    .chat-toolbar .ui-button { min-height: 32px; }
     .chat-toolbar::after { display: none; }
     .chat-toolbar h1 { order: 2; flex: 0 0 100%; padding: 2px 4px 0; font-size: 12px; }
     .model-choice { flex: 1; }

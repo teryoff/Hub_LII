@@ -1,6 +1,6 @@
 import { downloadUrl, endpoint, fileUrl, requestJson } from "./drive-api.js";
 import { createDriveAudioPlayer } from "./drive-audio-player.js?v=20261201-explorer";
-import { createTextEditor } from "./drive-text-editor.js";
+import { createTextEditor } from "./drive-text-editor.js?v=20261203-save-label";
 import { createElement, formatBytes, formatDate, typeLabel } from "./drive-utils.js";
 
 const SUPPORTED = new Set(["image", "video", "audio", "pdf", "html", "text"]);
@@ -20,8 +20,10 @@ function assetButton(label, action) {
     return button;
 }
 
-export function createPreview({dialog, title, subtitle, content, footer, statusTemplate, canDownload}) {
+export function createPreview({panel, folderTitle, title, subtitle, content, footer, statusTemplate, canDownload}) {
+    const workspace = panel.parentElement;
     let request = null, player = null;
+    let returnFocus = null, folderScroll = 0;
     function clear() {
         request?.abort();
         request = null;
@@ -42,10 +44,26 @@ export function createPreview({dialog, title, subtitle, content, footer, statusT
         content.replaceChildren(status);
     }
 
-    dialog.addEventListener("close", () => { if (!dialog.open) clear(); });
+    function close(restoreFocus = true) {
+        if (panel.hidden) return false;
+        panel.hidden = true;
+        clear();
+        if (restoreFocus) {
+            workspace.scrollTop = folderScroll;
+            const target = returnFocus?.isConnected && returnFocus !== document.body &&
+                !returnFocus.closest("[inert]") && returnFocus.getClientRects().length
+                ? returnFocus : folderTitle;
+            target.focus({preventScroll:true});
+        }
+        returnFocus = null;
+        return true;
+    }
 
     async function open(root, entry) {
-        if (dialog.open) return;
+        if (panel.hidden) {
+            returnFocus = document.activeElement;
+            folderScroll = workspace.scrollTop;
+        }
         clear();
         const controller = new AbortController();
         request = controller;
@@ -59,13 +77,14 @@ export function createPreview({dialog, title, subtitle, content, footer, statusT
         if (canDownload) footer.append(assetButton("СКАЧАТЬ", () => location.assign(downloadUrl(root.id, entry.path))));
         footer.hidden = !footer.childElementCount;
         const supported = SUPPORTED.has(entry.kind);
-        dialog.classList.toggle("is-compact", !supported);
         showPlaceholder(supported ? "ЗАГРУЗКА ПРЕДПРОСМОТРА" : "ПРЕДПРОСМОТР НЕДОСТУПЕН");
-        dialog.showModal();
+        panel.hidden = false;
+        workspace.scrollTop = 0;
+        title.focus({preventScroll:true});
         if (!supported) return;
         try {
             const data = await requestJson(endpoint("/api/preview", root.id, entry.path), {signal});
-            if (signal.aborted || !dialog.open) return;
+            if (signal.aborted) return;
             updateMeta(data.entry);
             content.replaceChildren();
             if (data.kind !== "audio") {
@@ -87,7 +106,7 @@ export function createPreview({dialog, title, subtitle, content, footer, statusT
                 const current = await createDriveAudioPlayer({
                     root, entry:data.entry, content, heading:title, subtitle, onStatus, signal,
                 });
-                if (signal.aborted || !dialog.open) current?.destroy();
+                if (signal.aborted) current?.destroy();
                 else player = current;
             } else if (data.kind === "pdf") {
                 content.append(frameFor(data));
@@ -97,6 +116,7 @@ export function createPreview({dialog, title, subtitle, content, footer, statusT
                     root, data, onStatus,
                     onSaved(result) {
                         Object.assign(entry, result.entry);
+                        if (signal.aborted) return;
                         updateMeta(entry);
                         if (frame) frame.src = data.file_url + "&_=" + Date.now();
                     },
@@ -115,13 +135,13 @@ export function createPreview({dialog, title, subtitle, content, footer, statusT
                     footer.prepend(mode);
                 } else content.classList.add("has-text-editor");
                 content.append(editor.element);
-                footer.prepend(editor.saveButton);
+                footer.prepend(editor.bracketBar, editor.saveButton);
             }
         } catch (error) {
-            if (signal.aborted || !dialog.open) return;
+            if (signal.aborted) return;
             showPlaceholder(error.message);
             onStatus(error.message, true);
         }
     }
-    return {open};
+    return {open,close};
 }

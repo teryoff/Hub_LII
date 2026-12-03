@@ -1,20 +1,21 @@
 import { downloadUrl, endpoint, requestJson } from "./drive-api.js";
 import { createDriveDialogs } from "./drive-dialogs.js?v=20261201-explorer";
 import { fileIcon } from "./drive-icons.js?v=20261201-explorer";
-import { createPreview } from "./drive-preview-window.js?v=20261203-layout";
+import { createPreview } from "./drive-preview-window.js?v=20261203-save-label";
 import { createElement, formatBytes, formatDate, normalizePath, typeLabel } from "./drive-utils.js?v=20261201-file-details";
 
 const $ = id => document.getElementById(id);
 const dialogs = createDriveDialogs($("driveDialog"));
 const canDownload = document.body.dataset.canDownload === "true";
 const preview = createPreview({
-    dialog: $("previewDialog"), title: $("previewTitle"), subtitle: $("previewMeta"),
+    panel: $("drivePreview"), folderTitle: $("driveFolderTitle"), title: $("previewTitle"), subtitle: $("previewMeta"),
     content: $("previewContent"), footer: $("previewFooter"), statusTemplate: $("drivePreviewStatus"), canDownload,
 });
 const sidebar = $("driveSidebar");
 const main = document.querySelector(".drive-main");
 const diskBadges = new Map();
 const mobile = matchMedia("(max-width: 700px)");
+const spinnerFrames = ["⠙", "⠸", "⠴", "⠦", "⠇", "⠋"];
 const menu = $("fileActions");
 const menuButtons = [...menu.querySelectorAll("button")];
 let roots = [], pins = [], defaultRoot = "", folder = null, entries = [];
@@ -168,12 +169,33 @@ function renderPath() {
 
 function renderTools() {
     const uploadButton = $("uploadFiles");
-    $("refreshFolder").disabled = loading;
+    const refreshButton = $("refreshFolder");
+    refreshButton.disabled = loading || refreshButton.getAttribute("aria-busy") === "true";
     $("driveSearch").disabled = $("driveSearchClear").disabled = !folderReady;
     $("folderActions").hidden = !can(folder?.root, "modify");
     $("folderActions").disabled = !folderReady;
     uploadButton.hidden = !can(folder?.root, "upload");
     uploadButton.disabled = !folderReady || uploadButton.getAttribute("aria-busy") === "true";
+}
+
+async function withToolSpinner(control, action) {
+    const spinner = control.querySelector(".drive-tool-spinner");
+    let frame = 0;
+    spinner.textContent = spinnerFrames[frame];
+    control.setAttribute("aria-busy", "true");
+    const timer = setInterval(() => {
+        frame = (frame + 1) % spinnerFrames.length;
+        spinner.textContent = spinnerFrames[frame];
+    }, 130);
+    try {
+        renderTools();
+        await action();
+    } finally {
+        clearInterval(timer);
+        spinner.textContent = "";
+        control.removeAttribute("aria-busy");
+        renderTools();
+    }
 }
 
 function showEmpty(text) {
@@ -239,6 +261,7 @@ function writeLocation(root, path, mode) {
 async function navigate(root, path, mode = "push", keepSearch = false) {
     setSidebar(false);
     closeMenu();
+    if (!keepSearch) preview.close(false);
     listRequest?.abort();
     const request = new AbortController();
     listRequest = request;
@@ -305,6 +328,7 @@ async function navigateFromUrl(mode) {
     const root = requested || roots.find(root => root.id === defaultRoot) || roots[0];
     if (root) await navigate(root, requested ? normalizePath(query.get("path")) : "", mode);
     else {
+        preview.close(false);
         listRequest?.abort();
         listRequest = null;
         loading = folderReady = false;
@@ -338,7 +362,7 @@ function openMenu(root, entry, trigger, point) {
     for (const control of menuButtons) {
         const action = control.dataset.action;
         const creation = action === "new-folder" || action === "new-file";
-        control.parentElement.hidden = creation ? !folderReady || !can(folder?.root, "modify") :
+        control.parentElement.hidden = creation ? Boolean(entry) || !folderReady || !can(folder?.root, "modify") :
             !entry || (action === "download" && !canDownload) ||
             (action === "rename" && !can(root, "modify")) || (action === "delete" && !can(root, "delete"));
         if (action === "pin" && entry) control.textContent = pins.some(pin => samePin(pin, pinFor(root, entry))) ? "ОТКРЕПИТЬ" : "ЗАКРЕПИТЬ";
@@ -372,15 +396,10 @@ async function upload(files, target) {
     data.append("root", target.root.id);
     data.append("path", target.path);
     for (const file of files) data.append("files", file, file.name);
-    control.setAttribute("aria-busy", "true");
-    renderTools();
-    try {
+    await withToolSpinner(control, async () => {
         await requestJson("/api/upload", {method:"POST", body:data});
         await refreshIfCurrent(target);
-    } finally {
-        control.removeAttribute("aria-busy");
-        renderTools();
-    }
+    });
 }
 
 async function rename({root, entry}) {
@@ -437,8 +456,10 @@ menu.addEventListener("click", event => {
     const target = menuEntry;
     closeMenu();
     run(() => {
-        if (action === "new-folder" || action === "new-file") return createItem(action === "new-folder");
-        if (!target.entry) return;
+        if (!target.entry) {
+            if (action === "new-folder" || action === "new-file") return createItem(action === "new-folder");
+            return;
+        }
         if (action === "open") return openEntry(target.root, target.entry);
         if (action === "download" && canDownload) return location.assign(downloadUrl(target.root.id, target.entry.path));
         if (action === "pin") return togglePin(pinFor(target.root, target.entry));
@@ -446,12 +467,13 @@ menu.addEventListener("click", event => {
         if (action === "delete") return remove(target);
     });
 });
-$("refreshFolder").onclick = () => run(() => {
+const refreshButton = $("refreshFolder");
+refreshButton.onclick = () => run(() => withToolSpinner(refreshButton, () => {
     if (!folder) return loadRoots().then(loadPins);
     const opening = navigate(folder.root, folder.path, null, true);
     roots.forEach(loadDiskCount);
     return opening;
-});
+}));
 $("driveSearch").oninput = renderEntries;
 $("driveSearchForm").onsubmit = event => {
     event.preventDefault();
@@ -466,7 +488,7 @@ $("driveSearchClear").onclick = () => {
 const folderActions = $("folderActions");
 folderActions.onclick = () => openMenu(folder.root, null, folderActions);
 main.addEventListener("contextmenu", event => {
-    if (event.defaultPrevented || folderActions.disabled || folderActions.hidden) return;
+    if (event.defaultPrevented || event.target.closest("#drivePreview") || folderActions.disabled || folderActions.hidden) return;
     event.preventDefault();
     openMenu(folder.root, null, folderActions, event);
 });
@@ -483,13 +505,17 @@ $("uploadInput").onchange = () => {
 $("uploadInput").oncancel = () => { uploadTarget = null; };
 $("sidebarToggle").onclick = () => setSidebar(!sidebar.classList.contains("open"), true);
 $("sidebarBackdrop").onclick = () => setSidebar(false, true);
-$("closePreview").onclick = () => $("previewDialog").close();
+$("closePreview").onclick = () => preview.close();
 main.addEventListener("scroll", closeMenu);
 mobile.addEventListener("change", () => setSidebar(false));
 window.addEventListener("resize", closeMenu);
 window.addEventListener("popstate", () => run(() => navigateFromUrl(null)));
 document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && sidebar.classList.contains("open")) setSidebar(false, true);
+    if (event.key !== "Escape" || event.defaultPrevented || $("driveDialog").open || menu.matches(":popover-open")) return;
+    if (sidebar.classList.contains("open")) {
+        setSidebar(false, true);
+        event.preventDefault();
+    } else if (preview.close()) event.preventDefault();
 });
 
 setSidebar(false);

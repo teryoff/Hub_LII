@@ -3,8 +3,10 @@
 .graph-toolbar input{flex:1;min-width:160px}
 .graph-toolbar label{display:flex;align-items:center;gap:7px;font-size:12px}
 .graph-toolbar input[type=checkbox]{width:16px;min-width:16px;flex:0}
-.graph-toolbar .ui-button.graph-transfer{flex:0 0 auto;gap:8px}
+.graph-toolbar .ui-button.graph-transfer{flex:0 0 auto;width:44px;padding:0}
 .graph-transfer svg{display:block;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.graph-transfer[aria-busy="true"]{opacity:1;cursor:wait}
+.graph-transfer[aria-busy="true"] > svg{display:none}
 .graph-transfer-spinner:not([hidden]){display:inline-block;flex:0 0 14px;width:14px;font:18px/1 Consolas, monospace;letter-spacing:0;text-align:center}
 @media(max-width:520px){.home-modal-actions:has(.graph-discard){grid-auto-flow:row}}
 .graph-editor input[type=checkbox]{accent-color:#ffcc00}

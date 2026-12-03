@@ -71,7 +71,7 @@ min-width:0; width:100%; padding:1px 2px; outline:none; border:0; background:non
 @media(min-width:701px) {
     [data-settings-panel] > .settings-section-heading:first-child,
     [data-settings-panel] > .settings-section-heading:first-child > .section-title { min-height:28px; }
-    [data-settings-panel] > .settings-section-heading .ui-button { min-height:28px; }
+    .settings-heading-actions > .ui-button { min-height:28px; }
 }
 @media(min-width:701px) and (hover:hover) and (pointer:fine) {
     [data-settings-panel] > .settings-section-heading .ui-button:hover:not(:active,:disabled) { transform:none; }

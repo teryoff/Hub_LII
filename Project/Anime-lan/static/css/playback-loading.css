@@ -2,7 +2,8 @@
     display:grid;
     place-items:center;
     font:400 24px/1 Consolas, monospace;
-    transform:translateY(4px);
+    /* Точки шести кадров расположены выше центра строки. */
+    padding-block-start:3px;
     pointer-events:none;
     user-select:none;
 }

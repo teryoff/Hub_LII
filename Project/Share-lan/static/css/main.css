@@ -247,20 +247,21 @@ body[data-can-upload="false"] .file-browser {
     font-weight: 700;
 }
 
+.file-actions > a.ui-button {
+    flex-basis: 44px;
+    width: 44px;
+}
+
 .file-actions .ui-button.is-downloading {
-    flex: 0 0 auto;
-    width: auto;
-    min-width: 34px;
-    height: 34px;
-    padding: 0 8px;
-    gap: 7px;
     cursor: wait;
 }
 
-.download-spinner {
-    flex: 0 0 auto;
-    font-size: 15px;
-    line-height: 1;
+.download-spinner, .upload-spinner {
+    flex: 0 0 14px;
+    width: 14px;
+    font: 18px/1 Consolas, monospace;
+    letter-spacing: 0;
+    text-align: center;
 }
 
 .file-actions .ui-button:active:not(:disabled, [aria-disabled="true"]) {
@@ -393,7 +394,8 @@ body[data-can-upload="false"] .file-browser {
     min-width: 156px;
 }
 .upload-button svg { width: 14px; height: 14px; }
-.upload-spinner { font-size: 15px; line-height: 1; }
+.ui-button:is(.is-downloading, .upload-button)[aria-busy="true"] { opacity: 1; }
+.ui-button:is(.is-downloading, .upload-button)[aria-busy="true"] > svg { display: none; }
 .upload-spinner[hidden] { display: none; }
 
 input[type="file"] {

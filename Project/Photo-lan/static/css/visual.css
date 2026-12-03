@@ -54,8 +54,11 @@
  .toolbar:has(#vaultLock:not([hidden])):has(#albumSettings[hidden]){grid-template-columns:minmax(0,max-content) minmax(12px,1fr) auto auto}
  .toolbar:has(#vaultLock:not([hidden])):has(#albumSettings[hidden]) #uploadButton,.toolbar:has(#vaultLock:not([hidden])):has(#albumSettings[hidden]) #trashClear{grid-column:4}
 }
+.toolbar .upload{width:44px;padding:0}
 .toolbar .upload svg{display:block}
-.upload-spinner{display:inline-block;flex:0 0 14px;width:14px;font:18px/1 Consolas, monospace;letter-spacing:0;text-align:center}
+.toolbar .upload[aria-busy="true"]{opacity:1;cursor:wait}
+.toolbar .upload[aria-busy="true"] > svg{display:none}
+.upload-spinner:not([hidden]){display:inline-block;flex:0 0 14px;width:14px;font:18px/1 Consolas, monospace;letter-spacing:0;text-align:center}
 .media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:0}
 .photo,.album-card{position:relative;display:block;aspect-ratio:1;min-width:0;margin:0;padding:0;overflow:hidden;border-radius:6px;text-decoration:none;color:inherit;background:#181818;isolation:isolate}
 .library-content :is(.photo,.album-card):has(.media-art.is-loading){visibility:hidden}
@@ -83,6 +86,7 @@ button:focus-visible,a:focus-visible{outline:none}
 .favorites-view .timeline,.collection-area:has(>.library-content>.empty)>.timeline{display:none!important}
 .viewer-toolbar,.filmstrip{position:relative;z-index:2;isolation:isolate}
 .viewer-actions .ui-button{z-index:1;isolation:isolate}
+#viewerDownload{width:44px}
 .viewer-body{z-index:0;isolation:isolate}
 .info-panel{position:absolute;inset:0 0 0 auto;width:min(285px,100%);min-width:0;z-index:7;box-shadow:-20px 0 50px rgba(0,0,0,.4)}
 .viewer-stage{isolation:isolate;touch-action:none;outline:none}
