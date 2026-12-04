@@ -183,7 +183,7 @@
                     wake_add:false, wake_delete:false, client_add:false, client_delete:false, ...account.info_permissions};
                 const share = {download:false, upload:false, delete:false, ...account.share_permissions};
                 const home = {control:false, dashboard_control:account.home_permissions?.control === true, ...account.home_permissions};
-                const who = {scan:false, register:false, modify:false, delete:false, ping:false, ...account.who_permissions};
+                const who = {scan:false, network_add:false, register:false, modify:false, delete:false, ping:false, ...account.who_permissions};
                 const cam = {restart:false, settings:false, add:false, hide:false, ...account.cam_permissions};
                 const rules = {...account.access_rules};
                 const addRule = (container, key, label) => {
@@ -341,7 +341,7 @@
                 whoRow.className = 'account-who-settings account-service-buttons';
                 const whoHeading = document.createElement('strong');
                 whoHeading.textContent = 'WHOLAN'; whoRow.append(whoHeading);
-                for (const [key, label] of [['scan','СКАНИРОВАНИЕ'],['register','РЕГИСТРАЦИЯ'],
+                for (const [key, label] of [['scan','СКАНИРОВАНИЕ'],['network_add','ДОБАВЛЕНИЕ СЕТЕЙ'],['register','РЕГИСТРАЦИЯ'],
                     ['modify','ИЗМЕНЕНИЕ'],['delete','УДАЛЕНИЕ'],['ping','PING']]) {
                     const toggle = document.createElement('button');
                     toggle.type = 'button'; toggle.className = 'settings-action'; toggle.textContent = label; toggle.title = 'Разрешение: ' + (label === 'PING' ? 'проверка связи' : label.toLocaleLowerCase('ru-RU'));

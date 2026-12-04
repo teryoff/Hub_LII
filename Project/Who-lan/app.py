@@ -2,7 +2,7 @@ import subprocess
 import sys
 import os
 from concurrent.futures import ThreadPoolExecutor
-from ipaddress import ip_address
+from ipaddress import ip_address, IPv4Network
 from pathlib import Path
 import re
 from threading import BoundedSemaphore, Lock
@@ -25,6 +25,7 @@ from common_config import install_flask_error_logging
 from common_config import load_named_config
 from common_config import update_named_config
 from common_config import get_service_title
+from schemas.who import normalize_subnet
 from audit_logging import install_flask_action_logging, log_event, log_service_started
 from who_records import archive_device, device_key, observed_mac, restore_device, update_observed_macs
 from who_scanner import PeriodicScanner
@@ -55,6 +56,9 @@ DEVICE_ICON_EXCLUDED_STEMS = {"face404", "fon404", "mob404"}
 DEFAULT_DEVICE_ICON = "УСТРОЙСТВА.png"
 PING_TIMEOUT_MS = 1000
 PING_PROCESS_TIMEOUT_SECONDS = 3
+LOCAL_NETWORKS = tuple(map(IPv4Network, (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "169.254.0.0/16"
+)))
 IS_WINDOWS = os.name == "nt"
 PING_LATENCY_PATTERN = re.compile(
     r"(?:время|time)\s*([=<])\s*(\d+)\s*(?:мс|ms)",
@@ -454,6 +458,33 @@ def index():
 @app.route("/api/devices")
 def api_devices():
     return device_api_payload(load_config())
+
+
+@app.post("/api/subnets")
+def api_add_subnet():
+    payload = request.get_json(silent=True)
+    raw = payload.get("subnet") if isinstance(payload, dict) else None
+    subnet = normalize_subnet(raw.strip().removesuffix(".0/24")) if isinstance(raw, str) and len(raw) <= 32 else ""
+    if not subnet:
+        return {"error": "Укажите подсеть /24, например 192.168.69 или 192.168.69.0/24"}, 400
+    base = ip_address(subnet + ".0")
+    if not any(base in network for network in LOCAL_NETWORKS):
+        return {"error": "Укажите локальную IPv4-подсеть"}, 400
+
+    added = False
+
+    def add_subnet(config):
+        nonlocal added
+        if subnet in config["subnets"]:
+            return
+        config["subnets"].append(subnet)
+        added = True
+
+    config = update_config(add_subnet)
+    if not added:
+        return {"error": "Эта сеть уже добавлена"}, 409
+    log_event(SERVICE_ID, "SUBNET_ADDED", f"subnet={subnet}.0/24", request.remote_addr)
+    return {**device_api_payload(config), "subnet": subnet}, 201
 
 
 def run_scan(*, wait=True):

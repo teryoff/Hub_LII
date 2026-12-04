@@ -245,7 +245,7 @@
     background: #292929;
     box-shadow: 0 0 20px #151515;
 }
-.desktop-volume-control:is(:hover, :focus-within) .video-volume-popup { display: block; }
+.desktop-volume-control:is(:hover, :focus-within, .volume-keyboard-open) .video-volume-popup { display: block; }
 #desktopVolumeSlider {
     position: absolute;
     top: 50%;

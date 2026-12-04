@@ -460,7 +460,8 @@ body:has(.settings-dialog[open]) { overflow:hidden; }
 }
 
 .autostart-site-actions .autostart-action{
-    flex:0 0 auto;
+    flex:0 0 80px;
+    min-width:0;
 }
 
 .autostart-site-list{

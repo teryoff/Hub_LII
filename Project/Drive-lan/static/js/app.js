@@ -1,7 +1,7 @@
 import { downloadUrl, endpoint, requestJson } from "./drive-api.js";
 import { createDriveDialogs } from "./drive-dialogs.js?v=20261201-explorer";
 import { fileIcon } from "./drive-icons.js?v=20261201-explorer";
-import { createPreview } from "./drive-preview-window.js?v=20261203-download";
+import { createPreview } from "./drive-preview-window.js?v=37.39";
 import { saveDriveDownload } from "./drive-download.js";
 import { searchDrive } from "./drive-search.js";
 import { createElement, formatBytes, formatDate, normalizePath, typeLabel } from "./drive-utils.js?v=20261201-file-details";

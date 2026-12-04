@@ -8,7 +8,7 @@
     <title>{{ page_title }}</title>
     <link rel="stylesheet" href="/static/css/header.css?v=20261104-who-polish">
     <link rel="stylesheet" href="/static/css/main.css?v=37.32">
-    <link rel="stylesheet" href="/static/css/who-sidebar.css?v=37.32">
+    <link rel="stylesheet" href="/static/css/who-sidebar.css?v=37.43">
     <script src="/static/js/resilient-fetch.js"></script>
     
     <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
@@ -31,7 +31,12 @@
         <aside id="whoSidebar" class="who-sidebar" aria-label="Разделы WhoLAN">
             <div class="who-nav-heading"><h2>УСТРОЙСТВА</h2></div>
             <nav id="deviceNav" class="who-nav-list" aria-label="Устройства"></nav>
-            <div class="who-nav-heading who-nav-section"><h2>СЕТИ</h2></div>
+            <div class="who-nav-heading who-nav-section">
+                <h2>СЕТИ</h2>
+                {% if who_permissions.network_add %}
+                <button id="addNetwork" class="ui-button who-add-network" type="button" aria-label="Добавить сеть" title="Добавить сеть">+</button>
+                {% endif %}
+            </div>
             <nav id="networkNav" class="who-nav-list" aria-label="Подсети"></nav>
             <div class="who-sidebar-bottom">
                 <label class="who-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="whoSearch" type="search" placeholder="Поиск устройств" aria-label="Поиск устройств" maxlength="200"><button title="Очистить поиск" id="whoSearchClear" type="button" aria-label="Очистить поиск" hidden>×</button></label>
@@ -54,6 +59,23 @@
 
     </main>
     <div id="whoSidebarBackdrop" class="who-sidebar-backdrop"></div>
+    {% if who_permissions.network_add %}
+    <dialog id="networkDialog" class="device-dialog network-dialog" aria-labelledby="networkDialogTitle">
+        <form id="networkForm">
+            <div class="dialog-heading">
+                <h2 id="networkDialogTitle">ДОБАВИТЬ СЕТЬ</h2>
+                <button id="closeNetworkDialog" class="ui-button dialog-close" type="button" aria-label="Закрыть" title="Закрыть">&times;</button>
+            </div>
+            <div class="device-dialog-body">
+                <label>ПОДСЕТЬ /24
+                    <input id="networkPrefix" name="subnet" placeholder="192.168.69" maxlength="32" autocomplete="off" required autofocus>
+                </label>
+                <div id="networkError" class="dialog-error" role="alert" hidden></div>
+                <div class="dialog-actions"><button class="ui-button" type="submit">ДОБАВИТЬ</button></div>
+            </div>
+        </form>
+    </dialog>
+    {% endif %}
 
     <div id="pingPanel" class="device-overlay ping-overlay" hidden>
         <section class="device-dialog ping-panel" role="dialog" aria-modal="true" aria-labelledby="pingPanelTitle">
@@ -121,7 +143,7 @@
         </section>
     </div>
 
-    <script src="/static/js/who-navigation.js?v=20261105-button-titles"></script>
-    <script src="/static/js/main.js?v=37.32"></script>
+    <script src="/static/js/who-navigation.js?v=37.35"></script>
+    <script src="/static/js/main.js?v=37.35"></script>
 </body>
 </html>

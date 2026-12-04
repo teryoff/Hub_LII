@@ -291,8 +291,31 @@ def check_command(server_url: str, hostname: str) -> None:
     except Exception as error:
         print(f"[{time.strftime('%H:%M:%S')}] Ошибка команды: {error}")
 
+def adapter_mac(host: str, port: int) -> str:
+    """Определяет MAC адаптера по локальному IPv4 выбранного маршрута."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
+            route.connect((host, port))
+            local_ip = route.getsockname()[0]
+        for addresses in psutil.net_if_addrs().values():
+            if not any(row.family == socket.AF_INET and row.address == local_ip for row in addresses):
+                continue
+            for row in addresses:
+                if row.family != psutil.AF_LINK:
+                    continue
+                compact = row.address.replace(":", "").replace("-", "")
+                if (re.fullmatch(r"[0-9A-Fa-f]{12}", compact)
+                        and compact != "000000000000" and (int(compact[:2], 16) & 1) == 0):
+                    return bytes.fromhex(compact).hex(":").upper()
+    except (OSError, psutil.Error):
+        pass
+    return ""
+
+
 def run_agent(server_url: str, hostname: str, interval: int):
     endpoint = f"{server_url.rstrip('/')}/api/metrics"
+    server = urlsplit(server_url)
+    port = server.port or (443 if server.scheme == "https" else 80)
     print("[InfoLAN Agent]")
     print(f"[InfoLAN Agent] Хост: {hostname} → {endpoint}")
     print(f"[InfoLAN Agent] Интервал: {interval}с")
@@ -305,6 +328,9 @@ def run_agent(server_url: str, hostname: str, interval: int):
     while True:
         try:
             metrics, prev_net, prev_time = collect_metrics(hostname, prev_net, prev_time)
+            mac = adapter_mac(server.hostname, port)
+            if mac:
+                metrics["mac"] = mac
             resp = signed_request("POST", endpoint, metrics)
             if resp.status_code == 200:
                 n = metrics['network']

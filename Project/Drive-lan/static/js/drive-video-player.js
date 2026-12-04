@@ -22,6 +22,7 @@ export function mountDriveVideo({content, src, signal, onStatus}) {
     const time = find("time");
     const spinner = find("spinner");
     let hideTimer = 0, loadingDelay = 0, loadingTimer = 0;
+    let volumePopupTimer = 0;
     const listen = (element, name, handler) => element.addEventListener(name, handler, {signal});
 
     function label(button, value) {
@@ -189,6 +190,9 @@ export function mountDriveVideo({content, src, signal, onStatus}) {
         } else if (key === "ArrowUp" || key === "ArrowDown") {
             event.preventDefault();
             setVolume(Math.round(video.volume * 100) + (key === "ArrowUp" ? VOLUME_STEP : -VOLUME_STEP));
+            player.classList.add("volume-keyboard-open");
+            clearTimeout(volumePopupTimer);
+            volumePopupTimer = setTimeout(() => player.classList.remove("volume-keyboard-open"), 1500);
         } else if (event.code === "KeyF" || key.toLowerCase() === "f") {
             event.preventDefault();
             if (!event.repeat) toggleFullscreen();
@@ -201,6 +205,7 @@ export function mountDriveVideo({content, src, signal, onStatus}) {
 
     signal.addEventListener("abort", () => {
         clearTimeout(hideTimer);
+        clearTimeout(volumePopupTimer);
         stopLoading();
         if (inFullscreen()) toggleFullscreen();
         video.pause();

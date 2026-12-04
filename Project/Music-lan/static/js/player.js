@@ -2780,6 +2780,8 @@ const desktopVolumeSlider =
         "desktopVolumeSlider"
     );
 const desktopVolumeButton = document.getElementById("musicVolumeButton");
+const desktopVolumeControl = desktopVolumeSlider?.closest(".desktop-volume-control");
+let volumePopupTimer = 0;
 
 function localDesktopVolume(){
     return {level:desktopVolume,muted:audio.dataset.userMuted === 'true'};
@@ -2842,6 +2844,9 @@ document.addEventListener("keydown", event => {
     const level = window.MusicConnect?.displayVolume()?.level ?? desktopVolume;
     const step = event.key === "ArrowUp" ? 5 : -5;
     setDesktopVolume((Math.round(level * 100) + step) / 100);
+    desktopVolumeControl?.classList.add("volume-keyboard-open");
+    clearTimeout(volumePopupTimer);
+    volumePopupTimer = setTimeout(() => desktopVolumeControl?.classList.remove("volume-keyboard-open"), 1500);
 });
 
 if(desktopVolumeButton){
@@ -2852,11 +2857,6 @@ if(desktopVolumeButton){
 }
 
 if(desktopVolumeSlider){
-
-    const desktopVolumeControl =
-        desktopVolumeSlider.closest(
-            ".desktop-volume-control"
-        );
 
     desktopVolumeSlider.addEventListener(
         "input",

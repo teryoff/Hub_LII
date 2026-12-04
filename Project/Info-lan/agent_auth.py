@@ -35,8 +35,17 @@ def remove_agent(agent_id):
     update_named_config("infolan", remove)
 
 
+def agent_mac(value):
+    if not isinstance(value, str) or not re.fullmatch(r"(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", value):
+        return ""
+    compact = value.replace(":", "")
+    return value.upper() if compact != "000000000000" and (int(compact[:2], 16) & 1) == 0 else ""
+
+
 def valid_metrics(data):
-    if not isinstance(data, dict) or set(data) - {"hostname", "timestamp", "os", "cpu", "ram", "network", "gpu", "disks", "uptime_seconds", "disk_io"}:
+    if not isinstance(data, dict) or set(data) - {"hostname", "timestamp", "os", "cpu", "ram", "network", "gpu", "disks", "uptime_seconds", "disk_io", "mac"}:
+        return False
+    if "mac" in data and not agent_mac(data["mac"]):
         return False
     def scalar(value):
         return value is None or isinstance(value, str) and len(value) <= 256 or (

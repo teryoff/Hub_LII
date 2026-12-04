@@ -41,6 +41,11 @@ SERVICE_ACTION_RULES: dict[str, dict[tuple[str, str], dict[str, Any]]] = {
             "failure_action": "WAKE_REQUEST",
             "fields": {"target": "path:device_name", "result": "response:ok"},
         },
+        ("POST", "api_wake_client"): {
+            "action": "WAKE_REQUEST",
+            "failure_action": "WAKE_REQUEST",
+            "fields": {"target": "path:hostname", "result": "response:ok"},
+        },
     },
     "camlan": {
         ("POST", "camera_mode"): {

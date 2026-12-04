@@ -1359,8 +1359,7 @@ function renderNotesList() {
     personalNotes.innerHTML = personal.join("");
     sharedNotes.innerHTML = shared.join("");
     sharedNotesGroup.hidden = shared.length === 0;
-    notesListStatus.hidden = list.length > 0;
-    notesListStatus.textContent = searchInput.value.trim() ? "Ничего не найдено" : "Записок пока нет";
+    notesListStatus.hidden = list.length > 0 || !searchInput.value.trim();
 }
 
 async function loadNotes() {

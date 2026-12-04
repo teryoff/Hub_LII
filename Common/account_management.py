@@ -123,7 +123,7 @@ def update_account_services(user_id, payload):
         if home is not None:
             user['home_permissions'] = home
         if who is not None:
-            user['who_permissions'] = who
+            user['who_permissions'] = normalize_who_permissions(user.get('who_permissions')) | who
         if cam is not None:
             user['cam_permissions'] = cam
         if rules is not None:

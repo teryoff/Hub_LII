@@ -2,7 +2,6 @@
 .music-library-panel-head { display: flex; align-items: center; min-height: 28px; gap: 12px; margin: 0 0 12px; }
 .music-library-panel-head h2 { margin: 0; font-size: 13px; font-weight: 800; line-height: normal; text-transform: uppercase; }
 .music-library-panel-head::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.08); }
-.music-library-card-play.ui-button,
 .music-library-card-heart.ui-button,
 .music-library-album-heart.ui-button {
     width: 30px; min-width: 30px; height: 30px; padding: 0; font-size: 15px;
@@ -11,7 +10,10 @@
 .music-library-card-heart.ui-button {
     position: absolute; z-index: 3; margin: 0;
 }
-.music-library-card-play.ui-button { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.music-library-card-play.ui-button {
+    top: 50%; left: 50%; width: 60px; min-width: 60px; height: 60px;
+    padding: 0; font-size: 20px; transform: translate(-50%, -50%);
+}
 .music-library-card-play.ui-button:active:not(:disabled) { transform: translate(-50%, -50%) scale(0.97); }
 .music-library-card-heart.is-liked { color: var(--project-yellow); }
 @media (min-width: 769px) {

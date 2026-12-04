@@ -49,6 +49,7 @@ const videoElapsed = document.getElementById("videoElapsed");
 const videoDuration = document.getElementById("videoDuration");
 const videoTiming = document.getElementById("videoTiming");
 const desktopVolumeSlider = document.getElementById("desktopVolumeSlider");
+const desktopVolumeControl = desktopVolumeSlider.closest(".desktop-volume-control");
 const playbackSpeedButton = document.getElementById("playbackSpeed");
 const autoContinueButton = document.getElementById("videoAutoContinue");
 const breadcrumbNav = document.getElementById("breadcrumbNav");
@@ -101,6 +102,7 @@ let autoContinue = true;
 const playbackRates = [1, 2, 3, 5];
 let playbackRateIndex = 0;
 let progressHideTimer = null;
+let volumePopupTimer = 0;
 let playerClickTimer = null;
 let isSeeking = false;
 const playerClickDelay = 250;
@@ -1275,7 +1277,7 @@ muteButton.addEventListener("click", () => {
 desktopVolumeSlider.addEventListener("input", () => {
     setDesktopVolume(Number(desktopVolumeSlider.value) / 100);
 });
-desktopVolumeSlider.closest(".desktop-volume-control")?.addEventListener(
+desktopVolumeControl?.addEventListener(
     "wheel",
     changeVolumeFromWheel,
     {passive: false}
@@ -1334,6 +1336,10 @@ function handlePlayerKeyDown(event) {
         event.preventDefault();
         const step = event.key === "ArrowUp" ? 5 : -5;
         setDesktopVolume((Math.round(desktopVolume * 100) + step) / 100);
+        desktopVolumeControl.classList.add("volume-keyboard-open");
+        clearTimeout(volumePopupTimer);
+        volumePopupTimer = setTimeout(() => desktopVolumeControl.classList.remove("volume-keyboard-open"), 1500);
+        showVideoProgressUi();
         return;
     }
 

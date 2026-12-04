@@ -669,7 +669,7 @@
 
     async function refreshDevices() {
         if (refreshButton.disabled) return;
-        ++deviceReadGeneration;
+        const generation = ++deviceReadGeneration;
         refreshButton.disabled = true;
         refreshButton.setAttribute("aria-busy", "true");
         const spinner = refreshButton.querySelector(".who-refresh-spinner");
@@ -687,7 +687,9 @@
                 throw new Error(error.error || "Не удалось обновить список устройств");
             }
             const data = await response.json();
-            renderDevices(responseDevices(data), data.subnets, data.deleted_devices);
+            if (generation === deviceReadGeneration) {
+                renderDevices(responseDevices(data), data.subnets, data.deleted_devices);
+            }
             ProjectNotice.clear("devices-load");
             ProjectNotice.clear("devices-scan");
         } catch (error) {
@@ -698,6 +700,53 @@
             refreshButton.removeAttribute("aria-busy");
             refreshButton.disabled = false;
         }
+    }
+
+    function setupNetworkDialog() {
+        const open = document.getElementById("addNetwork");
+        if (!open) return;
+        const dialog = document.getElementById("networkDialog");
+        const form = document.getElementById("networkForm");
+        const prefix = document.getElementById("networkPrefix");
+        const error = document.getElementById("networkError");
+        const close = document.getElementById("closeNetworkDialog");
+        const save = form.querySelector('button[type="submit"]');
+
+        open.addEventListener("click", () => {
+            form.reset();
+            error.hidden = true;
+            dialog.showModal();
+        });
+        close.addEventListener("click", () => dialog.close());
+        dialog.addEventListener("cancel", event => {
+            if (save.disabled) event.preventDefault();
+        });
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (save.disabled) return;
+            save.disabled = close.disabled = prefix.readOnly = true;
+            error.hidden = true;
+            try {
+                const response = await fetch("/api/subnets", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({subnet: prefix.value})
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+                ++deviceReadGeneration;
+                renderDevices(responseDevices(data), data.subnets, data.deleted_devices);
+                dialog.close();
+                navigation.selectNetwork(data.subnet);
+                ProjectNotice.show("Сеть добавлена", {key: "network-add", kind: "status"});
+            } catch (failure) {
+                error.textContent = ProjectNotice.normalize(failure);
+                error.hidden = false;
+                prefix.focus();
+            } finally {
+                save.disabled = close.disabled = prefix.readOnly = false;
+            }
+        });
     }
 
     async function saveDevice(event) {
@@ -773,6 +822,7 @@
         }
     }
 
+    setupNetworkDialog();
     refreshButton?.addEventListener('click', refreshDevices);
     purgeButton.addEventListener('click', purgeDevice);
     pingToggle.addEventListener("click", () => {

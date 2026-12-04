@@ -14,6 +14,7 @@
 
     const nodesElement = document.getElementById("nodesStats");
     const wakeElement = document.getElementById("wakeStats");
+    const wakeClientButton = document.getElementById("infoWakeClient");
     const commandDialog = document.getElementById("commandDialog");
     const commandDialogText = document.getElementById("commandDialogText");
     const commandDialogError = document.getElementById("commandDialogError");
@@ -30,6 +31,7 @@
     let clientsTimer = 0;
     let serverReachable = false;
     let serverMetrics = null;
+    let wakingClient = false;
 
     function escapeHtml(value) {
         return String(value ?? "")
@@ -74,6 +76,13 @@
 
     window.addEventListener("info:device-view", ({detail: card}) => {
         const host = card?.dataset.hostname || "";
+        const client = host && host.toUpperCase() !== "SERVER";
+        const wakeAvailable = card?.dataset.wakeAvailable === "true";
+        wakeClientButton.hidden = !client || !permissions.wake;
+        wakeClientButton.dataset.host = wakeClientButton.hidden ? "" : host;
+        wakeClientButton.dataset.wakeAvailable = String(wakeAvailable);
+        wakeClientButton.disabled = wakingClient || !wakeAvailable;
+        wakeClientButton.title = wakeAvailable ? "Разбудить клиента" : "Агент клиента ещё не передал MAC-адрес";
         for (const [button, action] of deviceActions) {
             const deleting = action === "deleteClient";
             const allowed = host && (deleting ? permissions.clientDelete && host.toUpperCase() !== "SERVER" : canCommand(host, action));
@@ -137,7 +146,7 @@
         const cpuDetail = `${cpu.cores_physical || "?"}C / ${cpu.cores_logical || "?"}T${cpu.freq_current ? ` · ${Math.round(cpu.freq_current)} MHz` : ""}`;
         const gpuDetail = gpu.name || "GPU недоступен";
 
-        return `<article class="client-card ${state}" data-hostname="${escapeHtml(hostname)}" data-search="${escapeHtml([hostname,displayName,metrics.ip,metrics.ip_address,metrics.mac].filter(Boolean).join(' '))}" data-stamp="${number(metrics.timestamp)}" data-display-name="${escapeHtml(displayName)}" data-disk-usage-graph="${showDiskUsageGraph}" data-os="${escapeHtml(metrics.os)}" data-ip="${escapeHtml(metrics.ip || metrics.ip_address)}" data-mac="${escapeHtml(metrics.mac)}">
+        return `<article class="client-card ${state}" data-hostname="${escapeHtml(hostname)}" data-search="${escapeHtml([hostname,displayName,metrics.ip,metrics.ip_address,metrics.mac].filter(Boolean).join(' '))}" data-stamp="${number(metrics.timestamp)}" data-display-name="${escapeHtml(displayName)}" data-disk-usage-graph="${showDiskUsageGraph}" data-os="${escapeHtml(metrics.os)}" data-ip="${escapeHtml(metrics.ip || metrics.ip_address)}" data-mac="${escapeHtml(metrics.mac)}" data-wake-available="${metrics.wake_available === true}">
             <div class="client-header">
                 <div class="client-identity">
                     <span class="client-icon"><img src="/static/icons/icon/${String(hostname).toUpperCase() === "SERVER" ? "server.png" : "client.png"}" alt=""></span>
@@ -227,7 +236,7 @@
                     const state = clientState(hostname, metrics);
                     if (String(hostname).toUpperCase() === 'SERVER') serverMetrics = metrics;
                     const showDiskUsageGraph = String(hostname).toUpperCase() !== 'SERVER' || metrics.disk_usage_graph === true;
-                    if (!card || card.dataset.stamp !== String(number(metrics.timestamp)) || !card.classList.contains(state) || card.dataset.displayName !== (metrics.display_name || hostname) || card.dataset.diskUsageGraph !== String(showDiskUsageGraph)) {
+                    if (!card || card.dataset.stamp !== String(number(metrics.timestamp)) || !card.classList.contains(state) || card.dataset.displayName !== (metrics.display_name || hostname) || card.dataset.diskUsageGraph !== String(showDiskUsageGraph) || card.dataset.wakeAvailable !== String(metrics.wake_available === true)) {
                         const template = document.createElement('template');
                         template.innerHTML = renderClient(hostname, metrics, Boolean(card?.querySelector('.core-performance[open]')));
                         const next = template.content.firstElementChild;
@@ -305,9 +314,7 @@
         button.classList.add("is-sending");
         button.textContent = "ОТПРАВКА...";
         try {
-            const response = await fetch(`/api/wake/${encodeURIComponent(name)}`, { method: "POST" });
-            const result = await response.json();
-            if (!response.ok || !result.ok) throw new Error(result.error || 'Не удалось отправить пакет пробуждения');
+            await sendWakeRequest(`/api/wake/${encodeURIComponent(name)}`);
             button.textContent = "ПАКЕТ ОТПРАВЛЕН";
         } catch (error) {
             ProjectNotice.error(error,{key:'wake-command'});
@@ -319,6 +326,27 @@
             button.textContent = "РАЗБУДИТЬ";
         }, 1800);
     }
+
+    async function sendWakeRequest(url) {
+        const response = await fetch(url, {method: "POST"});
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.ok) throw new Error(result.error || 'Не удалось отправить пакет пробуждения');
+    }
+
+    wakeClientButton.addEventListener("click", async () => {
+        const {host, wakeAvailable} = wakeClientButton.dataset;
+        if (!permissions.wake || !host || wakingClient || wakeAvailable !== "true") return;
+        wakingClient = wakeClientButton.disabled = true;
+        try {
+            await sendWakeRequest(`/api/clients/${encodeURIComponent(host)}/wake`);
+            ProjectNotice.show("Пакет пробуждения отправлен", {key: "wake-client", kind: "status"});
+        } catch (error) {
+            ProjectNotice.error(error, {key: "wake-client"});
+        } finally {
+            wakingClient = false;
+            wakeClientButton.disabled = wakeClientButton.dataset.wakeAvailable !== "true";
+        }
+    });
 
     function closeCommandDialog() {
         commandDialog.hidden = true;

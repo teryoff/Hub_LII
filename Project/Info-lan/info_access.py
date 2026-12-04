@@ -17,7 +17,7 @@ def install_info_access(app):
     install_agent_auth(app)
     install_service_auth(app, "infolan", user_endpoints={
         "index", "api_devices", "api_clients", "api_disk_health", "api_module_processes"
-    }, user_actions={("api_wake", "POST"), ("api_set_command", "POST"), ("download_client", "POST"),
+    }, user_actions={("api_wake", "POST"), ("api_wake_client", "POST"), ("api_set_command", "POST"), ("download_client", "POST"),
                      ("api_add_device", "POST"), ("api_delete_device", "DELETE"), ("api_delete_client", "DELETE")},
         public_actions=AGENT_ACTIONS)
 
@@ -28,11 +28,11 @@ def install_info_access(app):
     @app.before_request
     def check_info_action():
         hostname = (request.view_args or {}).get('hostname')
-        if (request.endpoint in {'api_set_command', 'api_delete_client'} and isinstance(hostname, str)
+        if (request.endpoint in {'api_set_command', 'api_delete_client', 'api_wake_client'} and isinstance(hostname, str)
                 and not info_client_allowed(g.account, hostname)):
             g.auth_audit = {"action": "ACCESS_DENIED", "reason": "info_client_scope"}
             abort(404)
-        actions = {('api_wake', 'POST'): 'wake', ('api_add_device', 'POST'): 'wake_add',
+        actions = {('api_wake', 'POST'): 'wake', ('api_wake_client', 'POST'): 'wake', ('api_add_device', 'POST'): 'wake_add',
                    ('api_delete_device', 'DELETE'): 'wake_delete', ('download_client', 'POST'): 'client_add',
                    ('api_delete_client', 'DELETE'): 'client_delete'}
         action = actions.get((request.endpoint, request.method))

@@ -49,7 +49,7 @@
 #musicPlayerDock #duration.is-overlapped { opacity:0; }
 .desktop-volume-control { position:relative; z-index:3; }
 .music-volume-popover { display:none; position:absolute; bottom:100%; left:50%; width:44px; height:126px; padding:0; transform:translateX(-50%); background:#292929; border-radius:12px; box-shadow:0 0 20px #151515; }
-.desktop-volume-control:hover .music-volume-popover, .desktop-volume-control:focus-within .music-volume-popover { display:grid; place-items:center; }
+.desktop-volume-control:is(:hover,:focus-within,.volume-keyboard-open) .music-volume-popover { display:grid; place-items:center; }
 @media(hover:none) { .desktop-volume-control .music-volume-popover { display:none; } }
 #desktopVolumeSlider { position:absolute; top:50%; left:50%; appearance:none; width:92px; height:4px; transform:translate(-50%,-50%) rotate(-90deg); border-radius:4px; outline:none; border:0; background:linear-gradient(to right,#ffcc00 0 var(--desktop-volume-fill,100%),#555 var(--desktop-volume-fill,100%) 100%); }
 #desktopVolumeSlider::-webkit-slider-thumb { appearance:none; width:10px; height:10px; border:0; border-radius:50%; background:#ffcc00; }

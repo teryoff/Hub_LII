@@ -131,7 +131,8 @@
     box-shadow: 0 0 20px #151515;
 }
 
-.drive-video-volume:is(:hover, :focus-within) .drive-video-volume-popup { display: block; }
+.drive-video-volume:is(:hover, :focus-within) .drive-video-volume-popup,
+.drive-video-player.volume-keyboard-open .drive-video-volume-popup { display: block; }
 .drive-video-volume-popup .drive-video-range {
     position: absolute;
     top: 50%;

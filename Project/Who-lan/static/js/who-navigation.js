@@ -56,6 +56,10 @@ window.createWhoNavigation = ({onChange}) => {
     clear.addEventListener('click',()=>{input.value='';search();input.focus();});
     return {
         current:()=>({view,query}),
+        selectNetwork(subnet) {
+            query='';input.value='';clear.hidden=true;
+            select('network:'+subnet);
+        },
         setCounts(counts) {
             sidebar.querySelectorAll('.who-nav-item').forEach(node=>{
                 const value=node.dataset.view;

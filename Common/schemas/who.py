@@ -9,9 +9,21 @@ def valid_ip(value):
     try: IPv4Address(value); return True
     except ValueError: return False
 
-def subnet(value):
+def normalize_subnet(value):
+    if not isinstance(value, str):
+        return ''
     parts = value.strip().strip('.').split('.')
-    return len(parts)==3 and all(p.isdigit() and 0<=int(p)<=255 for p in parts)
+    if len(parts) != 3 or not all(part.isdecimal() for part in parts):
+        return ''
+    try:
+        octets = [int(part) for part in parts]
+    except ValueError:
+        return ''
+    return '.'.join(map(str, octets)) if max(octets) <= 255 else ''
+
+
+def subnet(value):
+    return bool(normalize_subnet(value))
 
 DEVICE = obj({
     'ip':text(required=True, predicate=valid_ip), 'name':text(default=''),
@@ -31,8 +43,7 @@ DOCUMENT = obj({
 
 def prepare(value, path=Path('wholan.json')):
     data=complete(value,DOCUMENT,path)
-    ranges=data['subnets']
-    data['subnets']=list(dict.fromkeys('.'.join(str(int(p)) for p in s.strip().strip('.').split('.')) for s in ranges))
+    data['subnets'] = list(dict.fromkeys(map(normalize_subnet, data['subnets'])))
     devices=data['registered_devices']+data['unregistered_devices']
     by_ip={}
     for item in devices:

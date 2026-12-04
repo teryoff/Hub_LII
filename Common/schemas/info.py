@@ -31,7 +31,7 @@ DOCUMENT = obj({
         'name':text(required=True, nonempty=True),
         'ip':text(default=''), 'mac':text(default=''),
     }))}),
-    'clients':mapping(obj({'name':text(default='')})),
+    'clients':mapping(obj({'name':text(default=''), 'agent_mac':text(max_items=17)})),
     'agents':mapping(obj({
         'key':text(), 'owner_id':text(), 'hostname':text(),
         'enabled':boolean(), 'created_at':integer(minimum=0),

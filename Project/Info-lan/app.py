@@ -24,7 +24,7 @@ sys.path.append(
 from service_links import install_service_links
 from info_access import install_info_access, info_client_allowed
 from client_download import install_client_download
-from agent_auth import bind_hostname, valid_metrics
+from agent_auth import agent_mac, bind_hostname, valid_metrics
 from server_storage import collect_server_disks
 from disk_health import DiskHealth, install_disk_health
 from module_processes import ModuleProcesses, install_module_processes
@@ -91,7 +91,7 @@ def update_config(callback):
     return update_named_config(SERVICE_ID, callback)
 
 
-def register_client(hostname):
+def register_client(hostname, mac):
     if hostname.upper() == "SERVER":
         return False
 
@@ -102,6 +102,8 @@ def register_client(hostname):
         if hostname not in config["clients"]:
             config["clients"][hostname] = {"name": hostname}
             added = True
+        if mac:
+            config["clients"][hostname]["agent_mac"] = mac
         return config
 
     update_config(add_client)
@@ -122,6 +124,7 @@ def client_payload():
     for hostname, client_config in config["clients"].items():
         metrics = dict(live_clients.pop(hostname, {}))
         metrics["display_name"] = client_config["name"] or hostname
+        metrics["wake_available"] = bool(agent_mac(client_config.get("agent_mac")))
         payload[hostname] = metrics
 
     for hostname, metrics in live_clients.items():
@@ -397,26 +400,9 @@ def send_wol(mac):
         mac * 16
     )
 
-    sock = socket.socket(
-        socket.AF_INET,
-        socket.SOCK_DGRAM
-    )
-
-    sock.setsockopt(
-        socket.SOL_SOCKET,
-        socket.SO_BROADCAST,
-        1
-    )
-
-    sock.sendto(
-        packet,
-        (
-            "255.255.255.255",
-            9
-        )
-    )
-
-    sock.close()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        sock.sendto(packet, ("255.255.255.255", 9))
 
 
 @app.route(
@@ -456,6 +442,19 @@ def api_wake(device_name):
         "error": "device_not_found"
     }), 404
 
+
+@app.post("/api/clients/<hostname>/wake")
+def api_wake_client(hostname):
+    config = load_config()
+    if hostname.casefold() == "server" or hostname not in config["clients"]:
+        return jsonify(ok=False, error="Клиент не найден"), 404
+    mac = agent_mac(config["clients"][hostname].get("agent_mac"))
+    if not mac:
+        return jsonify(ok=False, error="Агент клиента ещё не передал MAC-адрес"), 409
+    send_wol(mac)
+    return jsonify(ok=True)
+
+
 @app.route(
     "/api/metrics",
     methods=["POST"]
@@ -478,7 +477,7 @@ def api_metrics():
     with client_update_lock:
         if not bind_hostname(g.info_agent["id"], hostname):
             return jsonify({"error": "bad_request"}), 403
-        register_client(hostname)
+        register_client(hostname, agent_mac(data.get("mac")))
         data["timestamp"] = time.time()
         with clients_lock:
             client_is_new = hostname not in clients

@@ -129,7 +129,7 @@
         icon.className = "file-icon";
         icon.setAttribute("aria-hidden", "true");
         const iconImage = document.createElement("img");
-        iconImage.src = `/static/icons/icon/${fileIcon(file)}`;
+        iconImage.src = `/static/icons/windows/${fileIcon(file)}`;
         iconImage.alt = "";
         iconImage.draggable = false;
         icon.appendChild(iconImage);
