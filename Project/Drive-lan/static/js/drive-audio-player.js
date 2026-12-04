@@ -1,6 +1,6 @@
 import { endpoint, fileUrl, requestJson } from "./drive-api.js";
 import { normalizePath } from "./drive-utils.js";
-import { mountAudioArtwork, setTrackCover } from "./drive-audio-artwork.js";
+import { mountAudioArtwork } from "./drive-audio-artwork.js?v=20261203-sequential";
 
 const VOLUME_KEY = "drivelan.audioVolume.v1";
 
@@ -76,7 +76,7 @@ export async function createDriveAudioPlayer({ root, entry, content, onTrackChan
         const row = rowTemplate.cloneNode(true);
         row.querySelector("strong").textContent = trackTitle(item);
         row.querySelector(".drive-audio-labels span").textContent = folderName;
-        setTrackCover(row.querySelector("img"), root, item);
+        artwork.watchRow(row.querySelector("img"), item);
         row.addEventListener("click", () => trackIndex === index ? togglePlayback() : loadTrack(trackIndex, true));
         trackList.append(row);
         return row;
@@ -257,10 +257,18 @@ export async function createDriveAudioPlayer({ root, entry, content, onTrackChan
     seek.addEventListener("input", () => {
         if (!seek.disabled) audio.currentTime = Number(seek.value) * audio.duration;
     });
-    volume.addEventListener("input", () => {
+    function setVolume(level) {
         audio.muted = false;
-        audio.volume = Number(volume.value) / 100;
-    });
+        audio.volume = Math.max(0, Math.min(1, level));
+    }
+
+    volume.addEventListener("input", () => setVolume(Number(volume.value) / 100));
+    mute.closest(".drive-audio-volume").addEventListener("wheel", event => {
+        if (!event.deltaY || event.ctrlKey) return;
+        event.preventDefault();
+        const step = event.deltaY < 0 ? 5 : -5;
+        setVolume((Math.round(audio.volume * 100) + step) / 100);
+    }, {passive: false});
     mute.addEventListener("click", () => {
         if (audio.volume === 0) audio.volume = 1;
         else audio.muted = !audio.muted;

@@ -33,6 +33,7 @@ from common_config import install_flask_error_logging
 from audit_logging import install_flask_action_logging, log_service_started
 
 app = Flask(__name__)
+app.config['MAX_CONTENT_LENGTH'] = 2 * 1024**2
 # Необязательная тема из Project/!theme. Для её оформления сайт не зависит от Common.
 try:
     from pathlib import Path as _ThemePath
@@ -285,6 +286,16 @@ def api_note(note_id):
     return jsonify(read_visible_note(note_id))
 
 
+def check_note_size(notes, content, *, excluding=None):
+    size = len(content.encode('utf-8', errors='surrogatepass'))
+    if size > 1024**2:
+        abort(413, description='Записка превышает 1 МиБ')
+    total = sum(len(item.get('content', '').encode('utf-8', errors='surrogatepass'))
+                for item in notes if item is not excluding)
+    if total + size > 16 * 1024**2 or excluding is None and len(notes) >= 5000:
+        abort(413, description='Исчерпан лимит личных записок')
+
+
 @app.route("/api/notes", methods=["POST"])
 def api_create_note():
 
@@ -318,9 +329,11 @@ def api_create_note():
         "updated": created
     }
 
-    update_config(
-        lambda config: config["notes"].append(note)
-    )
+    def add(config):
+        check_note_size(config['notes'], content)
+        config["notes"].append(note)
+
+    update_config(add)
 
     return jsonify(
         note_view(note, current_account())
@@ -352,9 +365,12 @@ def api_update_note(note_id):
         note["title"] = clean_title(
             payload.get("title", note.get("title"))
         )
-        note["content"] = str(
+        content = str(
             payload.get("content", note.get("content", ""))
         )
+        if content != note.get("content", ""):
+            check_note_size(config['notes'], content, excluding=note)
+        note["content"] = content
         note["updated"] = now_text()
 
     config = update_config(update_note)

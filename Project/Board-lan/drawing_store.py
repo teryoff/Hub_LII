@@ -55,6 +55,9 @@ class DrawingStore:
                             raise ValueError('Этот идентификатор уже использован для другого штриха')
                         saved = existing
                         return
+                if (len(document['strokes']) >= 20000 or
+                        len(stroke['points']) + sum(len(item['points']) for item in document['strokes']) > 250000):
+                    raise ValueError('Доска переполнена. Попросите администратора очистить её')
                 document['revision'] += 1
                 saved = dict(stroke, revision=document['revision'])
                 document['strokes'].append(saved)

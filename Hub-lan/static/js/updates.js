@@ -3,6 +3,7 @@
     const panel = get('updates');
     const check = get('updateCheck');
     const install = get('updateInstall');
+    const sourceConfirmation = get('updateSourceConfirmed');
     const result = get('updateResult');
     const resultText = get('updateResultText');
     const groups = [...panel.querySelectorAll('[data-update-kind]')];
@@ -20,6 +21,8 @@
     }
 
     function draw(data) {
+        if (status?.repository !== data.repository || status?.previous_repository !== data.previous_repository
+                || status?.candidate?.id !== data.candidate?.id) sourceConfirmation.checked = false;
         status = data;
         if (data.csrf_token) document.querySelector('meta[name="csrf-token"]').content = data.csrf_token;
         const candidate = data.candidate;
@@ -35,7 +38,8 @@
         previous.hidden = warning.hidden;
         previous.textContent = data.previous_repository || '';
         check.disabled = submitting || !data.can_check;
-        install.disabled = submitting || !data.can_install;
+        get('updateSourceConfirm').hidden = warning.hidden;
+        install.disabled = submitting || !data.can_install || (!warning.hidden && !sourceConfirmation.checked);
         get('updateFiles').hidden = !candidate?.id;
         if (candidate?.id !== lastPlan) {
             lastPlan = candidate?.id;
@@ -110,10 +114,13 @@
     }
 
     check.onclick = () => request('/api/update/check');
+    sourceConfirmation.onchange = () => {
+        install.disabled = submitting || !status?.can_install || Boolean(status.previous_repository && !sourceConfirmation.checked);
+    };
     install.onclick = () => {
-        if (!status?.can_install || !status.candidate) return;
+        if (!status?.can_install || !status.candidate || (status.previous_repository && !sourceConfirmation.checked)) return;
         const {id, sha} = status.candidate;
-        request('/api/update/install', {id, sha, repository: status.repository, sourceChanged: !!status.previous_repository});
+        request('/api/update/install', {id, sha, repository: status.repository, sourceChanged: sourceConfirmation.checked});
     };
     get('settingsMain').addEventListener('settings:tab-change', () => schedule(0));
     schedule(0);

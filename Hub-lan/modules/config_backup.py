@@ -75,6 +75,8 @@ def config_entries(config_dir, backup_dir):
             relative = path.relative_to(config_dir)
             if relative in HOME_FILES or is_sqlite_sidecar(path):
                 continue
+            if relative.parts[0] == 'users' and name.startswith('.musiclan-liked-cover-') and name.endswith('.webp.tmp'):
+                continue
             if (at_root or relative.parts[0] in {'users', 'hub_catalog', 'infolan_catalog', 'homelan_history'}) and (
                 name.endswith(('.json.tmp', '.json.lock'))
                 or at_root and (name in {'log.txt.lock', 'auth_log.txt.lock'}

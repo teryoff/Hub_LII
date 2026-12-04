@@ -28,10 +28,12 @@
     const FAVORITE_TRACKS_FOLDER = ':favorite-tracks:';
     const FAVORITE_TRACKS_LABEL = 'Лайкнутое';
     const FAVORITE_TRACKS_COVER = '/static/icons/icon/liked-tracks.png';
+    const uploadFrames = ['⠙', '⠸', '⠴', '⠦', '⠇', '⠋'];
     const trackCountRules = new Intl.PluralRules('ru');
     const trackCountLabels = {one:'трек',few:'трека',many:'треков',other:'треков'};
     const desktopLayout = window.matchMedia("(min-width:769px)");
     const routes = window.MusicLibraryRoutes;
+    let favoriteCoverUrl = routes.favorite_cover || FAVORITE_TRACKS_COVER;
     let initialNavigation = true;
     let restoringHistory = false;
     const fallbackImage = "/static/icons/icon/music-placeholder.png";
@@ -174,8 +176,9 @@
 
     function renderLikedShortcuts(){
         if(!likedShortcutsContainer || !libraryLikes) return;
+        const shortcuts = libraryLikes.list();
         const fragment = document.createDocumentFragment();
-        libraryLikes.list().forEach(shortcut => {
+        shortcuts.forEach(shortcut => {
             const button = document.createElement("a");
             button.href = libraryUrl(sectionForEntityType(shortcut.type),shortcut.id);
             button.className = "music-library-nav-item music-library-nav-shortcut";
@@ -199,7 +202,7 @@
             fragment.appendChild(button);
         });
         likedShortcutsContainer.replaceChildren(fragment);
-        document.getElementById("musicLibraryShortcutsHeading").hidden = !libraryLikes.list().length;
+        document.getElementById("musicLibraryShortcutsHeading").hidden = likedShortcutsContainer.hidden = !shortcuts.length;
         syncShortcutHearts();
         if(activeSection === 'tracks' && !folderPreviewOpen && activeScope?.mode === 'favorites'){
             renderFavoriteFolders();
@@ -553,7 +556,7 @@
             }
         };
 
-        image.addEventListener("load",update,{once:true});
+        image.addEventListener("load",update);
         if(image.complete && image.naturalWidth){
             update();
         }
@@ -710,6 +713,62 @@
             item.context?.folder_name || item.folder?.split('/').pop() || 'MUSICLAN';
     }
 
+    function setAlbumCover(image, favorites, folder){
+        image.addEventListener('error', () => {
+            image.src = favorites ? FAVORITE_TRACKS_COVER : fallbackImage;
+        }, {once:true});
+        if(favorites) image.dataset.favoriteCover = '';
+        image.src = favorites ? favoriteCoverUrl : playlistIconUrl(folder);
+    }
+
+    function addFavoriteCoverPicker(shell){
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/jpeg,image/png,image/webp';
+        input.hidden = true;
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'ui-button music-favorite-cover-button';
+        button.title = 'Сменить обложку';
+        button.setAttribute('aria-label', button.title);
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg>';
+        const spinner = document.createElement('span');
+        spinner.className = 'music-favorite-cover-spinner';
+        spinner.setAttribute('aria-hidden', 'true');
+        button.append(spinner);
+        button.addEventListener('click', () => input.click());
+        input.addEventListener('change', async () => {
+            const file = input.files[0];
+            input.value = '';
+            if(!file || button.disabled) return;
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            let frame = 0;
+            spinner.textContent = uploadFrames[frame];
+            const timer = setInterval(() => {
+                frame = (frame + 1) % uploadFrames.length;
+                spinner.textContent = uploadFrames[frame];
+            }, 130);
+            try {
+                const response = await fetch(routes.favorite_cover, {method:'PUT',body:file});
+                const data = await response.json().catch(() => ({}));
+                if(!response.ok || !data.ok) throw new Error(data.error || 'Не удалось сохранить обложку');
+                favoriteCoverUrl = `${routes.favorite_cover}?v=${Date.now()}`;
+                content.querySelectorAll('img[data-favorite-cover]').forEach(image => { image.src = favoriteCoverUrl; });
+                ProjectNotice.show('Обложка обновлена', {key:'music-favorite-cover'});
+            } catch(error) {
+                ProjectNotice.error(error.message || 'Не удалось сохранить обложку', {key:'music-favorite-cover'});
+            } finally {
+                clearInterval(timer);
+                spinner.textContent = '';
+                button.removeAttribute('aria-busy');
+                button.disabled = false;
+            }
+        });
+        shell.append(button,input);
+    }
+
     function renderFolderPreview(item,payload,section){
         const favorites = section === 'tracks' && item.folder === FAVORITE_TRACKS_FOLDER;
         if(section === 'tracks' && !favorites && !item.shortcutType){
@@ -737,12 +796,9 @@
         coverShell.className = "music-library-image-shell music-library-album-cover-shell";
         cover.className = "music-library-album-cover";
         cover.fetchPriority = "low";
-        cover.src = favorites ? FAVORITE_TRACKS_COVER : playlistIconUrl(item.folder);
         cover.alt = "";
         protectLibraryImage(cover);
-        cover.addEventListener("error",() => {
-            cover.src = fallbackImage;
-        },{once:true});
+        setAlbumCover(cover,favorites,item.folder);
         applyFolderCoverGradient(hero,cover);
 
         copy.className = "music-library-album-copy";
@@ -770,6 +826,7 @@
         }
         copy.append(kicker,heading,meta,actions);
         coverShell.append(cover);
+        if(favorites) addFavoriteCoverPicker(coverShell);
         hero.append(coverShell,copy);
 
         trackList.className = "music-library-album-tracks";
@@ -893,12 +950,9 @@
         cover.loading = "lazy";
         cover.fetchPriority = "low";
         cover.decoding = "async";
-        cover.src = favorites ? FAVORITE_TRACKS_COVER : playlistIconUrl(item.folder);
         cover.alt = "";
         protectLibraryImage(cover);
-        cover.addEventListener("error",() => {
-            cover.src = fallbackImage;
-        },{once:true});
+        setAlbumCover(cover,favorites,item.folder);
 
         play.type = "button";
         play.className = "ui-button music-library-card-play";

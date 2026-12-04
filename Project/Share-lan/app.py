@@ -1,6 +1,7 @@
 import sys
 import unicodedata
 from flask import Flask
+from flask import abort
 from flask import g
 from flask import render_template
 from flask import send_file
@@ -8,7 +9,9 @@ from pathlib import Path
 from datetime import datetime
 from flask import request
 from flask import jsonify
+from threading import BoundedSemaphore
 from time import time
+from werkzeug.exceptions import RequestEntityTooLarge
 
 sys.path.append(
     str(
@@ -21,8 +24,8 @@ from common_config import get_service_port
 from service_links import install_service_links
 from share_access import install_share_access
 from share_download_feedback import install_download_feedback
-from share_storage import directory_archive, is_link, share_path
-from share_quota import QuotaExceeded, save_upload, storage_lock
+from share_storage import ArchiveSpaceError, directory_archive, is_link, share_path
+from share_quota import QuotaExceeded, save_upload, storage_lock, upload_body_limit
 from common_config import get_service_config
 from share_trash import TrashError, move_to_trash, remove_permanently
 from service_folders import resolve_folder
@@ -44,15 +47,9 @@ except Exception as _theme_error:
 
 SERVICE_ID = "sharelan"
 install_service_links(app)
-install_share_access(app)
-install_download_feedback(app)
 RECENT_FILE_SECONDS = 60 * 60
-
-install_flask_error_logging(
-    app,
-    SERVICE_ID
-)
-install_flask_action_logging(app, SERVICE_ID)
+UPLOAD_SLOT = BoundedSemaphore(1)
+ARCHIVE_SLOT = BoundedSemaphore(1)
 
 
 
@@ -66,6 +63,42 @@ def share_folder():
     if not hasattr(g, 'share_folder'):
         g.share_folder = resolve_share_folder()
     return g.share_folder
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def upload_too_large(_error):
+    return jsonify(success=False, code="UPLOAD_TOO_LARGE",
+                   error="ФАЙЛ НЕ ПОМЕЩАЕТСЯ В КВОТУ ИЛИ НА ДИСК"), 413
+
+
+def prepare_upload():
+    if not UPLOAD_SLOT.acquire(blocking=False):
+        return jsonify(success=False, code="UPLOAD_BUSY",
+                       error="ДРУГАЯ ЗАГРУЗКА ЕЩЁ НЕ ЗАВЕРШЕНА. ПОВТОРИТЕ ПОЗЖЕ"), 503
+    g.share_upload_slot = True
+    try:
+        limit = upload_body_limit(share_folder())
+    except QuotaExceeded:
+        abort(413)
+    except (OSError, TimeoutError):
+        return jsonify(success=False, code="STORAGE_UNAVAILABLE",
+                       error="ХРАНИЛИЩЕ SHARELAN НЕДОСТУПНО. ПОВТОРИТЕ ПОЗЖЕ"), 503
+    request.max_content_length = limit
+    if not limit or request.content_length is not None and request.content_length > limit:
+        abort(413)
+
+
+@app.teardown_request
+def release_upload_slot(_error):
+    if g.pop('share_upload_slot', False):
+        UPLOAD_SLOT.release()
+
+
+install_share_access(app, prepare_upload)
+install_download_feedback(app)
+install_flask_error_logging(app, SERVICE_ID)
+install_flask_action_logging(app, SERVICE_ID)
+
 
 def filename_component(value, fallback):
     value = unicodedata.normalize("NFKC", str(value or "")).strip()
@@ -216,6 +249,7 @@ def api_upload():
     file = request.files.get(
         "file"
     )
+    g.audit_files = {"file": file}
 
     if not file:
 
@@ -309,14 +343,31 @@ def download_file(filename):
         return "NOT FOUND", 404
 
     if path.is_dir():
-
-        archive_file = directory_archive(path)
+        if not ARCHIVE_SLOT.acquire(blocking=False):
+            return "ДРУГАЯ ПАПКА ЕЩЁ УПАКОВЫВАЕТСЯ ИЛИ СКАЧИВАЕТСЯ", 503
+        archive_file = None
+        response_owns_slot = False
         try:
-            return send_file(archive_file, as_attachment=True, download_name=f"{filename}.zip")
-        except BaseException:
-            archive_file.close()
-            raise
+            archive_file = directory_archive(path)
+            response = send_file(archive_file, as_attachment=True, download_name=f"{filename}.zip")
+            response.direct_passthrough = False
+            response.call_on_close(ARCHIVE_SLOT.release)
+            response_owns_slot = True
+            return response
+        except ArchiveSpaceError:
+            return "ДЛЯ АРХИВА НЕ ХВАТАЕТ МЕСТА НА ВРЕМЕННОМ ДИСКЕ", 507
+        except OSError:
+            return "НЕ УДАЛОСЬ ПОДГОТОВИТЬ АРХИВ", 503
+        finally:
+            if not response_owns_slot:
+                try:
+                    if archive_file is not None:
+                        archive_file.close()
+                finally:
+                    ARCHIVE_SLOT.release()
 
+    if not path.is_file():
+        return "NOT FOUND", 404
     return send_file(
         path,
         as_attachment=True

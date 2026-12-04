@@ -174,7 +174,9 @@ def asset_response(book_id, path='', cover=False):
         response = send_file(BytesIO(data), mimetype=asset['mimetype'], download_name='content',
                              conditional=True, etag=asset['etag'], last_modified=asset['modified'])
     response.headers['X-Content-Type-Options'] = 'nosniff'
-    response.headers['Content-Security-Policy'] = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'"
+    response.headers['Content-Security-Policy'] = ("sandbox allow-same-origin; default-src 'self' data: blob:; "
+        "script-src 'none'; style-src 'self' 'unsafe-inline'; base-uri 'none'; "
+        "form-action 'none'; object-src 'none'; frame-ancestors 'self'")
     return response
 
 

@@ -1,5 +1,5 @@
 """Работа с аккаунтами и сессиями независимо от Flask и процессов сервисов."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import secrets
 from time import time_ns
@@ -18,7 +18,9 @@ from service_permissions.wholan import normalize_who_permissions
 from service_permissions.camlan import normalize_cam_permissions
 from account_access_rules import normalize_access_rules
 
-ADMIN_ONLY_SERVICES = frozenset({'logslan'})
+ADMIN_ONLY_SERVICES = frozenset()
+SESSION_AGE = 365 * 24 * 60 * 60
+MAX_SESSIONS = 4096
 
 
 class AccountBanned(Exception):
@@ -108,17 +110,37 @@ def can_access_service(account, service_id):
     )
 
 
+def live_session(row, now):
+    if not isinstance(row, dict):
+        return False
+    try:
+        created = datetime.fromisoformat(row.get('created_at', ''))
+        return now - timedelta(seconds=SESSION_AGE) < created <= now + timedelta(minutes=5)
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
+def prune_sessions(data):
+    now = datetime.now(timezone.utc)
+    sessions = {key: row for key, row in data['sessions'].items() if live_session(row, now)}
+    data['sessions'] = {key: row for key, row in sessions.items()
+                        if not row.get('parent') or row['parent'] in sessions}
+    data['handoffs'] = {key: row for key, row in data.get('handoffs', {}).items()
+                        if row['parent'] in data['sessions'] and row['expires_at'] > now.timestamp()}
+
+
 def resolve_session(token):
     if (not isinstance(token, str) or len(token) != 64
             or any(c not in "0123456789abcdef" for c in token)):
         return None
     sessions = load_named_config("hub_sessions", SESSIONS_DEFAULT).get("sessions")
     saved = sessions.get(digest(token)) if isinstance(sessions, dict) else None
-    if not isinstance(saved, dict) or not isinstance(saved.get("user_id"), str):
+    now = datetime.now(timezone.utc)
+    if not live_session(saved, now) or not isinstance(saved.get("user_id"), str):
         return None
     if saved.get('parent'):
         parent = sessions.get(saved['parent'])
-        if (not isinstance(parent, dict) or parent.get('parent')
+        if (not live_session(parent, now) or parent.get('parent')
                 or parent.get('user_id') != saved['user_id']
                 or parent.get('password_stamp') != saved.get('password_stamp')):
             return None
@@ -165,8 +187,11 @@ def login_with_password(username, password, previous_token="", *, admin_only=Fal
         # Вход, начатый до общего сброса сессий, не должен создавать сессию после сброса.
         if data.get("generation", 0) != generation:
             return
+        prune_sessions(data)
         if previous_token:
             _remove_session_family(data, digest(previous_token))
+        if len(data['sessions']) >= MAX_SESSIONS:
+            return
         data["sessions"][digest(token)] = {
             "user_id": user_id,
             "password_stamp": _session_stamp(user),

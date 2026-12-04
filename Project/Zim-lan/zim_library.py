@@ -146,6 +146,8 @@ class ZimLibrary:
                             return {'redirect': target.path}
                     raise ValueError('Cyclic archive redirect')
                 item = entry.get_item()
+            if item.size > 64 * 1024**2:
+                raise ValueError('Запись ZIM превышает 64 МиБ')
             stat = self._files[book_id][1]
             return dict(content=None if head else bytes(item.content), mimetype=item.mimetype,
                         size=item.size, path=item.path, modified=stat[0] / 1e9,

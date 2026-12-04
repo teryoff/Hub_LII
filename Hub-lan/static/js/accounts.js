@@ -410,14 +410,11 @@
                 addRule(homeRow, 'home_relays', 'VPS УВЕДОМЛЕНИЙ');
                 addScope(homeRow, 'home_rooms', 'Комнаты');
                 addScope(homeRow, 'home_scenarios', 'Сценарии');
-                const financeRow = simpleRow('FINANCELAN');
-                for (const [key, label] of [['read','ПРОСМОТР'], ['edit','ДОБАВЛЕНИЕ И ИЗМЕНЕНИЕ'],
-                    ['delete','УДАЛЕНИЕ'], ['import','ИМПОРТ'], ['export','ЭКСПОРТ']]) addRule(financeRow, `finance_${key}`, label);
                 const noteRow = simpleRow('NOTELAN');
                 addRule(noteRow, 'note_publish', 'ПУБЛИКОВАТЬ ЗАПИСКИ');
                 const boardRow = simpleRow('BOARDLAN');
                 addRule(boardRow, 'board_draw', 'РИСОВАТЬ');
-                const extraRows = [financeRow, noteRow, boardRow, photoRow];
+                const extraRows = [noteRow, boardRow, photoRow];
                 save.onclick = async () => {
                     if(!Number.isFinite(photoQuota) || photoQuota < 0){
                         ProjectNotice.error('Укажите неотрицательный объём PhotoLAN; 0 — без ограничения',{key:'photo-quota'}); photoInput.focus(); return;

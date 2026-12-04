@@ -74,12 +74,12 @@ def install_auth(app):
                 return jsonify(error="Запрос с другого сайта запрещён"), 403
         if request.endpoint == MODULE_GATEWAY and request.method == 'POST':
             return None  # Шлюз сам проверяет одноразовое подтверждение формы и сессию.
-        if request.endpoint in {"login", "music_client_login"}:
+        if request.endpoint == "login":
             return None
         if current_account():
             if not g.account["is_admin"]:
                 action = ENDPOINT_ACTIONS.get(request.endpoint)
-                if request.endpoint not in {"index", "api_sites", "api_status", "logout", MODULE_GATEWAY} and action is None:
+                if request.endpoint not in {"index", "api_sites", "api_status", "api_module_icon", "logout", MODULE_GATEWAY} and action is None:
                     g.auth_audit = {"action": "ACCESS_DENIED", "reason": "admin_required"}
                     abort(404)
                 if action is not None and (not g.account["hub_permissions"].get(action)
@@ -94,8 +94,7 @@ def install_auth(app):
             return jsonify(error="Необходим вход", login_url=url_for("login")), 401
         return redirect(url_for("login", next=next_path(request.full_path.rstrip("?"))))
 
-    client_csrf = install_csrf(app, COOKIE_NAME, exempt_actions={(MODULE_GATEWAY, 'POST')})
-    app.extensions['hub_csrf_token'] = client_csrf
+    app.extensions['hub_csrf_token'] = install_csrf(app, COOKIE_NAME, exempt_actions={(MODULE_GATEWAY, 'POST')})
     install_account_routes(app)
 
     @app.before_request
@@ -181,50 +180,6 @@ def install_auth(app):
         if wait:
             response.headers["Retry-After"] = str(wait)
         return response
-
-    @app.route("/api/client/music/session", methods=["GET", "POST"])
-    def music_client_login():
-        if request.method == "GET":
-            return jsonify(csrf_token=client_csrf())
-
-        data = request.get_json(silent=True)
-        if not isinstance(data, dict):
-            return jsonify(error="Ожидается JSON"), 400
-        username, password = data.get("username"), data.get("password")
-        state = data.get("state", "")
-        if (not isinstance(username, str) or not isinstance(password, str)
-                or not 1 <= len(username.strip()) <= 512 or not 1 <= len(password) <= 1024
-                or not isinstance(state, str) or len(state) > 64):
-            return jsonify(error="Проверь логин и пароль"), 400
-        account = current_account()
-        if account and not can_logout(account):
-            return jsonify(error="Смена этой учётной записи запрещена"), 403
-        token, wait, blocked, ban = attempt_login(request.remote_addr or "unknown", username.strip(), password)
-        if ban:
-            g.auth_audit = {"action": "LOGIN", "mode": "user", "username": username.strip(),
-                            "reason": "account_banned", "target_id": "musiclan"}
-            return jsonify(error=str(ban), code="account_banned", expires_at_ms=ban.ban['expires_at_ms']), 403
-        if not token:
-            g.auth_audit = {"action": "LOGIN", "mode": "user", "username": username.strip(),
-                            "reason": "cooldown" if blocked else "invalid_credentials",
-                            "retry_after": wait, "target_id": "musiclan"}
-            response = jsonify(error="Слишком много попыток входа" if blocked else "Неверный логин или пароль",
-                               retry_after=wait)
-            if wait:
-                response.headers["Retry-After"] = str(wait)
-            return response, 429 if blocked else 401
-        account = resolve_session(token)
-        if not can_access_service(account, "musiclan"):
-            revoke_session(token)
-            g.auth_token = None
-            g.auth_audit = {"action": "ACCESS_DENIED", "reason": "service_not_allowed", "target_id": "musiclan"}
-            return jsonify(error="Нет доступа к MusicLAN"), 403
-        g.auth_token = token
-        g.account = account
-        g.auth_audit = {"action": "LOGIN", "mode": "admin" if account["is_admin"] else "user",
-                        "user_id": account["user_id"], "username": account["username"], "target_id": "musiclan"}
-        handoff = finish_login(token, "musiclan", "/", state)
-        return jsonify(ok=True, handoff=handoff.location if handoff else None)
 
     @app.post("/api/sessions/reset")
     def reset_all_sessions():

@@ -120,6 +120,9 @@ def install_update_routes(app, root=ROOT):
                 if (not checked.get('allowed') or data.get('repository') != url or checked.get('repository') != url
                         or data.get('id') != checked['id'] or data.get('sha') != checked['sha']):
                     raise UpdateError('Подтверждённый адрес или SHA устарел. Проверьте обновления ещё раз')
+                previous = get(db, 'installed_source') or get(db, 'first_source')
+                if previous and previous != url and data.get('sourceChanged') is not True:
+                    raise UpdateError('Подтвердите смену источника обновлений')
                 queue(db, 'install', url, plan=checked['id'], port=load_settings()['hub']['port'], python=sys.executable)
         except UpdateError as error:
             return jsonify(error=str(error)), 409

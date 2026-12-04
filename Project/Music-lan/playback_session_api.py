@@ -41,6 +41,8 @@ def create_playback_session_blueprint(
                 return jsonify({"deleted": True})
 
             payload = request.get_json(silent=True) or {}
+            if not isinstance(payload, dict):
+                raise PlaybackSessionError("invalid_payload")
             queue = payload.get("queue")
             if not isinstance(queue, list):
                 raise PlaybackSessionError("queue_must_be_a_list")
@@ -73,6 +75,8 @@ def create_playback_session_blueprint(
     def playback_session_control(session_id: str):
         payload = request.get_json(silent=True) or {}
         try:
+            if not isinstance(payload, dict):
+                raise PlaybackSessionError("invalid_payload")
             return jsonify(manager.control(
                 session_id,
                 payload.get("action", ""),

@@ -66,7 +66,7 @@ from modules.updates import install_update_routes, update_in_progress
 from modules.start_guard import serialize_starts, serialize_lifecycle
 from modules.autostart import AutostartSupervisor
 from modules.config_backup import create_backup
-from modules.module_manager import ModuleManager, install_module_routes
+from modules.module_manager import ModuleManager, install_module_routes, module_icon_url
 from modules.module_gateway import ENDPOINT as MODULE_GATEWAY, gateway_restart_environment, install_module_gateway
 
 
@@ -130,6 +130,7 @@ def prepare_site_for_api(site, local_ip):
         "SERVICE"
     )
     site["description"] = site.get("description") or ""
+    site["icon_url"] = module_icon_url(site)
 
     if get_site_port(site) is None:
         for key in ('port', 'host', 'url'):
@@ -155,7 +156,7 @@ def prepare_site_for_api(site, local_ip):
 def public_site_fields(site):
     if g.account["is_admin"]:
         return site
-    keys = {"id", "name", "title", "description", "category", "icon", "host", "port", "url"}
+    keys = {"id", "name", "title", "description", "category", "icon", "icon_url", "host", "port", "url"}
     return {key: value for key, value in site.items() if key in keys}
 
 
@@ -335,6 +336,7 @@ def validate_hub_start_guard():
 validate_hub_start_guard()
 
 app = Flask(__name__)
+app.config['MAX_CONTENT_LENGTH'] = 1024 * 1024
 
 
 @app.template_global()
@@ -488,6 +490,8 @@ def api_set_autostart():
     payload = request.get_json(
         silent=True
     ) or {}
+    if not isinstance(payload, dict):
+        return jsonify(error="Некорректный запрос"), 400
     raw_ids = payload.get("ids")
     enabled = payload.get("enabled")
 
@@ -685,6 +689,7 @@ def api_service_uptimes():
             "id": identity,
             "name": site.get("name") or site.get("title") or identity,
             "description": site.get("description") or "",
+            "icon_url": module_icon_url(site),
             "state": state,
             "uptime_seconds": max(0, int(now - created)) if running and created is not None else None,
             "manageable": identity in targets,
@@ -1132,10 +1137,6 @@ def settings_page():
     return render_template(
         "settings.html"
     )
-
-def autostart_sites():
-    autostart_supervisor.tick()
-
 
 def delayed_autostart_sites():
     while update_in_progress():

@@ -46,5 +46,13 @@ def send_preview_file(path: Path, kind: str):
         response.headers.setdefault("Accept-Ranges", "bytes")
     if kind == "pdf":
         response.headers["X-Content-Type-Options"] = "nosniff"
+    if kind == "html" or path.suffix.lower() == ".svg":
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Content-Security-Policy"] = (
+            "sandbox allow-scripts; default-src 'self' data:; "
+            "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+            "connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"
+            if kind == "html" else "default-src 'none'; sandbox"
+        )
 
     return response

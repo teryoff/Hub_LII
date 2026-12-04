@@ -1,10 +1,9 @@
 import mimetypes
 import os
 import re
+import shutil
 import stat
 import tempfile
-import threading
-import uuid
 import zipfile
 from common_config import DRIVELAN_CONFIG_DEFAULT as DEFAULT_CONFIG
 from config_errors import JsonStructureError
@@ -251,7 +250,7 @@ class DriveStorage:
 
     @staticmethod
     def unique_path(path):
-        if not path.exists():
+        if not path.exists() and not path.is_symlink():
             return path
 
         stem = path.stem
@@ -260,7 +259,7 @@ class DriveStorage:
 
         while True:
             candidate = path.with_name(f"{stem} ({index}){suffix}")
-            if not candidate.exists():
+            if not candidate.exists() and not candidate.is_symlink():
                 return candidate
             index += 1
 
@@ -269,23 +268,19 @@ class DriveStorage:
             raise DriveError("DriveLAN is read-only", 403)
 
     def build_archive(self, source):
-        archive_dir = Path(tempfile.gettempdir()) / "drivelan"
-        archive_dir.mkdir(parents=True, exist_ok=True)
-        archive_path = archive_dir / f"{source.name}-{uuid.uuid4().hex}.zip"
-
+        archive_dir = Path(tempfile.gettempdir())
+        output = tempfile.TemporaryFile(dir=archive_dir)
         compression = zipfile.ZIP_DEFLATED if source.is_dir() else zipfile.ZIP_STORED
-        with zipfile.ZipFile(archive_path, "w", compression=compression) as archive:
-            if source.is_file():
-                archive.write(source, source.name)
-            else:
-                for item in source.rglob("*"):
-                    try:
-                        if item.is_file() and not self.is_link_like(item):
-                            archive.write(item, item.relative_to(source.parent))
-                    except OSError:
+        try:
+            with zipfile.ZipFile(output, "w", compression=compression) as archive:
+                for item in (source.rglob("*") if source.is_dir() else (source,)):
+                    if self.is_link_like(item) or not item.is_file():
                         continue
-
-        cleanup_timer = threading.Timer(1800, lambda: archive_path.unlink(missing_ok=True))
-        cleanup_timer.daemon = True
-        cleanup_timer.start()
-        return archive_path
+                    size = item.stat().st_size
+                    if shutil.disk_usage(archive_dir).free < size + size // 100 + 64 * 1024**2:
+                        raise DriveError('На временном диске не хватает места для ZIP', 507)
+                    archive.write(item, item.relative_to(source.parent))
+        except BaseException:
+            output.close()
+            raise
+        return output

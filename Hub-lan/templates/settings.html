@@ -273,9 +273,8 @@
                 </div>
             </div>
         </section>
-        <section class="module-section" aria-labelledby="module-installed-title">
+        <section id="moduleInstalled" class="module-section" aria-labelledby="module-installed-title" hidden>
             <div class="hub-heading"><h2 id="module-installed-title">Установленные модули</h2></div>
-            {{ hub_placeholder('modulePlaceholder', 'Загрузка модулей', 'Модули ещё не установлены') }}
             <div id="moduleCards" class="settings-card-grid"></div>
         </section>
         <section class="module-section" aria-labelledby="module-journal-title">
@@ -315,6 +314,10 @@
                     </dd>
                 </div>
             </dl>
+            <label id="updateSourceConfirm" class="module-check" hidden>
+                <input id="updateSourceConfirmed" type="checkbox">
+                <span>Подтверждаю смену репозитория</span>
+            </label>
             <div class="settings-actions">
                 <button id="updateCheck" class="ui-button" type="button" disabled>ПРОВЕРИТЬ ОБНОВЛЕНИЯ</button>
                 <button id="updateInstall" class="ui-button" type="button" disabled aria-haspopup="dialog">УСТАНОВИТЬ ОБНОВЛЕНИЕ</button>
@@ -376,14 +379,14 @@
 </dialog>
 <script src="{{ url_for('static', filename='js/admin-confirm.js') }}?v=20261203-modules"></script>
 <script src="{{ url_for('static', filename='js/settings-nav.js') }}?v=20261202-update"></script>
-<script src="{{ url_for('static', filename='js/settings.js') }}?v=20261201-hub-states"></script>
-<script src="{{ url_for('static', filename='js/card-icons.js') }}?v=20261130-service-monitor"></script>
-<script src="{{ url_for('static', filename='js/service-monitor.js') }}?v=20261201-hub-states"></script>
+<script src="{{ url_for('static', filename='js/settings.js') }}?v=37.19"></script>
+<script src="{{ url_for('static', filename='js/card-icons.js') }}?v=37.16"></script>
+<script src="{{ url_for('static', filename='js/service-monitor.js') }}?v=37.16"></script>
 <script src="{{ url_for('static', filename='js/catalog-settings.js') }}?v=20261201-catalog-size"></script>
-<script src="{{ url_for('static', filename='js/accounts.js') }}?v=20261201-dialog-dismiss"></script>
+<script src="{{ url_for('static', filename='js/accounts.js') }}?v=20261204-service-permissions"></script>
 <script src="{{ url_for('static', filename='js/journals.js') }}?v=20261201-journal-clear"></script>
-<script src="{{ url_for('static', filename='js/updates.js') }}?v=5"></script>
-<script src="{{ url_for('static', filename='js/modules.js', v='37.12') }}"></script>
+<script src="{{ url_for('static', filename='js/updates.js') }}?v=37.19"></script>
+<script src="{{ url_for('static', filename='js/modules.js', v='37.13') }}"></script>
 
 </body>
 </html>

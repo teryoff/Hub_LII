@@ -1,7 +1,7 @@
-import { downloadUrl, endpoint, fileUrl, requestJson } from "./drive-api.js";
-import { createDriveAudioPlayer } from "./drive-audio-player.js?v=20261203-track-card";
+import { endpoint, fileUrl, requestJson } from "./drive-api.js";
+import { createDriveAudioPlayer } from "./drive-audio-player.js?v=20261203-sequential";
 import { createTextEditor } from "./drive-text-editor.js?v=20261203-save-label";
-import { mountDriveVideo } from "./drive-video-player.js";
+import { mountDriveVideo } from "./drive-video-player.js?v=20261203-timeline";
 import { createElement, formatBytes, formatDate, typeLabel } from "./drive-utils.js";
 
 const SUPPORTED = new Set(["image", "video", "audio", "pdf", "html", "text"]);
@@ -21,7 +21,7 @@ function assetButton(label, action) {
     return button;
 }
 
-export function createPreview({panel, folderTitle, title, subtitle, content, footer, statusTemplate, downloadButton, openOriginal, canDownload}) {
+export function createPreview({panel, folderTitle, title, subtitle, content, footer, statusTemplate, downloadButton, openOriginal, canDownload, onDownload}) {
     const workspace = panel.parentElement;
     let request = null, player = null;
     let returnFocus = null, folderScroll = 0;
@@ -79,7 +79,7 @@ export function createPreview({panel, folderTitle, title, subtitle, content, foo
                 info.modified ? formatDate(info.modified) : ""].filter(Boolean).join(" · ");
             if (canDownload) {
                 downloadButton.hidden = false;
-                downloadButton.onclick = () => location.assign(downloadUrl(root.id, info.path));
+                downloadButton.onclick = () => onDownload(root, info);
             }
         };
         updateMeta(entry);

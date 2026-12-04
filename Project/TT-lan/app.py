@@ -18,7 +18,7 @@ sys.path.append(
 
 from common_config import get_service_config
 from media_page_routes import feed_page, install_media_pages
-from service_folders import resolve_folders
+from service_folders import resolve_folders, plain_media_file
 from service_links import install_service_links
 from service_auth import install_service_auth
 from tt_storage import read_preferences, set_liked, dislike_video, browser_storage_prefix
@@ -101,19 +101,16 @@ VIDEOS_CACHE_SIGNATURE = None
 FOLDERS_AVAILABLE = False
 VIDEOS_CACHE_LOCK = Lock()
 
-MEDIA_EXTENSIONS = {
-
-    ".mp4",
-    ".webm",
-    ".mov",
-    ".mkv",
-
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".webp",
-    ".gif"
-
+MEDIA_TYPES = {
+    ".mp4": "video/mp4",
+    ".webm": "video/webm",
+    ".mov": "video/quicktime",
+    ".mkv": "video/x-matroska",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
 }
 
 
@@ -123,28 +120,22 @@ def scan_videos():
     global VIDEOS_CACHE_SIGNATURE
 
     with VIDEOS_CACHE_LOCK:
-        available_folders = [
-            folder
-            for folder in active_media_roots()
-            if folder.is_dir()
-        ]
-        signature = tuple((str(folder), folder.stat().st_mtime_ns) for folder in available_folders)
-        if VIDEOS_CACHE is not None and VIDEOS_CACHE_SIGNATURE == signature:
-            return VIDEOS_CACHE.copy()
-        VIDEOS_CACHE_SIGNATURE = signature
-        FOLDERS_AVAILABLE = bool(available_folders)
-        if not available_folders:
-            VIDEOS_CACHE = []
-            return []
-
         videos_by_name = {}
-        for folder in available_folders:
-            for file in folder.iterdir():
-                if file.is_file() and file.suffix.lower() in MEDIA_EXTENSIONS:
-                    videos_by_name.setdefault(file.name.casefold(), file.name)
-
+        try:
+            folders = [folder for folder in active_media_roots() if folder.is_dir()]
+            signature = tuple((str(folder), folder.stat().st_mtime_ns) for folder in folders)
+            if VIDEOS_CACHE is not None and VIDEOS_CACHE_SIGNATURE == signature:
+                return VIDEOS_CACHE.copy()
+            for folder in folders:
+                for file in folder.iterdir():
+                    if file.suffix.lower() in MEDIA_TYPES and not file.is_symlink() and file.is_file():
+                        videos_by_name.setdefault(file.name.casefold(), file.name)
+        except OSError:
+            return (VIDEOS_CACHE or []).copy()
         videos = sorted(videos_by_name.values(), key=str.casefold)
         VIDEOS_CACHE = videos
+        VIDEOS_CACHE_SIGNATURE = signature
+        FOLDERS_AVAILABLE = bool(folders)
         return videos.copy()
 
 
@@ -220,36 +211,22 @@ def request_filename():
     "/video/<path:name>"
 )
 def video(name):
-    if Path(name).name != name:
+    mime = MEDIA_TYPES.get(Path(name).suffix.lower())
+    if mime is None:
         abort(404)
+    return serve_media(name, mime)
 
-    for root in active_media_roots():
-        if not root.is_dir():
-            continue
-
-        file_path = (root / name).resolve()
-        if file_path.parent == root and file_path.is_file():
-            return send_file(file_path)
-
-    abort(404)
-
-def download_video(name):
-    if (Path(name).name != name or Path(name).suffix.lower() != ".mp4"
-            or any(c in name for c in ("/", "\\", ":"))
+def serve_media(name, mime, *, attachment=False):
+    if (Path(name).name != name or any(c in name for c in ("/", "\\", ":"))
             or any(ord(c) < 32 or ord(c) == 127 for c in name)):
         abort(404)
 
     for root in active_media_roots():
-        try:
-            root = root.resolve()
-            file_path = (root / name).resolve()
-            if file_path.parent != root or not file_path.is_file():
-                continue
-        except (OSError, RuntimeError, ValueError):
-            continue
-        return send_file(file_path, mimetype="video/mp4", as_attachment=True,
-                         download_name=name)
-
+        file_path = plain_media_file(root, name)
+        if file_path is not None:
+            response = send_file(file_path, mimetype=mime, as_attachment=attachment, download_name=name)
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            return response
     abort(404)
 
 
@@ -264,7 +241,10 @@ def favicon():
 def index(page_path=''):
 
     if page_path.endswith('/'):
-        return download_video(page_path[:-1])
+        filename = page_path[:-1]
+        if Path(filename).suffix.lower() != ".mp4":
+            abort(404)
+        return serve_media(filename, "video/mp4", attachment=True)
 
     return render_template(
         "index.html",

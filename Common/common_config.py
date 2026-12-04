@@ -7,6 +7,7 @@ import json
 import os
 import re
 import stat
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -22,13 +23,11 @@ CONFIG_DIR = Path(
 PROJECT_ROOT = SOURCE_CONFIG_DIR.parent
 
 CONFIG_FILE = CONFIG_DIR / "config.json"
-LYDKA_CONFIG_FILE = CONFIG_DIR / "lydka.json"
 SITES_FILE = CONFIG_DIR / "sites.json"
 SERVICE_TITLES_FILE = CONFIG_DIR / "service_titles.json"
 LOG_FILE = CONFIG_DIR / "log.txt"
 SETTINGS_FILE = CONFIG_DIR / "settings.json"
 DRIVELAN_CONFIG_FILE = CONFIG_DIR / "drivelan.json"
-FINANCELAN_CONFIG_FILE = CONFIG_DIR / "financelan.json"
 WHOLAN_CONFIG_FILE = CONFIG_DIR / "wholan.json"
 INFOLAN_CONFIG_FILE = CONFIG_DIR / "infolan.json"
 INFOLAN_CATALOG_DIR = CONFIG_DIR / "infolan_catalog"
@@ -59,12 +58,10 @@ from config_defaults import (
     CAMLAN_CONFIG_DEFAULT,
     CHATLAN_CONFIG_DEFAULT,
     CONFIG_DEFAULT,
-    LYDKA_CONFIG_DEFAULT,
     SITES_DEFAULT,
     SERVICE_TITLES_DEFAULT,
     SETTINGS_DEFAULT,
     DRIVELAN_CONFIG_DEFAULT,
-    FINANCELAN_CONFIG_DEFAULT,
     NOTELAN_CONFIG_DEFAULT,
     TTLAN_USER_CONFIG_DEFAULT,
     MUSICLAN_USER_CONFIG_DEFAULT,
@@ -88,12 +85,10 @@ from config_defaults import (
 
 JSON_FILE_DEFAULTS = {
     CONFIG_FILE: CONFIG_DEFAULT,
-    LYDKA_CONFIG_FILE: LYDKA_CONFIG_DEFAULT,
     SITES_FILE: SITES_DEFAULT,
     SERVICE_TITLES_FILE: SERVICE_TITLES_DEFAULT,
     SETTINGS_FILE: SETTINGS_DEFAULT,
     DRIVELAN_CONFIG_FILE: DRIVELAN_CONFIG_DEFAULT,
-    FINANCELAN_CONFIG_FILE: FINANCELAN_CONFIG_DEFAULT,
     WHOLAN_CONFIG_FILE: WHOLAN_CONFIG_DEFAULT,
     INFOLAN_CONFIG_FILE: INFOLAN_CONFIG_DEFAULT,
     INFOLAN_DISK_HEALTH_FILE: INFOLAN_DISK_HEALTH_DEFAULT,
@@ -254,6 +249,11 @@ def json_file_lock(path: str | Path):
             fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
 
+def _private_json(path):
+    return path in {HUB_ACCOUNTS_FILE, HUB_SESSIONS_FILE, HOMELAN_SECRETS_FILE,
+                    INFOLAN_CONFIG_FILE, CAMLAN_CONFIG_FILE}
+
+
 def _save_json_unlocked(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(
@@ -264,20 +264,28 @@ def _save_json_unlocked(path: Path, data: Any) -> None:
     )
 
     temp_path = path.with_name(f"{path.name}.tmp")
-    with open(temp_path, "w", encoding=JSON_ENCODING_WRITE) as file:
-        file.write(f"{text}\n")
-        file.flush()
-        os.fsync(file.fileno())
-    # Сканеры Windows и чтение атрибутов могут ненадолго удерживать исходный или целевой файл.
-    # Повторяем только атомарную замену файла. Запись данных и вызов обработчика транзакции не повторяем.
-    for attempt in range(6):
-        try:
-            temp_path.replace(path)
-            break
-        except PermissionError as error:
-            if os.name != "nt" or getattr(error, "winerror", None) not in {5, 32, 33} or attempt == 5:
-                raise
-            time.sleep(0.02 * (2 ** attempt))
+    if _private_json(path) and os.name == 'posix':
+        descriptor, name = tempfile.mkstemp(prefix=f'{path.name}.', suffix='.tmp', dir=path.parent)
+        temp_path = Path(name)
+        output = os.fdopen(descriptor, 'w', encoding=JSON_ENCODING_WRITE)
+    else:
+        output = open(temp_path, "w", encoding=JSON_ENCODING_WRITE)
+    try:
+        with output as file:
+            file.write(f"{text}\n")
+            file.flush()
+            os.fsync(file.fileno())
+        # Сканеры Windows могут ненадолго удерживать файл. Повторяем только атомарную замену.
+        for attempt in range(6):
+            try:
+                temp_path.replace(path)
+                break
+            except PermissionError as error:
+                if os.name != "nt" or getattr(error, "winerror", None) not in {5, 32, 33} or attempt == 5:
+                    raise
+                time.sleep(0.02 * (2 ** attempt))
+    finally:
+        temp_path.unlink(missing_ok=True)
 
 
 def _prepare_document(path, data, fallback):
@@ -301,7 +309,15 @@ def _read_json_unlocked(path: Path, fallback: Any, *, prepare=None) -> tuple[Any
         return prepare(get_json_default(path, fallback)), True
 
     try:
-        text = path.read_text(encoding=JSON_ENCODING_READ).strip()
+        if _private_json(path) and os.name == 'posix':
+            descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(descriptor, encoding=JSON_ENCODING_READ) as file:
+                if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
+                    raise OSError('Sensitive configuration must be a regular file')
+                os.fchmod(file.fileno(), 0o600)
+                text = file.read().strip()
+        else:
+            text = path.read_text(encoding=JSON_ENCODING_READ).strip()
         if not text:
             return prepare(get_json_default(path, fallback)), True
         data = json.loads(text)
@@ -889,32 +905,6 @@ def update_service_config(service_id: str, callback: Any, default: Any = None) -
     if not callable(callback):
         raise TypeError('JSON update callback must be callable')
     return _service_config_operation(service_id, default, callback)
-
-
-def get_lydka_config(default: Any = None) -> dict[str, Any]:
-    data = load_json(
-        LYDKA_CONFIG_FILE,
-        LYDKA_CONFIG_DEFAULT if default is None else default,
-    )
-    if not isinstance(data, dict):
-        raise RuntimeError(
-            f"Invalid JSON shape: {LYDKA_CONFIG_FILE} must contain an object"
-        )
-    return data
-
-
-def set_lydka_config(value: dict[str, Any]) -> None:
-    if not isinstance(value, dict):
-        raise ValueError("LYDKA config must be an object")
-    save_json(LYDKA_CONFIG_FILE, value)
-
-
-def update_lydka_config(callback: Any, default: Any = None) -> dict[str, Any]:
-    return update_json(
-        LYDKA_CONFIG_FILE,
-        callback,
-        LYDKA_CONFIG_DEFAULT if default is None else default,
-    )
 
 
 def get_service_port(service_id: str) -> int:

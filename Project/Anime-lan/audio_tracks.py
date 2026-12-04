@@ -1,4 +1,5 @@
 """Выбор аудиодорожки с ограниченными по размеру и повторно используемыми версиями MP4."""
+from concurrent.futures import Future
 import hashlib
 import json
 import os
@@ -88,6 +89,10 @@ class AudioCancelled(Exception):
     pass
 
 
+class AudioProbeBusy(Exception):
+    pass
+
+
 def wait_for_conversion(process, cancelled):
     deadline = time.monotonic() + 1800
     try:
@@ -121,6 +126,7 @@ class AudioRenditions:
         self.tasks = {}
         self.cancelled = {}
         self.metadata = {}
+        self.pending_probes = {}
         self.worker = threading.Semaphore(1)
 
     def fingerprint(self, file):
@@ -133,14 +139,30 @@ class AudioRenditions:
         key = self.fingerprint(file)
         with self.lock:
             cached = self.metadata.get(key)
-        if cached is not None:
-            return cached
-        tracks = run_probe(file, self.encoder, self.probe)
-        with self.lock:
-            if len(self.metadata) >= 128:
-                self.metadata.pop(next(iter(self.metadata)))
-            self.metadata[key] = tracks
-        return tracks
+            if cached is not None:
+                return cached
+            pending = self.pending_probes.get(key)
+            owns_probe = pending is None
+            if owns_probe:
+                if len(self.pending_probes) >= 2:
+                    raise AudioProbeBusy()
+                pending = self.pending_probes[key] = Future()
+        if not owns_probe:
+            return pending.result()
+        try:
+            tracks = run_probe(file, self.encoder, self.probe)
+            with self.lock:
+                if len(self.metadata) >= 128:
+                    self.metadata.pop(next(iter(self.metadata)))
+                self.metadata[key] = tracks
+            pending.set_result(tracks)
+            return tracks
+        except BaseException as error:
+            pending.set_exception(error)
+            raise
+        finally:
+            with self.lock:
+                self.pending_probes.pop(key, None)
 
     def output(self, file, track):
         return self.cache / f"{self.fingerprint(file)}-{track}.mp4"
@@ -213,16 +235,21 @@ class AudioRenditions:
                     task["cancel"].set()
             return {"state": "cancelled", "shared": shared}
 
-    def prune(self, reserve=0, keep=None):
+    def prune(self, reserve):
         # Текущий создаваемый файл уже учтён в reserve. При очистке его нужно сохранить.
+        cutoff = time.time() - 3600
+        for part in self.cache.glob("*.part.mp4"):
+            try:
+                if part.lstat().st_mtime < cutoff:
+                    part.unlink()
+            except OSError:
+                pass
         files = sorted((p for p in self.cache.glob("*.mp4")
                         if not p.name.endswith(".part.mp4")), key=lambda p: p.stat().st_mtime)
         total = sum(p.stat().st_size for p in files)
         for path in files:
             if total + reserve <= self.limit:
                 break
-            if path == keep:
-                continue
             try:
                 size = path.stat().st_size
                 path.unlink()
@@ -232,9 +259,8 @@ class AudioRenditions:
         if total + reserve > self.limit:
             raise RuntimeError("Audio cache is full; increase audio_cache_mb")
 
-    def convert(self, file, track, output, task=None):
+    def convert(self, file, track, output, task):
         temporary = output.with_name(f"{output.stem}-{uuid.uuid4().hex}.part.mp4")
-        task = task if task is not None else {"cancel": threading.Event()}
         cancelled = task["cancel"]
         try:
             if cancelled.is_set():
@@ -329,6 +355,8 @@ def install_audio_routes(app, config, service_id, resolve_file):
         file = source()
         try:
             return jsonify(tracks=store.tracks(file), available=bool(store.encoder))
+        except AudioProbeBusy:
+            return jsonify(error="Audio analysis is busy; try again", tracks=[], available=False), 503
         except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as error:
             return jsonify(error=str(error), tracks=[], available=False), 503
 
@@ -343,6 +371,8 @@ def install_audio_routes(app, config, service_id, resolve_file):
                 state["url"] = url_for("audio_media", folder=request.args["folder"],
                                        episode=request.args["episode"], track=track)
             return jsonify(state)
+        except AudioProbeBusy:
+            return jsonify(state="busy")
         except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as error:
             return jsonify(state="error", error=str(error)), 400
 

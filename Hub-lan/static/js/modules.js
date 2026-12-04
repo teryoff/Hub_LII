@@ -5,6 +5,7 @@
     const form = get('moduleSourceForm');
     const install = get('moduleInstall');
     const sourceConfirmed = get('moduleSourceConfirmed');
+    const installed = get('moduleInstalled');
     const grid = get('moduleCards');
     let state, timer, loading = false, submitting = false;
     let lastCards, lastLog, planId;
@@ -48,6 +49,7 @@
         const signature = JSON.stringify([records, busy]);
         if (signature === lastCards) return;
         lastCards = signature;
+        installed.hidden = records.length === 0;
         const purge = new Set([...grid.querySelectorAll('article')].filter(card => card.querySelector('input').checked).map(card => card.dataset.id));
         grid.replaceChildren(...records.map(site => {
             const card = get('moduleCard').content.firstElementChild.cloneNode(true);
@@ -78,7 +80,6 @@
         const busy = data.busy || submitting;
         form.querySelector('button').disabled = busy;
         drawCandidate(data.candidate, busy);
-        get('modulePlaceholder').dataset.state = data.modules.length ? 'ready' : 'empty';
         drawCards(data.modules, busy);
         const logSignature = JSON.stringify(data.entries);
         if (lastLog !== logSignature) {
@@ -113,7 +114,6 @@
             const data = await read(await fetch('/api/modules', {signal: AbortSignal.timeout(6000)}));
             if (!submitting) draw(data);
         } catch (error) {
-            if (!state) get('modulePlaceholder').dataset.state = 'error';
             if (!submitting) result(error.message);
         } finally {
             loading = false;

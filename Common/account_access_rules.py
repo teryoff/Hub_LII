@@ -1,6 +1,5 @@
 """Разрешения аккаунтов, уточняющие права на сервисы и действия."""
 BOOLEAN_RULES = (
-    'finance_read', 'finance_edit', 'finance_delete', 'finance_import', 'finance_export',
     'home_run_scenarios', 'home_edit_scenarios', 'home_components', 'home_relays', 'cam_live', 'cam_archive',
     'note_publish', 'board_draw', 'drive_download', 'photo_download',
 )
@@ -10,7 +9,7 @@ HOME_SETTINGS_RULES = ('home_edit_scenarios', 'home_components', 'home_relays')
 
 def new_access_rules():
     defaults = dict.fromkeys(BOOLEAN_RULES, False)
-    defaults.update(finance_read=True, cam_live=True, drive_download=True, photo_download=True)
+    defaults.update(cam_live=True, drive_download=True, photo_download=True)
     defaults.update(dict.fromkeys(LIST_RULES))
     return defaults
 

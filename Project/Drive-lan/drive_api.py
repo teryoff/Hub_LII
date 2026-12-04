@@ -1,6 +1,7 @@
 import os
 import shutil
 import tempfile
+from threading import BoundedSemaphore
 from pathlib import Path
 
 from flask import Blueprint
@@ -16,6 +17,7 @@ from drive_core import DEFAULT_CONFIG
 from drive_core import DriveError
 from drive_core import natural_sort_key
 from drive_core import positive_int
+from drive_search import stream_search
 from drive_streaming import send_preview_file
 from drive_trash import move_to_trash, remove_permanently
 from embedded_audio_artwork import artwork_signature_mime, read_embedded_artwork
@@ -81,6 +83,7 @@ def ensure_preview_size(storage, target):
 
 def create_drive_api(storage):
     api = Blueprint("drive_api", __name__, url_prefix="/api")
+    archive_slots = BoundedSemaphore(1)
 
     @api.errorhandler(DriveError)
     def handle_drive_error(error):
@@ -182,6 +185,16 @@ def create_drive_api(storage):
             }
         )
 
+    @api.get("/search")
+    def search():
+        term = request.args.get("q", "").strip()
+        if not term or len(term) > 255:
+            raise DriveError("Введите имя или часть имени файла длиной до 255 символов")
+        requested = request.args.get("root")
+        roots = [storage.get_root(requested)] if requested else storage.configured_roots()
+        return Response(stream_search(storage, roots, term.casefold()), mimetype="application/x-ndjson",
+                        headers={"X-Accel-Buffering": "no"})
+
     @api.get("/disk-usage")
     def disk_usage():
         root = storage.get_root(request.args.get("root"))
@@ -248,8 +261,19 @@ def create_drive_api(storage):
                 continue
 
             name = storage.safe_name(upload_file.filename)
-            target = storage.unique_path(destination / name)
-            upload_file.save(target)
+            while True:
+                target = storage.unique_path(destination / name)
+                try:
+                    output = target.open('xb')
+                except FileExistsError:
+                    continue
+                break
+            try:
+                with output:
+                    upload_file.save(output)
+            except BaseException:
+                target.unlink(missing_ok=True)
+                raise
             saved.append(storage.entry_data(root, target))
 
         if not saved:
@@ -424,9 +448,27 @@ def create_drive_api(storage):
         ) * 1024 * 1024
 
         if target.is_dir() or target.stat().st_size > threshold:
-            archive = storage.build_archive(target)
-            response = send_file(archive, as_attachment=True, download_name=f"{target.name}.zip")
-            response.call_on_close(lambda: archive.unlink(missing_ok=True))
+            if not archive_slots.acquire(blocking=False):
+                raise DriveError('Другой архив ещё готовится или скачивается', 503)
+            archive = None
+            def cleanup():
+                try:
+                    if archive is not None:
+                        archive.close()
+                finally:
+                    archive_slots.release()
+            try:
+                archive = storage.build_archive(target)
+                size = archive.tell()
+                archive.seek(0)
+                response = send_file(archive, as_attachment=True, download_name=f"{target.name}.zip", conditional=False)
+                response.content_length = size
+                response.make_conditional(request, accept_ranges=True, complete_length=size)
+                response.direct_passthrough = False
+                response.call_on_close(cleanup)
+            except BaseException:
+                cleanup()
+                raise
             return response
 
         return send_file(target, as_attachment=True, download_name=target.name)

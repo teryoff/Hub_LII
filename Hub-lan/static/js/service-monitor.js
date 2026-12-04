@@ -164,18 +164,9 @@
             if (!record) {
                 const element = template.content.firstElementChild.cloneNode(true);
                 element.dataset.service = site.id;
-                const icon = element.querySelector('.card-icon');
-                if (Object.hasOwn(CARD_ICON_FILES,site.id)) {
-                    const image = new Image(44,44);
-                    image.src = '/static/img/' + CARD_ICON_FILES[site.id];
-                    image.alt = '';
-                    image.loading = 'lazy';
-                    icon.append(image);
-                } else {
-                    icon.textContent = site.name.slice(0,2).toUpperCase();
-                }
                 record = {
                     element,
+                    icon: element.querySelector('.card-icon'),
                     title: element.querySelector('.card-title'),
                     description: element.querySelector('.card-description'),
                     edit: element.querySelector('.service-card-edit'),
@@ -188,6 +179,9 @@
                 }
                 records.set(site.id, record);
                 grid.append(element);
+            }
+            if (record.site?.icon_url !== site.icon_url || record.site?.name !== site.name) {
+                renderServiceCardIcon(record.icon, site);
             }
             record.site = site;
             if (site.state !== 'starting') record.restarting = false;

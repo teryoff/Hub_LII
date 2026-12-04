@@ -18,7 +18,7 @@ sys.path.append(
 from common_config import get_service_config
 from video_catalog import VideoLibrary
 from media_page_routes import install_media_pages, video_page
-from service_folders import resolve_folders, fallback_path
+from service_folders import resolve_folders, fallback_path, plain_media_file
 from service_links import install_service_links
 from service_auth import install_service_auth
 from audio_tracks import install_audio_routes
@@ -248,23 +248,14 @@ def safe_relative_folder(folder):
     return path
 
 
-def resolve_media_folders(folder):
-
-    relative_folder = safe_relative_folder(folder)
-    paths = [
-        root / relative_folder
-        for root in active_media_roots()
-    ]
-    paths = [
-        path
-        for path in paths
-        if not is_hidden_media_path(path) and path.is_dir()
-    ]
-
-    if not paths:
-        abort(404)
-
-    return paths
+def find_video_file(relative_file):
+    for root in active_media_roots():
+        file = plain_media_file(root, relative_file)
+        if (file is not None and is_video_file(file)
+                and not is_hidden_media_path(root / relative_file)
+                and not is_hidden_media_path(file)):
+            return file
+    abort(404)
 
 
 def resolve_video_file(folder, episode):
@@ -276,32 +267,14 @@ def resolve_video_file(folder, episode):
     if episode_path.name != episode:
         abort(400)
 
-    for media_folder in resolve_media_folders(folder):
-        file = media_folder / episode_path
-
-        if file.is_file() and is_video_file(file):
-            return file
-
-    abort(404)
+    if not episode or '\\' in episode:
+        abort(400)
+    return find_video_file(safe_relative_folder(folder) / episode_path)
 
 
 def resolve_video_route_file(folder, episode):
 
-    relative_file = safe_relative_folder(
-        f"{folder}/{episode}"
-    )
-
-    for media_root in active_media_roots():
-        file = media_root / relative_file
-
-        if (
-            not is_hidden_media_path(file) and
-            file.is_file() and
-            is_video_file(file)
-        ):
-            return file
-
-    abort(404)
+    return find_video_file(safe_relative_folder(f"{folder}/{episode}"))
 
 
 

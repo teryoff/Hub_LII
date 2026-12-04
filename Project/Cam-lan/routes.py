@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import math
+from threading import BoundedSemaphore
 import time
 
 from flask import Blueprint, Response, g, jsonify, render_template, request, send_file
 from service_permissions.camlan import cam_permissions_for
 from account_access_rules import action_allowed, allowed_ids, resource_allowed
+from account_auth import can_access_service, resolve_session
+from service_auth import SESSION_COOKIE
 from camera_access import require_camera_action
 
 from common_config import get_service_title
@@ -26,6 +29,32 @@ from camera_frames import frame_events
 
 def create_camera_blueprint(manager) -> Blueprint:
     blueprint = Blueprint("cameras", __name__)
+    stream_slots = BoundedSemaphore(16)
+
+    def live_response(cameras, stream, mimetype):
+        if not stream_slots.acquire(blocking=False):
+            return jsonify(error='Слишком много открытых трансляций'), 503
+        token = request.cookies.get(SESSION_COOKIE, '')
+
+        def guarded():
+            next_check = 0
+            try:
+                for part in stream:
+                    now = time.monotonic()
+                    if now >= next_check:
+                        account = resolve_session(token)
+                        if (not can_access_service(account, 'camlan') or not action_allowed(account, 'cam_live')
+                                or any(not resource_allowed(account, 'cam_cameras', item) for item in cameras)):
+                            return
+                        next_check = now + 5
+                    yield part
+            finally:
+                stream.close()
+
+        response = Response(guarded(), mimetype=mimetype,
+                            headers={'Cache-Control': 'private, no-store, no-transform', 'X-Accel-Buffering': 'no'})
+        response.call_on_close(stream_slots.release)
+        return response
 
     @blueprint.errorhandler(CameraInputError)
     def invalid_input(error):
@@ -69,19 +98,15 @@ def create_camera_blueprint(manager) -> Blueprint:
             return jsonify(error='Звук запрошен для другой камеры'), 400
         if any(manager.get(identity).mode == 'OFF' for identity in audio_ids):
             return jsonify(error='Камера выключена'), 409
-        return Response(frame_events(manager, identities, audio_ids), mimetype='text/event-stream',
-                        headers={'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no'})
+        return live_response(identities, frame_events(manager, identities, audio_ids), 'text/event-stream')
 
     @blueprint.get("/api/cameras/<camera_id>/stream")
     def camera_stream(camera_id: str):
         worker = manager.get(camera_id)
         if worker is None:
             return jsonify({"error": "Camera not found"}), 404
-        return Response(
-            worker.stream(manager.fallback),
-            mimetype="multipart/x-mixed-replace; boundary=frame",
-            headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
-        )
+        return live_response((camera_id,), worker.stream(manager.fallback),
+                             "multipart/x-mixed-replace; boundary=frame")
 
     @blueprint.post("/api/cameras/<camera_id>/mode")
     def camera_mode(camera_id: str):

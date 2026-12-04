@@ -76,7 +76,6 @@ SERVICE_ACTION_RULES: dict[str, dict[tuple[str, str], dict[str, Any]]] = {
             "fields": {"camera_id": "path:camera_id"},
         },
     },
-    "logslan": {},
     "musiclan": {
         ("POST", "dislike"): {
             "action": "BLACKLIST_ADDED",
@@ -150,42 +149,6 @@ SERVICE_ACTION_RULES: dict[str, dict[tuple[str, str], dict[str, Any]]] = {
             "fields": {"note_id": "path:note_id"},
         },
     },
-    "financelan": {
-        ("POST", "api_create_transaction"): {
-            "action": "ADD_TRANSACTION",
-            "fields": {"type": "json:type", "amount": "json:amount", "category": "json:category"},
-        },
-        ("PUT", "api_update_transaction"): {
-            "action": "UPDATE_TRANSACTION",
-            "fields": {"id": "path:transaction_id", "amount": "json:amount", "category": "json:category"},
-        },
-        ("DELETE", "api_delete_transaction"): {
-            "action": "DELETE_TRANSACTION",
-            "fields": {"id": "path:transaction_id"},
-        },
-        ("POST", "api_create_loan"): {
-            "action": "ADD_LOAN",
-            "fields": {"type": "json:type", "amount": "json:principal"},
-        },
-        ("PUT", "api_update_loan"): {
-            "action": "UPDATE_LOAN",
-            "fields": {"id": "path:loan_id", "amount": "json:principal"},
-        },
-        ("POST", "api_add_loan_payment"): {
-            "action": "PAY_LOAN",
-            "fields": {"id": "path:loan_id", "amount": "json:amount"},
-        },
-        ("DELETE", "api_delete_loan"): {
-            "action": "DELETE_LOAN",
-            "fields": {"id": "path:loan_id"},
-        },
-        ("POST", "api_import"): {
-            "action": "IMPORT_BANK_FILE",
-            "fields": {"name": "file:file.name", "imported": "response:imported", "skipped": "response:skipped_duplicates"},
-        },
-        ("GET", "export_json"): {"action": "EXPORT_JSON"},
-        ("GET", "export_csv"): {"action": "EXPORT_CSV"},
-    },
     "animelan": {
         ("GET", "api_browse"): {
             "success": False,
@@ -218,48 +181,6 @@ SERVICE_ACTION_RULES: dict[str, dict[tuple[str, str], dict[str, Any]]] = {
         ("POST", "api_likes"): {
             "action": _choice("json:liked", "LIKE_SET", "LIKE_REMOVED"),
             "fields": {"file": "json:file"},
-        },
-    },
-    "lydkalan": {
-        ("POST", "api_add_wheel"): {
-            "action": "WHEEL_CREATED",
-            "success_source": "response:success",
-            "fields": {"name": "json:name"},
-        },
-        ("PATCH", "api_update_wheel"): {
-            "action": "WHEEL_RENAMED",
-            "success_source": "response:success",
-            "fields": {"wheel_id": "path:wheel_id", "name": "json:name"},
-        },
-        ("DELETE", "api_delete_wheel"): {
-            "action": "WHEEL_DELETED",
-            "success_source": "response:success",
-            "fields": {"wheel_id": "path:wheel_id"},
-        },
-        ("POST", "api_activate_wheel"): {
-            "action": "WHEEL_SETTINGS_CHANGED",
-            "success_source": "response:success",
-            "fields": {"wheel_id": "path:wheel_id", "field": "const:active_wheel"},
-        },
-        ("POST", "api_add_choice"): {
-            "action": "CHOICE_ADDED",
-            "success_source": "response:success",
-            "fields": {"wheel_id": "path:wheel_id", "label": "json:label"},
-        },
-        ("PATCH", "api_update_choice"): {
-            "action": "CHOICE_UPDATED",
-            "success_source": "response:success",
-            "fields": {"wheel_id": "path:wheel_id", "choice_id": "path:choice_id", "fields": "json_keys"},
-        },
-        ("DELETE", "api_delete_choice"): {
-            "action": "CHOICE_DELETED",
-            "success_source": "response:success",
-            "fields": {"wheel_id": "path:wheel_id", "choice_id": "path:choice_id"},
-        },
-        ("POST", "api_add_history"): {
-            "action": "SPIN_RESULT",
-            "success_source": "response:success",
-            "fields": {"wheel_id": "path:wheel_id", "choice": "json:label", "spin": "response:spin_count"},
         },
     },
     "drivelan": {
@@ -416,7 +337,8 @@ def _source_value(source: str, response_json: Any) -> Any:
         return str(_lookup(response_json, key) or "").casefold() in {"ok", "off"}
     if kind == "file":
         field, _, attribute = key.partition(".")
-        upload = request.files.get(field)
+        # Ответ с отказом может формироваться до чтения multipart.
+        upload = getattr(g, "audit_files", {}).get(field)
         if upload is None:
             return None
         if attribute == "name":

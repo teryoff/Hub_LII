@@ -244,11 +244,6 @@ def collect_metrics(hostname, prev_net, prev_time):
 
 
 
-def read_server_url(default_url: str) -> str:
-    """InfoLAN указывает адрес сервера в config.txt."""
-    return default_url
-
-
 def signed_request(method, url, payload=None):
     body = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8") if payload is not None else b""
     headers = request_headers(CONFIG["AGENT_ID"], CONFIG["AGENT_KEY"], method,
@@ -347,6 +342,6 @@ if __name__ == "__main__":
         parser.error("Скачайте персональный клиент через InfoLAN: в config.txt отсутствует ключ")
     host = f"[{SEND_TO}]" if ":" in SEND_TO else SEND_TO
     default_server = f"{CONFIG['SERVER_SCHEME']}://{host}:{SERVER_PORT}"
-    server_url = args.server or read_server_url(default_server)
+    server_url = args.server or default_server
 
     run_agent(server_url, args.name, max(3, args.interval))

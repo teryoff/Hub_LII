@@ -5,7 +5,7 @@ import secrets
 from time import time
 
 from common_config import update_named_config
-from account_auth import can_access_service, digest, resolve_session
+from account_auth import MAX_SESSIONS, can_access_service, digest, prune_sessions, resolve_session
 
 LIFETIME = 30
 LIMIT = 256
@@ -41,12 +41,13 @@ def consume(ticket, service_id, origin, state):
     if not valid_token(ticket) or not valid_token(state):return None
     now, result = time(), []
     def change(doc):
+        prune_sessions(doc)
         row = doc['handoffs'].get(digest(ticket))
         if not row or row['expires_at'] <= now:return
         if row['service_id'] != service_id or row['origin'] != origin or not hmac.compare_digest(row['state'], digest(state)):
             return
         root = doc['sessions'].get(row['parent'])
-        if not root or root.get('parent'):return
+        if not root or root.get('parent') or len(doc['sessions']) >= MAX_SESSIONS:return
         token = secrets.token_hex(32)
         doc['sessions'][digest(token)] = dict(user_id=root['user_id'], password_stamp=root['password_stamp'],
             created_at=datetime.now(timezone.utc).isoformat(), parent=row['parent'])

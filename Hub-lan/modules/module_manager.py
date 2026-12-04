@@ -1,4 +1,5 @@
-"""Регистрация, окружение и переключение независимых версий модулей."""
+"""Регистрация, запуск и переключение независимых версий модулей."""
+from io import BytesIO
 import json
 import os
 import re
@@ -6,7 +7,6 @@ import shutil
 import signal
 import socket
 import stat
-import subprocess
 import sys
 import tempfile
 import threading
@@ -14,18 +14,18 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
-from flask import abort, g, jsonify, request
+from flask import abort, g, jsonify, request, send_file, url_for
 import psutil
 
+from account_auth import can_access_service
 from common_config import CONFIG_DIR, SITES_DEFAULT, find_site, load_json, load_named_config, load_sites, update_json, update_sites_data
 from modules.module_package import (
     MANIFEST, ModuleError, RELEASE_ID, Repository, UpdateError, checked_id, fetch_package,
-    github_url, local_path, prepared_tree, read_source, relative_parts, version, version_number,
+    github_url, local_path, prepared_tree, read_module_icon, read_source, relative_parts, version, version_number,
 )
 from modules.module_transactions import ModuleTransactions, sync_folder, sync_release
 from modules.start_guard import lifecycle_lock
 from service_addresses import SERVICE_IDS
-from user_storage import UserConfigUnavailable, require_active_user, user_storage_lock
 
 
 AUTO_PORTS = range(10000, 65536)
@@ -42,19 +42,21 @@ def release_root(root, site_id, release):
     return local_path(module_root(root, site_id), 'releases', release)
 
 
-def python_path(environment):
-    return environment / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
-
-
 def module_files_available(root, site):
     try:
         info = site['hub_module']
         release = release_root(root, site['id'], info['release'])
         project = local_path(release, *relative_parts(info['project'], root_allowed=True))
-        return (local_path(project, *relative_parts(info['entry'])).is_file()
-                and python_path(local_path(project, *relative_parts(info['venv']))).is_file())
+        return local_path(project, *relative_parts(info['entry'])).is_file()
     except (ModuleError, KeyError, TypeError, OSError):
         return False
+
+
+def module_icon_url(site):
+    module = site.get('hub_module')
+    if module and site.get('icon'):
+        return url_for('api_module_icon', site_id=site['id'], release=module['release'])
+    return None
 
 
 def previous_preference(root, site):
@@ -73,6 +75,7 @@ def previous_preference(root, site):
 def python_environment():
     env = os.environ.copy()
     for name in ('VIRTUAL_ENV', 'PYTHONHOME', 'PYTHONPATH', '__PYVENV_LAUNCHER__', 'FURRY_FEMBOY_CONFIG_DIR',
+                 'WERKZEUG_RUN_MAIN', 'WERKZEUG_SERVER_FD',
                  'HUB_LII_MODULE_GATEWAY_KEY', 'HUB_LII_MODULE_CONFIG_DIR', 'HUB_LII_MODULE_PORT',
                  'HUB_LII_MODULE_PUBLIC_PORT', 'HUB_LII_MODULE_HOST'):
         env.pop(name, None)
@@ -91,61 +94,28 @@ def module_launch_options(root, site_id, target):
     entry = local_path(project, *relative_parts(info['entry']))
     if target != (entry if site.get('port') is None else project) or not entry.is_file():
         raise ModuleError('Путь запуска модуля изменился')
-    interpreter = python_path(local_path(project, *relative_parts(info['venv'])))
-    if not interpreter.is_file():
-        raise ModuleError('Виртуальное окружение модуля отсутствует')
-    config = prepare_config(root, site_id, info.get('config', {}))
     env = python_environment()
-    env['HUB_LII_MODULE_CONFIG_DIR'] = str(config)
+    interpreter = sys._base_executable or sys.executable
+    # Уже зарегистрированные сборки могут использовать своё готовое окружение.
+    if 'venv' in info:
+        old_environment = local_path(project, *relative_parts(info['venv']))
+        old_interpreter = old_environment / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+        if old_interpreter.is_file():
+            interpreter = str(old_interpreter)
+            env['VIRTUAL_ENV'] = str(old_environment)
+            env['PATH'] = str(old_interpreter.parent) + os.pathsep + env.get('PATH', '')
+    env['HUB_LII_MODULE_CONFIG_DIR'] = str(ensure_module_data_directory(root, site_id))
     env['HUB_LII_MODULE_PORT'] = str(info.get('backend_port') or site.get('port') or '')
     env['HUB_LII_MODULE_PUBLIC_PORT'] = str(site.get('port') or '')
     if info.get('hub_auth'):
         from modules.module_gateway import module_gateway_key
         env['HUB_LII_MODULE_GATEWAY_KEY'] = module_gateway_key(site_id)
         env['HUB_LII_MODULE_HOST'] = '127.0.0.1'
-    env['VIRTUAL_ENV'] = str(interpreter.parent.parent)
-    env['PATH'] = str(interpreter.parent) + os.pathsep + env.get('PATH', '')
-    return project, [str(interpreter), '-B', str(entry), *info['arguments']], env
-
-
-def run_setup(command, project, timeout, failure, observe=None):
-    with subprocess.Popen(command, cwd=project, env=python_environment(), stdin=subprocess.DEVNULL,
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                          start_new_session=os.name != 'nt') as process:
-        try:
-            if observe:
-                try:
-                    observe(process.pid, psutil.Process(process.pid).create_time())
-                except psutil.NoSuchProcess:
-                    pass
-            if process.wait(timeout=timeout):
-                raise ModuleError(failure)
-        except subprocess.TimeoutExpired as error:
-            if os.name == 'nt':
-                for child in psutil.Process(process.pid).children(recursive=True):
-                    try:
-                        child.kill()
-                    except psutil.NoSuchProcess:
-                        pass
-                process.kill()
-            else:
-                os.killpg(process.pid, signal.SIGKILL)
-            raise ModuleError(failure + ' (истекло время ожидания)') from error
-
-
-def prepare_environment(release, manifest, observe=None):
-    project = local_path(release, *relative_parts(manifest['project'], root_allowed=True))
-    environment = local_path(project, *relative_parts(manifest['venv']))
-    run_setup([sys.executable, '-m', 'venv', str(environment)], project, 120,
-              'Не удалось создать виртуальное окружение модуля', observe)
-    requirement = manifest['requirements']
-    if requirement:
-        path = local_path(project, *relative_parts(requirement))
-        run_setup([str(python_path(environment)), '-m', 'pip', '--isolated', '--disable-pip-version-check',
-                   '--no-input', 'install', '-r', str(path)], project, 600, 'Не удалось установить зависимости модуля', observe)
+    return project, [interpreter, '-B', str(entry), *info['arguments']], env
 
 
 def stop_interrupted_setup(setup):
+    """Завершает подготовку, записанную в журнал старой версией Hub."""
     if not setup:
         return
     pid, started = setup
@@ -167,38 +137,9 @@ def stop_interrupted_setup(setup):
         return
 
 
-def merge_defaults(target, defaults):
-    update_json(target, lambda data: merge_defaults_into(data, defaults), {})
-
-
-def merge_defaults_into(data, defaults):
-    for key, value in defaults.items():
-        if key not in data:
-            data[key] = value
-        elif isinstance(data[key], dict) and isinstance(value, dict):
-            merge_defaults_into(data[key], value)
-
-
-def prepare_config(root, site_id, settings):
+def ensure_module_data_directory(root, site_id):
     directory = module_root(root, site_id, config=True)
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    merge_defaults(local_path(directory, 'config.json'), settings.get('shared_defaults', {}))
-    if settings.get('catalog'):
-        local_path(directory, 'catalog').mkdir(mode=0o700, exist_ok=True)
-    account_defaults = settings.get('account_defaults', {})
-    if account_defaults:
-        accounts = load_named_config('hub_accounts').get('users', {})
-        for user_id in accounts:
-            if user_id != 'admin' and not RELEASE_ID.fullmatch(user_id):
-                continue
-            with user_storage_lock(user_id):
-                try:
-                    require_active_user(user_id)
-                except UserConfigUnavailable:
-                    continue
-                user = local_path(directory, 'users', user_id)
-                user.mkdir(mode=0o700, parents=True, exist_ok=True)
-                merge_defaults(local_path(user, 'config.json'), account_defaults)
     return directory
 
 
@@ -300,7 +241,7 @@ def make_site(root, release, manifest, sha, old, requested_port):
         site['folder'] = '../' + project.relative_to(root).as_posix()
         site['entry'] = manifest['entry']
     site['hub_module'] = {key: manifest[key] for key in
-                          ('version', 'source', 'project', 'entry', 'venv', 'arguments', 'ports', 'config')}
+                          ('version', 'source', 'project', 'entry', 'arguments', 'ports')}
     site['hub_module'].update(sha=sha, release=release, hub_auth=manifest['site'].get('hub_auth', False),
                                requested_port=requested_port,
                               previous=old['hub_module']['release'] if old else None)
@@ -488,10 +429,10 @@ class ModuleManager:
                 raise ModuleError('Процесс модуля не остановился')
             time.sleep(.15)
 
-    def check_launch(self, site):
+    def check_launch(self, site, *, timeout=10):
         if not self.start(site)[0]:
             raise ModuleError('Новая версия модуля не запустилась')
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + timeout
         healthy_since = None
         while time.monotonic() < deadline:
             if not self.has_process(site):
@@ -615,11 +556,6 @@ class ModuleManager:
             candidate['content'].rename(release)
             if prepared_tree(release) != candidate['integrity']:
                 raise ModuleError('Файлы подготовленной сборки изменились после проверки')
-            def observe_setup(pid, started):
-                transaction['setup'] = [pid, started]
-                self.transactions.write(transaction)
-
-            prepare_environment(release, manifest, observe_setup)
             sync_release(release)
             if os.name != 'nt':
                 with (module_path / 'xyz').open('rb') as address:
@@ -636,7 +572,7 @@ class ModuleManager:
                 preference = previous_preference(self.root, old)
                 resolved = resolve_registration(manifest, sites, old, previous_port_request=preference,
                                                 own_running=was_running, port_probe=self.port_probe)
-                prepare_config(self.root, site_id, manifest['config'])
+                ensure_module_data_directory(self.root, site_id)
                 transaction = dict(transaction, phase='switching', old=old, was_running=was_running)
                 self.transactions.write(transaction)
                 if was_running:
@@ -647,7 +583,7 @@ class ModuleManager:
                 self.replace_site(old, site)
                 sync_folder(CONFIG_DIR)
                 if was_running:
-                    self.check_launch(site)
+                    self.check_launch(site, timeout=60)
                 transaction = dict(transaction, phase='committed')
                 self.transactions.write(transaction)
                 self.finish_transaction(transaction)
@@ -730,6 +666,21 @@ def install_module_routes(app, manager):
         if not isinstance(data, dict):
             raise ModuleError('Некорректные данные операции')
         return data
+
+    @app.get('/api/modules/<site_id>/icon/<release>')
+    def api_module_icon(site_id, release):
+        try:
+            site = manager.installed(site_id)
+            if (not site.get('enabled', True) or site['hub_module']['release'] != release
+                    or not site.get('icon') or not can_access_service(g.account, site_id)):
+                abort(404)
+            root = release_root(manager.root, site_id, release)
+            content = read_module_icon(root, site_id, site['icon'])
+        except (ModuleError, OSError):
+            abort(404)
+        response = send_file(BytesIO(content), mimetype='image/png', download_name='module.png')
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        return response
 
     @app.get('/api/modules')
     def api_modules():

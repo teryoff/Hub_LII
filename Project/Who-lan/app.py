@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from ipaddress import ip_address
 from pathlib import Path
 import re
-from threading import Lock
+from threading import BoundedSemaphore, Lock
 from time import monotonic
 from time import time
 
@@ -47,6 +47,7 @@ install_service_links(app)
 install_who_access(app)
 SCAN_LOCK = Lock()
 SCAN_RUN_LOCK = Lock()
+PING_SLOTS = BoundedSemaphore(8)
 MAC_PATTERN = re.compile(r"^(?:[0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$")
 AFK_SECONDS = 7 * 60
 DEVICE_ICON_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg"}
@@ -183,16 +184,6 @@ def load_arp_table():
                 table[parts[0]] = parts[index + 1]
 
     return {ip:mac for ip,value in table.items() if (mac:=observed_mac(value))}
-
-
-def refresh_registered_macs():
-    config=load_config()
-    table=load_arp_table()
-    records=[dict(item) for item in config['registered_devices']]
-    if not update_observed_macs(records,table):return config
-    with SCAN_LOCK:
-        def refresh(data):update_observed_macs(data['registered_devices'],table)
-        return update_config(refresh)
 
 
 def ping_ip(ip):
@@ -352,12 +343,24 @@ def normalize_device_icon(value):
     return available[0] if available else ""
 
 
-def scan_network():
-    with SCAN_RUN_LOCK:
+class ScanInProgress(Exception):
+    pass
+
+
+def scan_network(*, wait=True):
+    if not SCAN_RUN_LOCK.acquire(blocking=wait):
+        raise ScanInProgress()
+    try:
         config = load_config()
         subnets = config["subnets"]
         if not subnets:
-            return config_devices(config)
+            if not config['registered_devices']:
+                return config_devices(config)
+            arp_table = load_arp_table()
+            with SCAN_LOCK:
+                def refresh_macs(current):
+                    update_observed_macs(current['registered_devices'], arp_table)
+                return config_devices(update_config(refresh_macs))
         scanned_at = time()
 
         ips = [
@@ -423,6 +426,7 @@ def scan_network():
                 key=device_sort_key
             )
             registered, unregistered = split_devices(devices)
+            update_observed_macs(registered, arp_table)
             config["registered_devices"] = registered
             config["unregistered_devices"] = unregistered
             scan_state["devices"] = devices
@@ -430,6 +434,8 @@ def scan_network():
         with SCAN_LOCK:
             update_config(apply_scan)
         return serialize_devices(scan_state["devices"])
+    finally:
+        SCAN_RUN_LOCK.release()
 
 
 @app.route("/favicon.ico")
@@ -447,16 +453,15 @@ def index():
 
 @app.route("/api/devices")
 def api_devices():
-    config = refresh_registered_macs()
-    return device_api_payload(config)
+    return device_api_payload(load_config())
 
 
-def run_scan():
+def run_scan(*, wait=True):
     before = {
         device.get("ip"): bool(device.get("online"))
         for device in load_devices()
     }
-    devices = scan_network()
+    devices = scan_network(wait=wait)
     after = {device.get("ip"): bool(device.get("online")) for device in devices}
     for ip, state in after.items():
         if ip in before and state != before[ip]:
@@ -471,7 +476,9 @@ def run_scan():
 @app.post('/api/scan')
 def api_scan():
     try:
-        return run_scan()
+        return run_scan(wait=False)
+    except ScanInProgress:
+        return {'error': 'Сканирование сети уже выполняется'}, 409
     except Exception:
         return {'error': 'Не удалось просканировать сеть'}, 500
 
@@ -479,6 +486,8 @@ def api_scan():
 @app.post("/api/ping")
 def api_ping():
     payload = request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        return {'error': 'Некорректный запрос'}, 400
     target_ip = normalize_ip(payload.get("ip"))
     if not target_ip:
         return {"error": "INVALID IP"}, 400
@@ -488,9 +497,16 @@ def api_ping():
                if device.get('ip') == target_ip}
     if not targets:
         return {"error": "DEVICE NOT FOUND"}, 404
+    if target_ip.rpartition('.')[0] not in before['subnets']:
+        return {'error': 'Адрес вне настроенных подсетей WhoLAN'}, 403
 
-    log_event(SERVICE_ID, "PING_STARTED", f"ip={target_ip}", request.remote_addr)
-    result = ping_device(target_ip)
+    if not PING_SLOTS.acquire(blocking=False):
+        return {'error': 'Слишком много одновременных проверок'}, 503
+    try:
+        log_event(SERVICE_ID, "PING_STARTED", f"ip={target_ip}", request.remote_addr)
+        result = ping_device(target_ip)
+    finally:
+        PING_SLOTS.release()
     checked_at = time()
     table = load_arp_table() if result['reachable'] else {}
     with SCAN_LOCK:
@@ -523,6 +539,8 @@ def api_device_icons():
 @app.post("/api/device")
 def api_update_device():
     payload = request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        return {'error': 'Некорректный запрос'}, 400
     original_ip = normalize_ip(payload.get("original_ip"))
     updated_ip = normalize_ip(payload.get("ip"))
     updated_mac = normalize_mac(payload.get("mac"))
@@ -578,6 +596,8 @@ def api_update_device():
 @app.delete("/api/device")
 def api_delete_device():
     payload = request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        return {'error': 'Некорректный запрос'}, 400
     target_ip = normalize_ip(payload.get("ip"))
     target_mac = normalize_mac(payload.get("mac"))
 

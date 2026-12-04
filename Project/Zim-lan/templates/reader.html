@@ -9,6 +9,6 @@
     <div class="reader-toolbar">
         <div class="section-heading reader-heading"><h1>{{ book.title }}</h1>{% if not expanded %}<a id="zimExpand" class="ui-button reader-expand" href="{{ url_for('read_book_expanded', book_id=book.id, path=article_path, query=request.args.get('query', '')) }}" title="Открыть текущую статью на всё окно">НА ВСЁ ОКНО</a>{% endif %}</div>
     </div>
-    <iframe id="zimArticle" src="{{ content_url }}" title="{{ book.title }}" referrerpolicy="same-origin"></iframe>
+    <iframe id="zimArticle" src="{{ content_url }}" title="{{ book.title }}" sandbox="allow-same-origin" referrerpolicy="same-origin"></iframe>
 </div>
 {% endblock %}

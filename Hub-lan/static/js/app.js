@@ -164,44 +164,6 @@ function getSiteDescription(site){
 
 }
 
-function getCardIconLabel(site){
-
-    return String(getSiteTitle(site))
-        .trim()
-        .slice(0, 2)
-        .toUpperCase();
-
-}
-
-function getCardIconMarkup(site){
-
-    const siteId =
-        String(site.id || "")
-            .trim()
-            .toLowerCase();
-
-    const iconFile =
-        CARD_ICON_FILES[siteId] || (
-            getSiteCategory(site).toUpperCase() === "BOTS"
-                ? "bots.png"
-                : ""
-        );
-
-    if(!iconFile){
-
-        return "";
-
-    }
-
-    return `<img
-        src="/static/img/${encodeURIComponent(iconFile)}"
-        alt=""
-        loading="lazy"
-        decoding="async"
-    >`;
-
-}
-
 function getSiteCategory(site){
 
     return String(
@@ -544,9 +506,7 @@ function renderCards(filter = "all") {
 
         card.innerHTML = `
             <div class="card-head">
-                <div class="card-icon" aria-hidden="true">
-                    ${getCardIconMarkup(site)}
-                </div>
+                <div class="card-icon" aria-hidden="true"></div>
                 <div class="card-title"></div>
             </div>
 
@@ -595,8 +555,7 @@ function renderCards(filter = "all") {
         `;
         card.querySelector('.card-title').textContent = getSiteTitle(site);
         card.querySelector('.card-description').textContent = getSiteDescription(site);
-        const icon = card.querySelector('.card-icon');
-        if (!icon.firstElementChild) icon.textContent = getCardIconLabel(site);
+        renderServiceCardIcon(card.querySelector('.card-icon'), site, true);
         const restartButton =
             card.querySelector(
                 ".card-restart"

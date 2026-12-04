@@ -11,6 +11,10 @@ DATABASE = CONFIG_DIR / 'chatlan_catalog' / 'chatlan_catalog.sqlite3'
 PAGE_SIZE = 60
 
 
+class ChatQuotaExceeded(ValueError):
+    pass
+
+
 class ChatStore:
     def __init__(self, path=DATABASE):
         self.path = path
@@ -74,6 +78,14 @@ class ChatStore:
         created = []
         try:
             with self.connect() as db:
+                # Сериализуем проверку квоты с записью, включая другие процессы.
+                db.execute('BEGIN IMMEDIATE')
+                used, count = db.execute('''SELECT COALESCE(SUM(length(CAST(m.content AS BLOB))), 0), COUNT(m.id)
+                    FROM chats c LEFT JOIN messages m ON m.chat=c.id WHERE c.owner=?''', (owner,)).fetchone()
+                # Сохраняемый текст уже включает содержимое вложений. Учитываем их копии и запас под ответ.
+                attachment_bytes = sum(len(data) for _, data, _ in attachments)
+                if (count >= 20000 or used + len(message.encode('utf-8')) + attachment_bytes + 256 * 1024 > 64 * 1024**2):
+                    raise ChatQuotaExceeded('Исчерпана квота истории ChatLAN. Удали ненужный диалог.')
                 if chat is None:
                     chat = uuid4().hex
                     title = ' '.join(message.strip().splitlines()[0].split())[:70]

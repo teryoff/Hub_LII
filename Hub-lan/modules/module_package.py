@@ -19,6 +19,7 @@ MANIFEST = 'reg_prog_mod_and_site_for_Hub_LII.json'
 MODULE_ID = re.compile(r'[a-z][a-z0-9-]{0,62}', re.ASCII)
 RELEASE_ID = re.compile(r'[a-f0-9]{32}', re.ASCII)
 INVALID_PATH_CHARS = frozenset('<>:"\\|?*')
+MODULE_ICON_MAX_BYTES = 1024 * 1024
 
 
 class ModuleError(ValueError):
@@ -66,6 +67,20 @@ def relative_parts(value, *, root_allowed=False):
     if any(PureWindowsPath(part).is_reserved() or INVALID_PATH_CHARS.intersection(part) for part in parts):
         raise ModuleError('Недопустимое имя файла модуля')
     return parts
+
+
+def read_module_icon(release, site_id, value):
+    parts = relative_parts(value.replace('\\', '/') if isinstance(value, str) else value)
+    if len(parts) < 3 or parts[:2] != ['Modules', site_id] or PurePosixPath(parts[-1]).suffix.lower() != '.png':
+        raise ModuleError('site.icon должен указывать на PNG по пути Modules/<ID модуля>/...')
+    icon = local_path(release, *parts[2:])
+    if not icon.is_file():
+        raise ModuleError('PNG аватарки отсутствует в сборке модуля')
+    with icon.open('rb') as stream:
+        content = stream.read(MODULE_ICON_MAX_BYTES + 1)
+    if len(content) > MODULE_ICON_MAX_BYTES or not content.startswith(b'\x89PNG\r\n\x1a\n'):
+        raise ModuleError('Аватарка должна быть PNG размером не более 1 МиБ')
+    return content
 
 
 def read_source(root):
@@ -126,8 +141,10 @@ def read_manifest(root):
     if type(document.get('manifest_version')) is not int or document['manifest_version'] != 1:
         raise ModuleError('Поддерживается manifest_version 1')
     site = object_fields(document.get('site'), {'id', 'name', 'description', 'category', 'port', 'entry',
-                                               'enabled', 'autostart', 'hub_auth'}, 'site')
+                                               'enabled', 'autostart', 'hub_auth', 'icon'}, 'site')
     site['id'] = checked_id(site.get('id'))
+    if site.get('icon') is not None:
+        read_module_icon(root, site['id'], site['icon'])
     for key, limit, default in [('name', 80, ''), ('description', 200, ''), ('category', 80, 'MODULES')]:
         site[key] = text_field(site.get(key, default), 'site.' + key, limit, empty=key == 'description')
     for key, default in [('enabled', True), ('autostart', False)]:
@@ -170,29 +187,15 @@ def read_manifest(root):
         raise ModuleError('Укажите минимальную версию Python, например 3.12')
     if sys.version_info[:3] < tuple(map(int, requested.split('.'))):
         raise ModuleError(f'Модулю нужен Python {requested} или новее')
-    environment = local_path(folder, *relative_parts(runtime.get('venv', '.venv')))
-    if environment.exists():
-        raise ModuleError('Архив содержит каталог, предназначенный для виртуального окружения')
-    dependency_name = runtime.get('requirements')
-    requirements = None
-    if dependency_name is not None:
-        requirements = local_path(folder, *relative_parts(dependency_name))
-        if not requirements.is_file():
-            raise ModuleError('Файл зависимостей модуля отсутствует')
-
-    configuration = object_fields(document.get('config', {}), {'shared_defaults', 'account_defaults', 'catalog'}, 'config')
-    if any(not isinstance(configuration.get(key, {}), dict) for key in ('shared_defaults', 'account_defaults')):
-        raise ModuleError('Дефолты настроек должны быть JSON-объектами')
-    if type(configuration.get('catalog', False)) is not bool:
-        raise ModuleError('Поле config.catalog должно быть логическим')
+    # Старые манифесты версии 1 могут содержать config, venv и requirements.
+    # Файлы данных и окружение подготавливает точка входа модуля.
 
     updates = object_fields(document.get('updates', {}), {'repository_file'}, 'updates')
     if updates.get('repository_file', 'xyz') != 'xyz':
         raise ModuleError('Источник обновлений должен храниться в файле xyz')
     marker = version(p.name for p in root.iterdir() if p.is_file() and not p.is_symlink())
     return dict(site=site, project=folder.relative_to(root).as_posix(), entry=entry.relative_to(folder).as_posix(),
-                venv=environment.relative_to(folder).as_posix(), requirements=dependency_name,
-                arguments=arguments, additional_ports=ports, config=configuration, version=marker, source=read_source(root))
+                arguments=arguments, additional_ports=ports, version=marker, source=read_source(root))
 
 
 def package_file(name):

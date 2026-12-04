@@ -1,6 +1,6 @@
 """Изменения камер через API идут в общее хранилище. Восстановление не добавляет устройства."""
 from copy import deepcopy
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from uuid import uuid4
 from common_config import load_named_config, update_named_config
 from common_config import CAMLAN_CONFIG_DEFAULT as DEFAULT_CONFIG
@@ -40,6 +40,8 @@ def normalize_ip_camera(value, previous=None):
     source.setdefault('enabled',True)
     if previous and value.get('password') in (None,''):
         source['password']=previous.get('password','')
+    if previous and source.get('stream_url') == public_stream_url(previous.get('stream_url', '')):
+        source['stream_url'] = previous.get('stream_url', '')
     return _candidate({'ip_cameras':[source]})['ip_cameras'][0]
 
 def update_general_settings(payload):
@@ -139,4 +141,10 @@ def public_config(config):
     result['ip_cameras']=[camera for camera in result['ip_cameras'] if not camera['hidden']]
     for camera in result['ip_cameras']:
         camera['password_set']=bool(camera.pop('password',''))
+        camera['stream_url'] = public_stream_url(camera.get('stream_url', ''))
     return result
+
+
+def public_stream_url(value):
+    url = urlsplit(value)
+    return url._replace(netloc=url.netloc.rsplit('@', 1)[-1], query='', fragment='').geturl()

@@ -9,13 +9,11 @@ sys.path.insert(0, str(PROJECT_ROOT / 'Common'))
 
 
 def reset_password(password):
-    from common_config import get_named_config_file, update_named_config
+    from common_config import update_named_config
     from werkzeug.security import generate_password_hash
 
     if not isinstance(password, str) or not password.strip() or len(password) > 1024:
         raise ValueError('Password must contain 1 to 1024 characters and cannot be blank.')
-    if not get_named_config_file('hub_accounts').is_file():
-        raise ValueError('hub_accounts.json not found. No account was created.')
     password_hash = generate_password_hash(password)
 
     def replace_hash(data):

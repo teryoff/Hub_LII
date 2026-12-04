@@ -112,6 +112,21 @@ def resolve_folders(service, values):
     return tuple(result) if result else (ensure_fallback(service),)
 
 
+def plain_media_file(root, relative):
+    """Возвращает обычный медиафайл без перехода по ссылкам внутри библиотеки."""
+    relative = Path(relative)
+    if relative.anchor or not relative.parts or '..' in relative.parts:
+        return None
+    try:
+        root = Path(root).resolve(strict=True)
+        candidate = root / relative
+        if candidate.is_relative_to(root) and candidate.resolve(strict=True) == candidate and candidate.is_file():
+            return candidate
+    except (OSError, RuntimeError, ValueError):
+        pass
+    return None
+
+
 class LiveFolder(os.PathLike):
     """Объект пути для существующих читателей. Выбор папки проверяется раз в секунду."""
     def __init__(self, service, value):

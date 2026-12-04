@@ -209,7 +209,9 @@
         let accepted = false;
         let finished = false;
         try {
-            const payload = {chat, turn, model: model.value, message: text};
+            const search = get('chatWebSearch');
+            const payload = {chat, turn, model: model.value, message: text, web_search: Boolean(search?.checked)};
+            if (search) search.checked = false;
             let options = {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)};
             if (files.length) {
                 const form = new FormData();

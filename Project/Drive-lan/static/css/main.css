@@ -92,7 +92,6 @@ button:focus-visible, .file-actions button:focus-visible { outline: 1px solid #9
     cursor: pointer;
 }
 .sidebar-pin .sidebar-entry { min-height: 36px; padding-right: 34px; font-size: 11px; font-weight: 600; }
-.sidebar-empty { margin: 4px 10px; color: var(--soft); font-size: 12px; }
 .sidebar-entry .file-icon { width: 17px; height: 17px; }
 .sidebar-backdrop, button.sidebar-toggle { display: none; }
 
@@ -189,6 +188,9 @@ button:focus-visible, .file-actions button:focus-visible { outline: 1px solid #9
 .file-icon { display: block; width: 24px; height: 24px; flex: none; object-fit: contain; }
 .file-name .file-icon { width: 16px; height: 16px; }
 .file-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-name-copy { display: grid; min-width: 0; gap: 2px; padding-block: 4px; }
+.file-search-place { overflow: hidden; color: var(--soft); font-size: 10px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.file-search-status { margin: 0; padding: 8px 12px; color: var(--soft); font-size: 12px; }
 .file-date, .file-created, .file-size { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .file-type { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 button.file-more { width: 26px; min-width: 26px; height: 26px; min-height: 26px; font-size: 15px; }

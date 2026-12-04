@@ -88,18 +88,6 @@ SITES_DEFAULT = {
         },
         {
             'autostart': False,
-            'category': 'WORKS',
-            'description': 'Счета покупи',
-            'folder': 'Finance-lan',
-            'id': 'financelan',
-            'name': 'FINANCELAN',
-            'port': 7778,
-            'startup_files': [
-                'app.py',
-            ],
-        },
-        {
-            'autostart': False,
             'category': 'MEDIA CENTER',
             'description': 'Стример аниме',
             'folder': 'Anime-lan',
@@ -142,18 +130,6 @@ SITES_DEFAULT = {
             'id': 'ttlan',
             'name': 'TIKTOKLAN',
             'port': 8882,
-            'startup_files': [
-                'app.py',
-            ],
-        },
-        {
-            'autostart': False,
-            'category': 'ЛУДОЧКААААА',
-            'description': 'RUST WHEEL',
-            'folder': 'lydka-lan',
-            'id': 'lydkalan',
-            'name': 'LYDKA-LAN',
-            'port': 8883,
             'startup_files': [
                 'app.py',
             ],
@@ -236,10 +212,6 @@ SERVICE_TITLES_DEFAULT = {
     'wholan_404': 'СТРАНИЦА НЕ НАЙДЕНА',
     'notelan': 'ЗАМЕТКИ',
     'notelan_404': 'СТРАНИЦА НЕ НАЙДЕНА',
-    'financelan': 'ФИНАНСЫ',
-    'financelan_404': 'СТРАНИЦА НЕ НАЙДЕНА',
-    'lydkalan': 'КОЛЕСО ВЫБОРА',
-    'lydkalan_404': 'СТРАНИЦА НЕ НАЙДЕНА',
     'infolan': 'МОНИТОРИНГ',
     'infolan_404': 'СТРАНИЦА НЕ НАЙДЕНА',
     'camlan': 'КАМЕРЫ',

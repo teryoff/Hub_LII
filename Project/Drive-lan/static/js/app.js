@@ -1,7 +1,9 @@
 import { downloadUrl, endpoint, requestJson } from "./drive-api.js";
 import { createDriveDialogs } from "./drive-dialogs.js?v=20261201-explorer";
 import { fileIcon } from "./drive-icons.js?v=20261201-explorer";
-import { createPreview } from "./drive-preview-window.js?v=20261203-track-card";
+import { createPreview } from "./drive-preview-window.js?v=20261203-download";
+import { saveDriveDownload } from "./drive-download.js";
+import { searchDrive } from "./drive-search.js";
 import { createElement, formatBytes, formatDate, normalizePath, typeLabel } from "./drive-utils.js?v=20261201-file-details";
 
 const $ = id => document.getElementById(id);
@@ -11,6 +13,7 @@ const preview = createPreview({
     panel: $("drivePreview"), folderTitle: $("driveFolderTitle"), title: $("previewTitle"), subtitle: $("previewMeta"),
     downloadButton: $("downloadPreview"), openOriginal: $("openPreviewOriginal"),
     content: $("previewContent"), footer: $("previewFooter"), statusTemplate: $("drivePreviewStatus"), canDownload,
+    onDownload: (root, entry) => run(() => downloadPreviewFile(root, entry)),
 });
 const sidebar = $("driveSidebar");
 const main = document.querySelector(".drive-main");
@@ -22,6 +25,8 @@ const menuButtons = [...menu.querySelectorAll("button")];
 let roots = [], pins = [], defaultRoot = "", folder = null, entries = [];
 let readOnly = false, savingPins = false, loading = false;
 let folderReady = false, matchingCount = 0;
+let listRenderRevision = 0;
+let searchRequest = null, searchTimer = 0;
 let listRequest = null, menuEntry = null, menuTrigger = null, uploadTarget = null;
 
 const can = (root, action) => !readOnly && root?.permissions?.[action] === true;
@@ -93,7 +98,7 @@ function renderSidebar() {
         row.append(item, remove);
         return row;
     }));
-    if (!pins.length) pinList.append(createElement("p", "sidebar-empty", "Пока нет закреплений"));
+    $("drivePinsHeading").hidden = pinList.hidden = pins.length === 0;
 }
 
 function renderDiskCount(root) {
@@ -101,7 +106,7 @@ function renderDiskCount(root) {
     if (!badge) return;
     const current = folderReady && folder?.root.id === root.id;
     const count = current ? entries.length : root.entryCount;
-    const filtered = current && $("driveSearch").value.trim();
+    const filtered = current && folder.path && $("driveSearch").value.trim();
     badge.textContent = filtered ? `${matchingCount}/${count}` : String(count ?? "—");
     badge.title = filtered ? `Найдено: ${matchingCount} из ${count}` :
         count == null ? "Количество объектов недоступно" :
@@ -172,7 +177,12 @@ function renderTools() {
     const uploadButton = $("uploadFiles");
     const refreshButton = $("refreshFolder");
     refreshButton.disabled = loading || refreshButton.getAttribute("aria-busy") === "true";
-    $("driveSearch").disabled = $("driveSearchClear").disabled = !folderReady;
+    const search = $("driveSearch");
+    const searchLabel = !folder ? "Поиск по всем дискам" : folder.path ? "Поиск в папке" : "Поиск по диску";
+    search.placeholder = searchLabel;
+    search.setAttribute("aria-label", searchLabel);
+    $("driveSearchForm").setAttribute("aria-label", searchLabel);
+    search.disabled = $("driveSearchClear").disabled = folder ? !folderReady : !roots.length;
     $("folderActions").hidden = !can(folder?.root, "modify");
     $("folderActions").disabled = !folderReady;
     uploadButton.hidden = !can(folder?.root, "upload");
@@ -199,6 +209,17 @@ async function withToolSpinner(control, action) {
     }
 }
 
+async function downloadPreviewFile(root, entry) {
+    const control = $("downloadPreview");
+    if (control.disabled) return;
+    control.disabled = true;
+    try {
+        await withToolSpinner(control, () => saveDriveDownload(downloadUrl(root.id, entry.path), entry.name));
+    } finally {
+        control.disabled = false;
+    }
+}
+
 function showEmpty(text) {
     $("driveEmptyText").textContent = text;
     $("driveEmpty").hidden = !text;
@@ -210,39 +231,141 @@ function pinFor(root, entry) {
         extension:entry.extension, isDir:entry.is_dir};
 }
 
+function createFileRow(root, entry, showLocation) {
+    const row = createElement("div", "file-row");
+    const open = button("file-name", "", () => run(() => openEntry(root, entry)));
+    open.title = entry.name;
+    const label = createElement("span", "file-label", entry.name);
+    const icon = fileIcon(entry);
+    open.append(icon);
+    if (showLocation) {
+        const path = [root.label, ...entry.path.split("/").slice(0, -1)].join(" / ");
+        const copy = createElement("span", "file-name-copy");
+        copy.append(label, createElement("span", "file-search-place", path));
+        open.setAttribute("aria-label", entry.name);
+        open.setAttribute("aria-description", path);
+        open.title = `${path} / ${entry.name}`;
+        open.append(copy);
+    } else open.append(label);
+    const type = createElement("span", "file-type", entry.is_dir ? "Папка с файлами" : typeLabel(entry));
+    const modified = createElement("span", "file-date", formatDate(entry.modified));
+    const size = createElement("span", "file-size", entry.is_dir ? "" : formatBytes(entry.size));
+    const created = createElement("span", "file-created", formatDate(entry.created));
+    const more = button("ui-button ui-button-icon file-more", "⋯", () => openMenu(root, entry, more));
+    more.title = "Действия · " + entry.name;
+    more.setAttribute("aria-label", more.title);
+    more.setAttribute("aria-haspopup", "true");
+    more.setAttribute("aria-expanded", "false");
+    row.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        openMenu(root, entry, more, event);
+    });
+    row.append(open, modified, type, size, created, more);
+    return {row, icon};
+}
+
+async function appendRows(list, revision, items, rootFor, showLocation = false) {
+    for (const [index, entry] of items.entries()) {
+        if (revision !== listRenderRevision) return;
+        const root = rootFor(entry);
+        if (!root) continue;
+        const {row, icon} = createFileRow(root, entry, showLocation);
+        await icon.decode().catch(() => icon.remove());
+        if (revision !== listRenderRevision) return;
+        list.append(row);
+        if (index + 1 < items.length) await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+}
+
 function renderEntries() {
     closeMenu();
-    const list = $("driveFiles");
+    const list = resetFileRows();
+    const revision = listRenderRevision;
     const query = $("driveSearch").value.trim().toLocaleLowerCase("ru");
     const root = folder.root;
     const matches = query ? entries.filter(entry => entry.name.toLocaleLowerCase("ru").includes(query)) : entries;
-    const rows = document.createDocumentFragment();
-    for (const entry of matches) {
-        const row = createElement("div", "file-row");
-        const open = button("file-name", "", () => run(() => openEntry(root, entry)));
-        open.title = entry.name;
-        const label = createElement("span", "file-label", entry.name);
-        open.append(fileIcon(entry), label);
-        const type = createElement("span", "file-type", entry.is_dir ? "Папка с файлами" : typeLabel(entry));
-        const modified = createElement("span", "file-date", formatDate(entry.modified));
-        const size = createElement("span", "file-size", entry.is_dir ? "" : formatBytes(entry.size));
-        const created = createElement("span", "file-created", formatDate(entry.created));
-        const more = button("ui-button ui-button-icon file-more", "⋯", () => openMenu(root, entry, more));
-        more.title = "Действия · " + entry.name;
-        more.setAttribute("aria-label", more.title);
-        more.setAttribute("aria-haspopup", "true");
-        more.setAttribute("aria-expanded", "false");
-        row.addEventListener("contextmenu", event => {
-            event.preventDefault();
-            openMenu(root, entry, more, event);
-        });
-        row.append(open, modified, type, size, created, more);
-        rows.append(row);
-    }
-    list.replaceChildren(rows);
     showEmpty(matches.length ? "" : query ? "НИЧЕГО НЕ НАЙДЕНО" : "ПАПКА ПУСТА");
     matchingCount = matches.length;
     renderDiskCount(root);
+    if (!matches.length) return;
+    list.setAttribute("aria-busy", "true");
+    void appendRows(list, revision, matches, () => root).finally(() => {
+        if (revision === listRenderRevision) list.removeAttribute("aria-busy");
+    });
+}
+
+function resetFileRows() {
+    const list = $("driveFiles");
+    listRenderRevision++;
+    list.replaceChildren();
+    list.removeAttribute("aria-busy");
+    $("driveSearchStatus").hidden = true;
+    return list;
+}
+
+function stopSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = 0;
+    searchRequest?.abort();
+    searchRequest = null;
+}
+
+async function renderSearch(term) {
+    const list = $("driveFiles");
+    const revision = listRenderRevision;
+    const controller = new AbortController();
+    const {signal} = controller;
+    searchRequest = controller;
+    const rootById = new Map(roots.map(root => [root.id, root]));
+    let done = false;
+    let reason = "";
+    try {
+        for await (const batch of searchDrive(term, folder?.root, signal)) {
+            if (signal.aborted || revision !== listRenderRevision) return;
+            if (batch.error) throw new Error(batch.error);
+            if (batch.entries?.length) {
+                showEmpty("");
+                await appendRows(list, revision, batch.entries, entry => rootById.get(entry.root_id), true);
+            }
+            if (batch.done) {
+                done = true;
+                reason = batch.reason;
+                break;
+            }
+        }
+        if (signal.aborted || revision !== listRenderRevision) return;
+        if (!done) throw new Error("Поиск прервался");
+        const notice = reason === "limit" ? "Показаны первые 200 совпадений. Уточните запрос." :
+            reason === "timeout" ? "Поиск остановлен по времени. Результаты могут быть неполными." : "";
+        if (!list.childElementCount) showEmpty(notice || "НИЧЕГО НЕ НАЙДЕНО");
+        else if (notice) {
+            $("driveSearchStatus").textContent = notice;
+            $("driveSearchStatus").hidden = false;
+        }
+    } catch (error) {
+        if (signal.aborted || revision !== listRenderRevision) return;
+        if (!list.childElementCount) showEmpty("НЕ УДАЛОСЬ ВЫПОЛНИТЬ ПОИСК");
+        report(error);
+    } finally {
+        if (searchRequest === controller) searchRequest = null;
+        if (revision === listRenderRevision) list.removeAttribute("aria-busy");
+    }
+}
+
+function filterFiles(immediate = false) {
+    stopSearch();
+    const term = $("driveSearch").value.trim();
+    if (folder && (folder.path || !term)) return renderEntries();
+    closeMenu();
+    const list = resetFileRows();
+    if (!term) return showEmpty(roots.length ? "ВЫБЕРИТЕ ДИСК" : "НЕТ ДОСТУПНЫХ ДИСКОВ");
+    showEmpty(folder ? "ПОИСК НА ДИСКЕ" : "ПОИСК НА ВСЕХ ДИСКАХ");
+    list.setAttribute("aria-busy", "true");
+    if (immediate) return renderSearch(term);
+    searchTimer = setTimeout(() => {
+        searchTimer = 0;
+        void renderSearch(term);
+    }, 300);
 }
 
 function folderUrl(root, path) {
@@ -264,6 +387,7 @@ async function navigate(root, path, mode = "push", keepSearch = false) {
     setSidebar(false);
     closeMenu();
     if (!keepSearch) preview.close(false);
+    stopSearch();
     listRequest?.abort();
     const request = new AbortController();
     listRequest = request;
@@ -272,7 +396,7 @@ async function navigate(root, path, mode = "push", keepSearch = false) {
     entries = [];
     loading = true;
     if (!keepSearch) $("driveSearch").value = "";
-    $("driveFiles").replaceChildren();
+    resetFileRows();
     if (!keepSearch) document.querySelector(".drive-main").scrollTop = 0;
     showEmpty("ЗАГРУЗКА ПАПКИ");
     renderSidebar();
@@ -291,7 +415,7 @@ async function navigate(root, path, mode = "push", keepSearch = false) {
         }
         writeLocation(root, folder.path, mode);
         renderPath();
-        renderEntries();
+        void filterFiles(true);
     } catch (error) {
         if (!request.signal.aborted && listRequest === request) {
             showEmpty("НЕ УДАЛОСЬ ОТКРЫТЬ ПАПКУ");
@@ -340,13 +464,14 @@ function showDiskOverview() {
     setSidebar(false);
     closeMenu();
     preview.close(false);
+    stopSearch();
     listRequest?.abort();
     listRequest = null;
     loading = folderReady = false;
     folder = null;
     entries = [];
     $("driveSearch").value = "";
-    $("driveFiles").replaceChildren();
+    resetFileRows();
     main.scrollTop = 0;
     showEmpty(roots.length ? "ВЫБЕРИТЕ ДИСК" : "НЕТ ДОСТУПНЫХ ДИСКОВ");
     renderSidebar();
@@ -388,6 +513,7 @@ function openMenu(root, entry, trigger, point) {
 }
 
 function refreshIfCurrent(target) {
+    if (!folder && !target && $("driveSearch").value.trim()) return filterFiles(true);
     if (sameFolder(folder, target)) return navigate(folder.root, folder.path, null, true);
 }
 
@@ -481,6 +607,7 @@ menu.addEventListener("click", event => {
 });
 const refreshButton = $("refreshFolder");
 refreshButton.onclick = () => run(() => withToolSpinner(refreshButton, () => {
+    if (!folder && $("driveSearch").value.trim()) return filterFiles(true);
     if (!folder) return loadRoots().then(loadPins);
     const opening = navigate(folder.root, folder.path, null, true);
     roots.forEach(loadDiskCount);
@@ -493,15 +620,16 @@ $("driveHome").addEventListener("click", event => {
     if (location.href !== url) history.pushState(null, "", url);
     showDiskOverview();
 });
-$("driveSearch").oninput = renderEntries;
+$("driveSearch").oninput = () => filterFiles();
 $("driveSearchForm").onsubmit = event => {
     event.preventDefault();
+    if (!folder?.path && searchTimer) void filterFiles(true);
     if (mobile.matches) setSidebar(false, true);
 };
 $("driveSearchClear").onclick = () => {
     const search = $("driveSearch");
     search.value = "";
-    renderEntries();
+    void filterFiles(true);
     search.focus();
 };
 const folderActions = $("folderActions");

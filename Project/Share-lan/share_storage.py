@@ -1,5 +1,6 @@
 """Файловые операции ограничены ShareLAN. Архивы для скачивания создаём вне хранилища."""
 import os
+import shutil
 import stat
 import tempfile
 import zipfile
@@ -29,18 +30,30 @@ def share_path(folder, name):
     return path
 
 
-def directory_archive(folder):
+class ArchiveSpaceError(Exception):
+    pass
+
+
+def directory_archive(folder, *, reserve=64 * 1024 ** 2):
     archive_file = tempfile.TemporaryFile(mode="w+b")
     try:
         with zipfile.ZipFile(archive_file, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             for current, directories, files in os.walk(folder, followlinks=False):
                 current = Path(current)
+                if is_link(current):
+                    directories.clear()
+                    continue
                 directories[:] = sorted(name for name in directories if not is_link(current / name))
                 archive.write(current, current.relative_to(folder.parent))
                 for name in sorted(files):
                     path = current / name
-                    if not is_link(path):
-                        archive.write(path, path.relative_to(folder.parent))
+                    info = path.lstat()
+                    if not stat.S_ISREG(info.st_mode) or is_link(path):
+                        continue
+                    # Оставляем запас даже для файлов, которые почти не сжимаются.
+                    if shutil.disk_usage(tempfile.gettempdir()).free < info.st_size + info.st_size // 100 + reserve:
+                        raise ArchiveSpaceError()
+                    archive.write(path, path.relative_to(folder.parent))
         archive_file.seek(0)
         return archive_file
     except BaseException:

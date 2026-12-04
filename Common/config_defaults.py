@@ -1,6 +1,5 @@
 """Начальные настройки для чистой установки без личных записей и путей действующей установки."""
 from copy import deepcopy
-from werkzeug.security import generate_password_hash
 from config_catalog_defaults import SITES_DEFAULT, SERVICE_TITLES_DEFAULT
 
 CHATLAN_CONFIG_DEFAULT = {
@@ -72,17 +71,6 @@ CONFIG_DEFAULT = {
 
 CAMLAN_CONFIG_DEFAULT = SERVICE_DEFAULTS['camlan']
 
-LYDKA_CONFIG_DEFAULT = {
-    "active_wheel_id": "main",
-    "wheels": [
-        {
-            "id": "main",
-            "name": "MAIN WHEEL",
-            "choices": [],
-        }
-    ],
-}
-
 MUSICLAN_USER_CONFIG_DEFAULT = {
     'likes': {'schema_version': 2, 'tracks': [], 'shortcuts': []},
     'blacklist': [],
@@ -132,25 +120,6 @@ DRIVELAN_CONFIG_DEFAULT = {
     "read_only": False,
     "trash_folder": "",
     "skip_trash": True,
-}
-
-FINANCELAN_CONFIG_DEFAULT = {
-    "company_name": 'ООО "ФИНАНСОВЫЙ ПРОЕБ"',
-    "currency": "₽",
-    "categories": [
-        "Доход", "Еда", "Продукты", "Доставка еды", "Кафе",
-        "Транспорт", "Такси", "Бензин", "Дом", "Коммуналка",
-        "Аренда", "Ремонт", "Подписки", "Интернет", "Связь",
-        "Развлечения", "Игры", "Кино", "Музыка", "Техника",
-        "Компьютер", "Гаджеты", "Здоровье", "Аптека", "Врачи",
-        "Одежда", "Подарки", "Животные", "Обучение", "Работа",
-        "Налоги", "Кредиты", "Долги", "Накопления", "Инвестиции",
-        "Путешествия", "Маркетплейсы", "Наличные", "Банк", "Прочее",
-    ],
-    "transactions": [],
-    "subscriptions": [],
-    "goals": [],
-    "loans": [],
 }
 
 NOTELAN_CONFIG_DEFAULT = {
@@ -207,11 +176,11 @@ HOMELAN_SETTINGS_DEFAULT['storage_version'] = 2
 HOMELAN_DEVICES_DEFAULT = {'schema_version': 1, 'devices': [], 'profiles': {}, 'zigbee_removed': {}}
 HOMELAN_ROOMS_DEFAULT = {'schema_version': 1, 'rooms': []}
 HOMELAN_SCENARIOS_DEFAULT = {'schema_version': 1, 'scenarios': [], 'graphs': [], 'api_sources': []}
-# Встроен только документированный стартовый пароль. Каждый процесс вычисляет хеш с новой солью.
+# Локальный сброс пароля активирует администратора на чистой установке.
 # При восстановлении заполняются недостающие поля. Хеш существующего администратора сохраняется.
 HUB_ACCOUNTS_DEFAULT = {"schema_version": 1, "users": {
     "admin": {"user_id": "admin", "username": "admin",
-              "password_hash": generate_password_hash("8==D"),
+              "password_hash": "!",
               "is_admin": True, "logout_disabled": False, "allowed_services": []}
 }}
 HUB_SESSIONS_DEFAULT = {"schema_version": 1, "sessions": {}, "generation": 0, "handoffs": {}}

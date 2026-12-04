@@ -41,7 +41,7 @@ def login_destination(service_id, path):
 
 def install_service_auth(app, service_id, *, user_endpoints=None, user_actions=(), public_actions=(),
                          protected_endpoints=None, admin_only=False, admin_endpoints=(), admin_permission=None,
-                         endpoint_permission=None):
+                         endpoint_permission=None, before_csrf=None):
     admin_endpoints = frozenset(admin_endpoints)
     if protected_endpoints is not None:
         protected_endpoints = frozenset(protected_endpoints)
@@ -50,7 +50,7 @@ def install_service_auth(app, service_id, *, user_endpoints=None, user_actions=(
     public_actions = frozenset(public_actions)
     install_handoff(app, service_id, SESSION_COOKIE)
     install_auth_logging(app, service_id)
-    if service_id in {'drivelan', 'infolan', 'sharelan', 'zimlan', 'notelan', 'wholan', 'camlan', 'financelan', 'lydkalan', 'ttlan', 'musiclan', 'homelan', 'boardlan', 'photolan', 'chatlan'}:
+    if service_id in {'drivelan', 'infolan', 'sharelan', 'zimlan', 'notelan', 'wholan', 'camlan', 'ttlan', 'musiclan', 'homelan', 'boardlan', 'photolan', 'chatlan'}:
         install_config_errors(app)
     if service_id not in AUTH_SERVICES and not (service_id == 'musiclan' and protected_endpoints):
         raise ValueError("Service authentication is not enabled for this service")
@@ -119,6 +119,8 @@ def install_service_auth(app, service_id, *, user_endpoints=None, user_actions=(
                 g.auth_audit = {"action": "ORIGIN_REJECTED", "reason": "foreign_origin"}
                 return jsonify(error="Запрос с другого сайта запрещён"), 403
 
+    if before_csrf is not None:
+        app.before_request(before_csrf)
     csrf_token = install_csrf(app, SESSION_COOKIE, cookie_name=f"lan_{service_id}_csrf",
                  error_template=None, exempt_actions=public_actions,
                  protected_endpoints=protected_endpoints,

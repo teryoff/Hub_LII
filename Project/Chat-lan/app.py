@@ -17,7 +17,7 @@ from audit_logging import install_flask_action_logging, log_event, log_service_s
 from common_config import get_service_port, get_service_title, install_flask_error_logging, load_named_config
 from service_auth import install_service_auth
 from service_links import install_service_links
-from chat_storage import ChatStore
+from chat_storage import ChatQuotaExceeded, ChatStore
 from chat_files import message_with_files, uploaded_files
 from model_runtime import LocalModel, ModelError, ToolRequest, ToolsUnavailable, list_models
 from runtime_bundle import RuntimeUnavailable, resolve_runtime
@@ -47,7 +47,8 @@ active_turn = None
 
 @app.get('/')
 def index():
-    return render_template('index.html', page_title=get_service_title(SERVICE_ID))
+    return render_template('index.html', page_title=get_service_title(SERVICE_ID),
+                           web_search_available=load_named_config(SERVICE_ID)['web_search'])
 
 
 @app.errorhandler(404)
@@ -86,7 +87,7 @@ def event(kind, **values):
     return json.dumps({'event': kind, **values}, ensure_ascii=False) + '\n'
 
 
-def answer_stream(chat, draft, config, stop, search_enabled, weather_place):
+def answer_stream(chat, draft, config, stop, search_text, weather_place):
     if weather_place:
         yield 'searching', ''
         try:
@@ -98,12 +99,15 @@ def answer_stream(chat, draft, config, stop, search_enabled, weather_place):
         return
     limit = config['response_tokens']
     prompt = build_context(store, runtime, chat, draft, config, stop)
-    if not search_enabled:
+    if not search_text:
         for part in runtime.generate(prompt, limit, stop):
             yield 'delta', part
         return
 
-    tool_prompt = [{'role': 'system', 'content': prompt[0]['content'] + web_search.POLICY}, *prompt[1:]]
+    tool_prompt = [
+        {'role': 'system', 'content': web_search.POLICY},
+        {'role': 'user', 'content': search_text},
+    ]
     search_request = None
     started = False
     try:
@@ -139,7 +143,7 @@ def answer_stream(chat, draft, config, stop, search_enabled, weather_place):
         yield 'delta', web_search.source_links(results)
 
 
-def generate(owner, chat, turn, model, message, attachments, models, config, search_enabled, weather_place):
+def generate(owner, chat, turn, model, message, attachments, models, config, search_text, weather_place):
     global active_turn
     stop = Event()
     with turn_lock:
@@ -171,10 +175,12 @@ def generate(owner, chat, turn, model, message, attachments, models, config, sea
         phase = 'generation'
         if not stop.is_set():
             last_checkpoint = monotonic()
-            for kind, part in answer_stream(chat, draft, config, stop, search_enabled, weather_place):
+            for kind, part in answer_stream(chat, draft, config, stop, search_text, weather_place):
                 if kind == 'searching':
                     yield event('searching')
                     continue
+                if len(answer) + len(part) > 65536:
+                    raise ModelError('Ответ модели превысил допустимый размер.')
                 answer += part
                 if monotonic() - last_checkpoint >= 1:
                     store.save_answer(draft, answer, 'streaming')
@@ -187,7 +193,7 @@ def generate(owner, chat, turn, model, message, attachments, models, config, sea
     except (ModelError, OSError, ValueError, HTTPException, sqlite3.Error) as exc:
         if not stop.is_set():
             state = 'error'
-            error = str(exc) if isinstance(exc, ModelError) else 'Не удалось получить ответ модели.'
+            error = str(exc) if isinstance(exc, (ModelError, ChatQuotaExceeded)) else 'Не удалось получить ответ модели.'
             log_event(SERVICE_ID, 'CHAT_GENERATION_FAILED', f'phase={phase} exception={type(exc).__name__} level=ERROR')
     finally:
         try:
@@ -230,10 +236,11 @@ def stream_chat():
     models = list_models(config)
     if model not in models:
         return jsonify(error='Выбранная модель недоступна'), 400
-    search_enabled = config['web_search'] and bool(user_message.strip())
-    weather_place = weather.current_location(user_message) if search_enabled else None
+    requested_search = payload.get('web_search') == 'true' if request.mimetype == 'multipart/form-data' else payload.get('web_search') is True
+    search_text = user_message.strip() if config['web_search'] and requested_search else ''
+    weather_place = weather.current_location(search_text) if search_text else None
     return Response(generate(g.account['user_id'], chat, turn, model, message, attachments, models, config,
-                             search_enabled, weather_place),
+                             search_text, weather_place),
                     mimetype='application/x-ndjson', headers={'X-Accel-Buffering': 'no', 'Cache-Control': 'no-transform'})
 
 

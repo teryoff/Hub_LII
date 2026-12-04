@@ -3,9 +3,9 @@ from ipaddress import ip_address
 import re
 from urllib.parse import urlsplit
 
-SERVICE_IDS = frozenset({'animelan', 'filmlan', 'youtubelan', 'wholan', 'logslan',
-    'drivelan', 'homelan', 'camlan', 'infolan', 'sharelan', 'zimlan', 'lydkalan',
-    'financelan', 'notelan', 'ttlan', 'musiclan', 'boardlan', 'photolan', 'chatlan'})
+SERVICE_IDS = frozenset({'animelan', 'filmlan', 'youtubelan', 'wholan',
+    'drivelan', 'homelan', 'camlan', 'infolan', 'sharelan', 'zimlan',
+    'notelan', 'ttlan', 'musiclan', 'boardlan', 'photolan', 'chatlan'})
 
 
 def hostname(value):

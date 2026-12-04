@@ -89,7 +89,7 @@ function renderAutostartGroups(){
         group.className = "autostart-group";
         group.innerHTML = `
             <div class="autostart-group-head">
-                <div class="autostart-group-title">${category}</div>
+                <div class="autostart-group-title"></div>
                 <span class="autostart-group-line" aria-hidden="true"></span>
                 <div class="autostart-group-actions">
                     <button title="Включить автозапуск всех сервисов" class="autostart-action" type="button">AUTO ALL ON</button>
@@ -99,6 +99,7 @@ function renderAutostartGroups(){
             <div class="autostart-site-list"></div>
         `;
 
+        group.querySelector(".autostart-group-title").textContent = category;
         const [enableButton, disableButton] =
             group.querySelectorAll(".autostart-group-actions button");
 
@@ -115,7 +116,7 @@ function renderAutostartGroups(){
 
             row.className = "autostart-site";
             row.innerHTML = `
-                <div class="autostart-site-name">${getSiteName(site)}</div>
+                <div class="autostart-site-name"></div>
                 <div class="autostart-site-actions">
                     <button title="Переключить автозапуск" class="autostart-action ${isEnabled ? "enabled" : ""}" type="button">
                         ${buttonText}
@@ -123,6 +124,7 @@ function renderAutostartGroups(){
                 </div>
             `;
 
+            row.querySelector(".autostart-site-name").textContent = getSiteName(site);
             row.querySelector("button").onclick =
                 () => setAutostart([site.id], !isEnabled);
 

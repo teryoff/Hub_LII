@@ -2,10 +2,16 @@
 from decimal import Decimal
 import os
 from pathlib import Path
+import shutil
 import stat
+from tempfile import gettempdir
 
 from common_config import CONFIG_DIR, get_service_config, json_file_lock
 from share_storage import is_link, share_path
+
+
+DISK_RESERVE = 64 * 1024 ** 2
+MULTIPART_OVERHEAD = 1024 ** 2
 
 
 class QuotaExceeded(Exception):
@@ -68,17 +74,37 @@ class BoundedWriter:
         return written
 
 
+def remaining_quota(folder):
+    configured = get_service_config('sharelan')['max_total_gb']
+    if not configured:
+        return None
+    limit = int(Decimal(str(configured)) * 1024 ** 3)
+    remaining = limit - folder_size(folder, limit)
+    if remaining < 0:
+        raise QuotaExceeded()
+    return remaining
+
+
+def upload_body_limit(folder):
+    with storage_lock():
+        remaining = remaining_quota(folder)
+    spool = Path(gettempdir())
+    temporary_free = shutil.disk_usage(spool).free - DISK_RESERVE
+    destination_free = shutil.disk_usage(folder).free - DISK_RESERVE
+    if spool.stat().st_dev == folder.stat().st_dev:
+        # При приёме и копировании на тот же том одновременно существуют две копии файла.
+        temporary_free //= 2
+    limit = min(temporary_free, destination_free + MULTIPART_OVERHEAD)
+    if remaining is not None:
+        limit = min(limit, remaining + MULTIPART_OVERHEAD)
+    return max(0, limit)
+
+
 def save_upload(upload, folder, name):
     # Отдельная блокировка, чтобы длительная запись файла не задерживала настройки.
     # Эту блокировку используют все обработчики загрузок ShareLAN.
     with storage_lock():
-        configured = get_service_config('sharelan')['max_total_gb']
-        remaining = None
-        if configured:
-            limit = int(Decimal(str(configured)) * 1024 ** 3)
-            remaining = limit - folder_size(folder, limit)
-            if remaining < 0:
-                raise QuotaExceeded()
+        remaining = remaining_quota(folder)
         base = share_path(folder, name)
         while True:
             target = share_path(folder, unique_path(base).name)

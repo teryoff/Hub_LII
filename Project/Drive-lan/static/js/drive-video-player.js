@@ -42,13 +42,16 @@ export function mountDriveVideo({content, src, signal, onStatus}) {
 
     function updateTime() {
         const length = duration();
-        const position = video.currentTime;
         seek.disabled = !length;
         seek.max = length || 1;
-        if (!seek.matches(":active")) {
-            seek.value = position;
-            seek.style.setProperty("--drive-video-fill", `${length ? 100 * position / length : 0}%`);
-        }
+        if (!seek.matches(":active")) seek.value = video.currentTime;
+        paintSeekTime(seek.matches(":active") ? Number(seek.value) : video.currentTime);
+    }
+
+    function paintSeekTime(position) {
+        const length = duration();
+        const progress = length ? 100 * Number(seek.value) / length : 0;
+        seek.style.setProperty("--drive-video-fill", progress + "%");
         seek.setAttribute("aria-valuetext", `${formatTime(position)} из ${formatTime(length)}`);
         time.textContent = `${formatTime(position)} / ${formatTime(length)}`;
     }
@@ -149,9 +152,7 @@ export function mountDriveVideo({content, src, signal, onStatus}) {
     });
     listen(fullscreen, "click", toggleFullscreen);
     listen(seek, "change", () => setTime(Number(seek.value)));
-    listen(seek, "input", () => {
-        seek.style.setProperty("--drive-video-fill", `${100 * seek.value / seek.max}%`);
-    });
+    listen(seek, "input", () => paintSeekTime(Number(seek.value)));
     listen(volume, "input", () => setVolume(Number(volume.value)));
     listen(video, "click", togglePlay);
     listen(player, "pointermove", revealControls);

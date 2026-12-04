@@ -1,6 +1,7 @@
 """Проверяем права при разрешении корня диска и перед каждым изменяющим запросом."""
 import os
 from pathlib import Path
+from threading import BoundedSemaphore
 
 from flask import g, request
 from drive_core import DriveError, DriveStorage
@@ -12,7 +13,7 @@ IS_WINDOWS = os.name == "nt"
 
 READ_ENDPOINTS = {"index", "drive_api.status", "drive_api.roots",
                   "drive_api.delete_policy",
-                  "drive_api.taskbar_pins", "drive_api.list_folder", "drive_api.disk_usage",
+                  "drive_api.taskbar_pins", "drive_api.list_folder", "drive_api.search", "drive_api.disk_usage",
                   "drive_api.preview", "drive_api.serve_file", "drive_api.audio_cover",
                   "drive_api.download"}
 WRITES = {"drive_api.upload": "upload", "drive_api.delete": "delete",
@@ -67,9 +68,26 @@ class AuthorizedDriveStorage(DriveStorage):
 
 
 def install_drive_access(app, storage):
+    upload_slots = BoundedSemaphore(2)
+
+    def prepare_upload():
+        if request.endpoint != 'drive_api.upload' or request.method != 'POST':
+            return
+        if not is_admin() and not g.account.get('drive_permissions', {}).get('upload'):
+            raise DriveError('Загрузка запрещена', 403)
+        if not upload_slots.acquire(blocking=False):
+            raise DriveError('Слишком много одновременных загрузок', 503)
+        g.drive_upload_slot = True
+        request.max_content_length = storage.config['max_upload_mb'] * 1024 * 1024
+
     install_service_auth(app, "drivelan", user_endpoints=READ_ENDPOINTS,
                          user_actions={(endpoint, "POST") for endpoint in WRITES}
-                         | {("drive_api.update_taskbar_pins", "PUT")})
+                         | {("drive_api.update_taskbar_pins", "PUT")}, before_csrf=prepare_upload)
+
+    @app.teardown_request
+    def release_upload(_error):
+        if g.pop('drive_upload_slot', False):
+            upload_slots.release()
 
     @app.context_processor
     def drive_download_controls():

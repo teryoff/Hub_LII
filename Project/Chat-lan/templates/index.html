@@ -12,7 +12,7 @@
     <script defer src="{{ url_for('static', filename='js/notice.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/service-auth.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/markdown.js') }}"></script>
-    <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/main.js', v='37.19') }}"></script>
 </head>
 <body>
     <header class="project-header">
@@ -52,6 +52,7 @@
             </div>
             <form id="composer" class="composer">
                 <div id="pendingFiles" class="pending-files" aria-label="Прикреплённые файлы" hidden></div>
+                {% if web_search_available %}<label><input id="chatWebSearch" type="checkbox"> Веб-поиск для этого сообщения</label>{% endif %}
                 <div class="composer-field">
                     <input id="textFiles" type="file" multiple hidden accept="text/*,.md,.json,.jsonl,.csv,.log,.yaml,.yml,.xml,.toml,.ini,.conf,.py,.js,.ts,.sh,.ps1,.bat,.c,.cpp,.h,.go,.rs,.java,.sql">
                     <button id="attach" class="ui-button" type="button" aria-label="Прикрепить текстовый файл">Файл</button>

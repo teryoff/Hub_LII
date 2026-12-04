@@ -1,7 +1,6 @@
 import sys
 import os
 import re
-import random
 from gzip import compress as gzip_compress
 from flask import request
 from flask import jsonify
@@ -68,6 +67,7 @@ from track_metadata import read_track_duration
 from track_metadata import read_track_metadata
 from catalog_profiles import scan_profiles, search_words
 from equalizer_api import create_equalizer_blueprint
+from favorite_cover import favorite_cover, limit_cover_upload
 from likes_store import MusicLikesStore
 from music_connect import MusicConnect, create_music_connect_blueprint
 from service_auth import install_service_auth
@@ -75,7 +75,8 @@ import music_preferences
 
 SERVICE_ID = "musiclan"
 catalog_csrf_token = install_service_auth(app, SERVICE_ID,
-    admin_endpoints={'api_music_library_rescan'})
+    admin_endpoints={'api_music_library_rescan'}, before_csrf=limit_cover_upload)
+app.add_url_rule('/api/likes/cover', view_func=favorite_cover, methods=['GET', 'PUT'])
 install_service_links(app)
 app.register_blueprint(create_equalizer_blueprint(
     read_preferences=music_preferences.equalizer,
@@ -813,6 +814,7 @@ def index(library_section=None, library_folder=''):
                                  for section, (_, key) in LIBRARY_SECTIONS.items() if key},
                         'folder_labels': extra_library_labels,
                         'favorite_tracks': url_for('music_favorite_tracks'),
+                        'favorite_cover': url_for('favorite_cover'),
                         'search': url_for('music_section_search')}
     )
 
@@ -982,26 +984,6 @@ def api_music_library_folder():
         abort(404)
 
     return jsonify(payload)
-
-
-@app.get('/api/client/session')
-def api_music_client_session():
-    return jsonify(username=g.account['username'], user_id=g.account['user_id'],
-                   csrf_token=catalog_csrf_token(), logout_disabled=g.account.get('logout_disabled') is True)
-
-
-@app.get('/api/client/jam')
-def api_music_client_jam():
-    folder = LIBRARY_CATALOG.config.get('artists_folder', '')
-    limit = min(60, max(1, request.args.get('limit', 24, type=int)))
-    if not folder:
-        return jsonify(items=[])
-    try:
-        candidates = [track for track in LIBRARY_CATALOG.folder(folder, get_tracks())['items']
-                      if not track.get('blacklisted')]
-    except KeyError:
-        candidates = []
-    return jsonify(items=random.sample(candidates, min(limit, len(candidates))))
 
 
 @app.route("/api/library/rescan", methods=["GET", "POST"])

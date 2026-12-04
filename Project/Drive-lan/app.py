@@ -5,7 +5,6 @@ sys.path.append(str(Path(__file__).resolve().parents[2] / "Common"))
 from flask import Flask
 from flask import g, has_request_context
 from flask import render_template
-from flask import request
 from flask import send_from_directory
 from werkzeug.exceptions import HTTPException
 
@@ -52,9 +51,6 @@ except Exception as _theme_error:
 # Конец подключения необязательной темы.
 install_drive_access(app, storage)
 install_service_links(app)
-@app.before_request
-def configure_upload_limit():
-    request.max_content_length = current_drive_config()['max_upload_mb'] * 1024 * 1024
 install_flask_error_logging(app, SERVICE_ID)
 app.register_blueprint(create_drive_api(storage))
 install_flask_action_logging(app, SERVICE_ID)

@@ -1,6 +1,7 @@
 """Общая доска с авторизацией через действующие аккаунты Hub."""
 from pathlib import Path
 import sys
+from threading import BoundedSemaphore
 
 from flask import Flask, Response, g, jsonify, render_template, request, stream_with_context
 
@@ -30,6 +31,7 @@ def create_app(store=None):
     app.json.ensure_ascii = False
     app.config['MAX_CONTENT_LENGTH'] = 256 * 1024
     store = store or DrawingStore()
+    stream_slots = BoundedSemaphore(32)
     app.extensions['drawing_store'] = store
     install_service_auth(app, SERVICE_ID)
     install_service_links(app)
@@ -74,8 +76,12 @@ def create_app(store=None):
                 raise ValueError
         except ValueError:
             return jsonify(error='Некорректная версия доски'), 400
-        return Response(stream_with_context(store.events(cursor, generation=generation)), mimetype='text/event-stream',
-                        headers={'Cache-Control': 'private, no-store, no-transform', 'X-Accel-Buffering': 'no'})
+        if not stream_slots.acquire(blocking=False):
+            return jsonify(error='Слишком много подключений к доске'), 503
+        response = Response(stream_with_context(store.events(cursor, generation=generation)), mimetype='text/event-stream',
+                            headers={'Cache-Control': 'private, no-store, no-transform', 'X-Accel-Buffering': 'no'})
+        response.call_on_close(stream_slots.release)
+        return response
 
     @app.errorhandler(404)
     def missing(error):

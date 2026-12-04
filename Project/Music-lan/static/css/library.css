@@ -151,6 +151,16 @@
 .music-library-card-cover-shell,
 .music-library-album-cover-shell { isolation: isolate; overflow: hidden; transform-origin: center center; position: relative; }
 .music-library-album-cover-shell { flex-shrink: 0; }
+.music-favorite-cover-button.ui-button {
+    position: absolute; z-index: 3; right: 8px; bottom: 8px; display: grid; place-items: center;
+    width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0;
+    border-radius: 50%; background: #222e;
+}
+.music-favorite-cover-button svg { width: 16px; height: 16px; }
+.music-favorite-cover-spinner { display: none; width: 14px; text-align: center; font: 18px/1 Consolas, monospace; letter-spacing: 0; }
+.music-favorite-cover-button.ui-button[aria-busy="true"] { opacity: 1; cursor: wait; transition: none; }
+.music-favorite-cover-button[aria-busy="true"] > svg { display: none; }
+.music-favorite-cover-button[aria-busy="true"] > .music-favorite-cover-spinner { display: block; }
 .music-library-card:hover img,
 .music-library-card:focus-visible img { filter: none; }
 .music-library-image-shell img { user-select: none; -webkit-user-drag: none; }

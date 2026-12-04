@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 import sqlite3
-from threading import Event, Thread
+from threading import BoundedSemaphore, Event, Thread
 import time
 
 sys.path.append(str(Path(__file__).resolve().parents[2]/'Common'))
@@ -34,6 +34,7 @@ def create_app(store=None):
     app.json.ensure_ascii=False
     store=store or PhotoStore()
     app.extensions['photo_store']=store
+    upload_slots = BoundedSemaphore(2)
     @app.before_request
     def upload_limit():
         from private_routes import limit
@@ -46,7 +47,20 @@ def create_app(store=None):
             request.max_content_length=(maximum+1)*1024**2
 
     # Проверяем пределы загрузки до того, как CSRF-обработчик разберёт multipart.
-    install_service_auth(app,SERVICE_ID,admin_endpoints={'rescan'})
+    def limit_concurrent_uploads():
+        if request.method == 'POST' and request.mimetype == 'multipart/form-data' and request.endpoint in {
+            'upload', 'cover', 'private_albums.cover'
+        }:
+            if not upload_slots.acquire(blocking=False):
+                raise PhotoError('Слишком много одновременных загрузок', 429)
+            g.photo_upload_slot = True
+
+    @app.teardown_request
+    def release_upload(_error):
+        if g.pop('photo_upload_slot', False):
+            upload_slots.release()
+
+    install_service_auth(app,SERVICE_ID,admin_endpoints={'rescan'},before_csrf=limit_concurrent_uploads)
     install_service_links(app)
     install_flask_error_logging(app,SERVICE_ID)
     install_flask_action_logging(app,SERVICE_ID)
