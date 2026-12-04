@@ -1,6 +1,7 @@
 import os
 import sys
 import threading
+from ipaddress import ip_address
 from time import monotonic, sleep, time
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -55,7 +56,7 @@ from common_config import get_service_title
 from service_addresses import service_url
 from common_config import install_flask_error_logging
 from audit_logging import log_event, log_service_started
-from modules.auth import install_auth
+from modules.auth import COOKIE_NAME, install_auth
 from modules.music_catalog import install_music_catalog_routes
 from modules.video_catalog import install_video_catalog_routes
 from modules.board import install_board_routes
@@ -65,6 +66,8 @@ from modules.updates import install_update_routes, update_in_progress
 from modules.start_guard import serialize_starts, serialize_lifecycle
 from modules.autostart import AutostartSupervisor
 from modules.config_backup import create_backup
+from modules.module_manager import ModuleManager, install_module_routes
+from modules.module_gateway import ENDPOINT as MODULE_GATEWAY, gateway_restart_environment, install_module_gateway
 
 
 SERVICE_ID = "hub"
@@ -81,8 +84,12 @@ def get_site_port(site):
 
 
 def is_site_running(site):
-    port = get_site_port(site)
+    port = site.get('hub_module', {}).get('backend_port') or get_site_port(site)
 
+    if site.get('hub_module') and not module_has_process(site):
+        return False
+    if site.get('hub_module') and port is None:
+        return True
     if port is None:
         path = get_site_project_path(site)
         return bool(path and is_project_running(path, discover=True, remembered=False))
@@ -94,6 +101,23 @@ def is_site_running(site):
         "127.0.0.1",
         port
     )
+
+
+def module_has_process(site):
+    path = get_site_project_path(site)
+    return bool(path and has_startup_process(path, get_site_startup_files(site)))
+
+
+def stop_site(site, path=None):
+    path = path or get_site_project_path(site)
+    if site.get('hub_module', {}).get('backend_port'):
+        from modules.module_web import stop_gateway
+        stop_gateway(site['id'])
+    return stop_project(path, None if site.get('hub_module') else get_site_port(site))
+
+
+def start_module(site):
+    return launch_project(get_site_project_path(site), get_site_startup_files(site), service_id=site['id'])
 
 
 def prepare_site_for_api(site, local_ip):
@@ -111,8 +135,19 @@ def prepare_site_for_api(site, local_ip):
         for key in ('port', 'host', 'url'):
             site.pop(key, None)
     else:
-        site["url"] = service_url(site['id'], fallback_host=local_ip, fallback_port=site['port'])
-        site["host"] = urlsplit(site["url"]).hostname or local_ip
+        if site.get('hub_module', {}).get('hub_auth') and not site['hub_module'].get('backend_port'):
+            site['url'] = url_for(MODULE_GATEWAY, site_id=site['id'])
+            site['host'] = urlsplit(request.host_url).hostname or local_ip
+        else:
+            path = '/' if site.get('hub_module', {}).get('backend_port') else ''
+            address = local_ip
+            if path and has_request_context():
+                try:
+                    address = str(ip_address(urlsplit(request.host_url).hostname))
+                except ValueError:
+                    pass
+            site["url"] = service_url(site['id'], path, fallback_host=address, fallback_port=site['port'])
+            site["host"] = urlsplit(site["url"]).hostname or local_ip
 
     return public_site_fields(site)
 
@@ -347,6 +382,12 @@ autostart_supervisor = AutostartSupervisor(
     startup_files=get_site_startup_files, has_process=has_startup_process,
     launch=launch_project, log=write_log, reap=reap_exited_projects,
 )
+module_manager = ModuleManager(BASE_DIR, running=is_site_running, has_process=module_has_process,
+                               stop=stop_site, start=start_module,
+                               update_busy=lambda: update_in_progress(consider_queue=True))
+app.extensions['hub_modules_busy'] = lambda: module_manager.job is not None
+install_module_routes(app, module_manager)
+install_module_gateway(app, is_site_running, COOKIE_NAME)
 
 
 def get_log_count():
@@ -370,7 +411,7 @@ def get_log_count():
 
 
 def create_config_backup():
-    target = create_backup(CONFIG_DIR, BACKUP_DIR)
+    target = create_backup(CONFIG_DIR, BACKUP_DIR, modules_config=BASE_DIR / 'Modules_config')
 
     write_log(
         "CONFIG_BACKUP_CREATED",
@@ -832,10 +873,7 @@ def api_restart(site_id):
             })
 
         autostart_supervisor.resume(site_id)
-        stop_project(
-            project_path,
-            get_site_port(site)
-        )
+        stop_site(site, project_path)
 
         success, message = launch_project(
 
@@ -909,10 +947,7 @@ def api_stop(site_id):
             })
 
         autostart_supervisor.pause(site_id)
-        success = stop_project(
-            project_path,
-            get_site_port(site)
-        )
+        success = stop_site(site, project_path)
 
         if success:
             write_log("SERVICE_STOP", f"service_id={site['id']}")
@@ -962,10 +997,7 @@ def api_stop_all():
 
             continue
 
-        if stop_project(
-            project_path,
-            get_site_port(site)
-        ):
+        if stop_site(site, project_path):
 
             stopped.append(
                 site["id"]
@@ -1017,10 +1049,7 @@ def api_restart_all():
     for site, project_path in running_sites:
 
         autostart_supervisor.resume(site['id'])
-        stop_project(
-            project_path,
-            get_site_port(site)
-        )
+        stop_site(site, project_path)
 
     if running_sites:
 
@@ -1068,6 +1097,8 @@ def api_restart_all():
     methods=["POST"]
 )
 def restart_hub():
+    if module_manager.job is not None:
+        return jsonify(error='Дождитесь завершения операции с модулем'), 409
 
     write_log(
         "HUB_RESTART"
@@ -1077,7 +1108,7 @@ def restart_hub():
         sleep(0.75)
         server_file = str(Path(__file__).resolve())
         os.chdir(str(Path(server_file).parent))
-        os.execv(sys.executable, [sys.executable, "-B", server_file])
+        os.execve(sys.executable, [sys.executable, "-B", server_file], gateway_restart_environment())
 
     threading.Thread(target=replace_process, name="hub-restart", daemon=True).start()
 
@@ -1112,6 +1143,11 @@ def delayed_autostart_sites():
     autostart_supervisor.run(initial_delay=5)
 
 if __name__ == "__main__":
+    try:
+        module_manager.reconcile()
+        module_manager.restore_gateways()
+    except Exception as error:
+        module_manager.log('Восстановление модулей не завершилось: ' + type(error).__name__)
     host = settings["hub"]["host"]
 
     port = settings["hub"]["port"]

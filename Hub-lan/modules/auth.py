@@ -12,6 +12,7 @@ from modules.login_promo import promo_images
 from modules.account_routes import install_account_routes
 from account_auth import AccountBanned, account_time_ms, verify_admin_password
 from modules.csrf import install_csrf
+from modules.module_gateway import ENDPOINT as MODULE_GATEWAY
 from service_auth import login_destination, ADMIN_ONLY_SERVICES
 from auth_logging import install_auth_logging
 from config_http import install_config_errors
@@ -66,16 +67,19 @@ def install_auth(app):
             return None
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             origin = request.headers.get("Origin")
-            if origin and origin.rstrip("/") != request.host_url.rstrip("/"):
+            module_form = request.endpoint == MODULE_GATEWAY and origin == 'null'
+            if origin and not module_form and origin.rstrip("/") != request.host_url.rstrip("/"):
                 current_account()
                 g.auth_audit = {"action": "ORIGIN_REJECTED", "reason": "foreign_origin"}
                 return jsonify(error="Запрос с другого сайта запрещён"), 403
+        if request.endpoint == MODULE_GATEWAY and request.method == 'POST':
+            return None  # Шлюз сам проверяет одноразовое подтверждение формы и сессию.
         if request.endpoint in {"login", "music_client_login"}:
             return None
         if current_account():
             if not g.account["is_admin"]:
                 action = ENDPOINT_ACTIONS.get(request.endpoint)
-                if request.endpoint not in {"index", "api_sites", "api_status", "logout"} and action is None:
+                if request.endpoint not in {"index", "api_sites", "api_status", "logout", MODULE_GATEWAY} and action is None:
                     g.auth_audit = {"action": "ACCESS_DENIED", "reason": "admin_required"}
                     abort(404)
                 if action is not None and (not g.account["hub_permissions"].get(action)
@@ -90,7 +94,7 @@ def install_auth(app):
             return jsonify(error="Необходим вход", login_url=url_for("login")), 401
         return redirect(url_for("login", next=next_path(request.full_path.rstrip("?"))))
 
-    client_csrf = install_csrf(app, COOKIE_NAME)
+    client_csrf = install_csrf(app, COOKIE_NAME, exempt_actions={(MODULE_GATEWAY, 'POST')})
     app.extensions['hub_csrf_token'] = client_csrf
     install_account_routes(app)
 
@@ -98,7 +102,8 @@ def install_auth(app):
     def confirm_admin_action():
         protected = {'api_save_settings', 'api_backup_create', 'restart_hub', 'music_catalog_admin', 'video_catalog_admin',
                      'reset_all_sessions', 'reset_board', 'reset_share', 'accounts', 'account_delete',
-                     'account_update', 'account_password', 'account_ban', 'api_clear_journal', 'api_update_install'}
+                     'account_update', 'account_password', 'account_ban', 'api_clear_journal', 'api_update_install',
+                     'api_modules_install', 'api_modules_remove'}
         if request.method in {'GET', 'HEAD', 'OPTIONS'} or request.endpoint not in protected:
             return None
         if not g.account['is_admin']:

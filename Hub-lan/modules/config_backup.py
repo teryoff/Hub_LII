@@ -136,28 +136,47 @@ def write_config(archive, config_dir, backup_dir, staging):
             for path in paths:
                 archive.write(path, path.relative_to(config_dir))
 
+    write_entries(archive, config_dir, config_entries(config_dir, backup_dir), staging)
+
+
+def module_config_entries(root):
+    for current, directories, filenames in os.walk(root, followlinks=False, onerror=raise_walk_error):
+        current = Path(current)
+        directories[:] = [name for name in sorted(directories)
+                          if not name.startswith('.removed-') and not is_reparse_point(current / name)]
+        yield current, True
+        for name in sorted(filenames):
+            path = current / name
+            if name.endswith(('.json.tmp', '.json.lock')) or is_sqlite_sidecar(path):
+                continue
+            if not is_reparse_point(path) and stat.S_ISREG(path.lstat().st_mode):
+                yield path, False
+
+
+def write_entries(archive, config_dir, entries, staging, prefix=Path()):
     database_copy = staging / 'database.sqlite3'
-    for path, directory in config_entries(config_dir, backup_dir):
+    for path, directory in entries:
         relative = path.relative_to(config_dir)
+        archive_name = prefix / relative
         if directory:
-            archive.write(path, relative)
+            archive.write(path, archive_name)
         elif is_sqlite(path):
             snapshot_sqlite(path, database_copy)
             copymode(path, database_copy)
-            archive.write(database_copy, relative)
+            archive.write(database_copy, archive_name)
             database_copy.unlink()
         elif path.parent == config_dir and path.name in {'log.txt', 'auth_log.txt'}:
             with json_file_lock(path):
                 if is_reparse_point(path):
                     raise OSError('Config file changed to a link during backup: ' + relative.as_posix())
-                archive.write(path, relative)
+                archive.write(path, archive_name)
         else:
             if is_reparse_point(path):
                 raise OSError('Config file changed to a link during backup: ' + relative.as_posix())
-            archive.write(path, relative)
+            archive.write(path, archive_name)
 
 
-def create_backup(config_dir, backup_dir):
+def create_backup(config_dir, backup_dir, *, modules_config=None):
     config_dir, backup_dir = Path(config_dir).absolute(), Path(backup_dir).absolute()
     stamp = datetime.now().strftime('%d.%m.%Y-%H.%M.%S') + '-' + uuid4().hex
     target = backup_dir / f'backup-config-{stamp}.zip'
@@ -181,6 +200,12 @@ def create_backup(config_dir, backup_dir):
                                  compresslevel=1, strict_timestamps=False) as archive:
                 temporary.chmod(0o600)
                 write_config(archive, config_dir, backup_dir, staging)
+                if modules_config is not None:
+                    modules = Path(modules_config).absolute()
+                    if modules.exists() or modules.is_symlink():
+                        if is_reparse_point(modules) or not modules.is_dir():
+                            raise OSError('Modules_config должен быть локальным каталогом')
+                        write_entries(archive, modules, module_config_entries(modules), staging, Path('Modules_config'))
             stage = 'verify_archive'
             with zipfile.ZipFile(temporary) as archive:
                 if archive.testzip() is not None:

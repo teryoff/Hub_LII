@@ -1,6 +1,8 @@
 /Config/*
 !/Config/z.jpg
 /Updater/
+/Modules/
+/Modules_config/
 /.hub-update/
 /Исходные стили/
 /Offline/wheels/

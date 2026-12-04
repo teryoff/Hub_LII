@@ -1,0 +1,17 @@
+.module-section { margin-block-start: 12px; }
+.module-source-form { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.module-source-form .settings-field { flex: 1 1 220px; min-width: 0; }
+.module-source-form .settings-field input { width: 100%; }
+.module-source-form > button { flex: none; }
+.module-result:not([hidden]) { display: flex; align-items: center; gap: 6px; margin-block-end: 0; }
+.module-result[aria-busy="true"] .settings-card-spinner { display: block; font: 18px/1 Consolas, monospace; }
+#modulePlaceholder { min-height: 150px; }
+#moduleCards { grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); }
+.module-card { min-width: 0; justify-content: start; }
+.module-card .card-title { overflow-wrap: anywhere; }
+.module-card .card-meta { justify-content: space-between; gap: 8px; }
+.module-card .module-source { margin-block-start: 6px; overflow-wrap: anywhere; }
+.module-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 8px; }
+.module-card-actions .ui-button { padding-inline: 10px; }
+.module-check:not([hidden]) { display: flex; align-items: center; gap: 6px; margin-block-start: 12px; color: #aaa; font-size: 12px; overflow-wrap: anywhere; }
+.module-check input { flex: none; accent-color: #fc0; }

@@ -19,12 +19,12 @@ finally:
     sys.path.pop(0)
 
 
-def update_in_progress(root=ROOT):
+def update_in_progress(root=ROOT, *, consider_queue=False):
     state = State(root)
     if not (state.path / 'state.sqlite3').is_file():
         return False
     with state.transaction() as db:
-        return bool(get(db, 'transaction'))
+        return bool(get(db, 'transaction') or consider_queue and (get(db, 'job') or {}).get('type') == 'install')
 
 
 def install_update_routes(app, root=ROOT):
@@ -39,6 +39,8 @@ def install_update_routes(app, root=ROOT):
             raise UpdateError('Выполняется другое обновление или требуется восстановление')
         if not worker_ready(db):
             raise UpdateError('Системный процесс обновления недоступен')
+        if kind == 'install' and app.extensions.get('hub_modules_busy', lambda: False)():
+            raise UpdateError('Дождитесь завершения операции с модулем')
         job = {'id': secrets.token_hex(16), 'type': kind, 'phase': 'queued', 'repository': url, **fields}
         put(db, 'job', job)
         put(db, 'result', None)

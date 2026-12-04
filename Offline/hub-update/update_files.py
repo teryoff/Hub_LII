@@ -31,14 +31,22 @@ MAX_PATHS = 12000
 GUARD_PATH = 'Common/config_defaults.py'
 
 
-def kind(path):
+PROTECTED_ROOTS = {'config', 'updater', 'modules', 'modules_config'}
+
+
+def validate_tree_path(path):
     parts = path.split('/')
     if len(parts) > 24 or len(path) > 420 or any(
         not p or p in {'.', '..'} or p.endswith(('.', ' ')) or any(ord(c) < 32 or c in '\\:' for c in p) for p in parts
     ):
         raise UpdateError('Недопустимый путь в дереве Git')
+    return parts
+
+
+def kind(path):
+    parts = validate_tree_path(path)
     lower = [p.casefold() for p in parts]
-    if any(p in PRIVATE_DIRS for p in lower[:-1]) or lower[0] in {'config', 'updater'}:
+    if any(p in PRIVATE_DIRS for p in lower[:-1]) or lower[0] in PROTECTED_ROOTS:
         return None
     if lower[:2] == ['offline', 'homealerts'] or path == 'Project/Home-lan/deployment/zigbee2mqtt-serial.fragment.yaml':
         return None
@@ -58,6 +66,8 @@ def kind(path):
 
 
 def target(root, name):
+    if validate_tree_path(name)[0].casefold() in PROTECTED_ROOTS:
+        raise UpdateError('Обновление не может менять данные проекта')
     path = root
     for part in name.split('/'):
         path /= part
@@ -101,17 +111,17 @@ class Repository:
             raise UpdateError(f'Git не выполнил операцию {args[0]}')
         return result.stdout.strip()
 
-    def fetch(self, url):
+    def fetch(self, url, *, depth=100):
         self.path.mkdir(exist_ok=True)
         if self.path.is_symlink():
             raise UpdateError('Кэш Git должен быть локальным каталогом')
         if not (self.path / 'HEAD').exists():
             self.run('init', '--bare', '--template=')
-        self.run('fetch', '--depth=100', '--no-tags', '--no-recurse-submodules', '--no-auto-gc',
+        self.run('fetch', f'--depth={depth}', '--no-tags', '--no-recurse-submodules', '--no-auto-gc',
                  '--', url, '+HEAD:refs/update/candidate', timeout=120)
         return self.run('rev-parse', 'refs/update/candidate^{commit}').decode('ascii')
 
-    def tree(self, sha):
+    def tree(self, sha, select=kind):
         if not SHA.fullmatch(sha):
             raise UpdateError('Некорректный SHA')
         raw = self.run('ls-tree', '-r', '-z', '--long', sha).split(b'\0')
@@ -122,7 +132,7 @@ class Repository:
         for item in filter(None, raw):
             header, raw_name = item.split(b'\t', 1)
             name = raw_name.decode('utf-8')
-            selected = kind(name)
+            selected = select(name)
             if not selected:
                 continue
             mode, object_type, oid, size = header.split()

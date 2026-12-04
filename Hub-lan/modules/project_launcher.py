@@ -350,7 +350,7 @@ def launch_project(
     *,
     service_id=None
 ):
-
+    gateway = False
     try:
 
         project_key = _project_key(project_path)
@@ -373,7 +373,16 @@ def launch_project(
 
         # Проверяем весь список до запуска любого процесса.
         commands = []
-        for file_name in startup_files:
+        from modules.module_manager import module_launch_options
+        module = module_launch_options(BASE_DIR, service_id, target)
+        if module:
+            project_dir, command, env = module
+            commands.append((startup_files[0], command))
+            if env.get('HUB_LII_MODULE_GATEWAY_KEY') and env['HUB_LII_MODULE_PORT'] != env['HUB_LII_MODULE_PUBLIC_PORT']:
+                from modules.module_web import start_gateway
+                start_gateway(service_id, int(env['HUB_LII_MODULE_PUBLIC_PORT']), int(env['HUB_LII_MODULE_PORT']))
+                gateway = True
+        for file_name in (() if module else startup_files):
             file_path = project_dir / file_name
             argument = str(target) if target.suffix.lower() == '.py' else file_name
             command = _launch_command(file_path, argument)
@@ -417,7 +426,9 @@ def launch_project(
         return True, "STARTED: " + ", ".join(started)
 
     except Exception as error:
-
+        if gateway:
+            from modules.module_web import stop_gateway
+            stop_gateway(service_id)
         _console_message("LAUNCH ERROR:", error)
 
         return False, str(error)

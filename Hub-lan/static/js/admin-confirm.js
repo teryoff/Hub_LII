@@ -9,7 +9,9 @@
         '/restart-hub':'Перезапустить Hub', '/api/sessions/reset':'Сбросить все сессии', '/api/board/reset':'Сбросить доску — удалить весь рисунок',
         '/api/share/reset':'Очистить все файлы ShareLAN. Если корзина отключена, файлы удалятся безвозвратно. Сама корзина сохраняется.', '/api/accounts':'Создать аккаунт',
         '/api/logs/auth/clear':'Удалить все записи журнала AUTH?', '/api/logs/log/clear':'Удалить все записи журнала LOG?',
-        '/api/update/install':'Установить обновление Hub'};
+        '/api/update/install':'Установить обновление Hub',
+        '/api/modules/install':'Установить модуль',
+        '/api/modules/remove':'Удалить модуль'};
     for (const service of ['animelan','filmlan','youtubelan']) {
         names[`/api/video/${service}/catalog`] = `Пересканировать каталог ${service.toUpperCase()}`;
     }
@@ -108,6 +110,17 @@
                     const update = JSON.parse(options.body);
                     caption += ` из ${update.repository}\nКоммит ${update.sha}`;
                     if (update.sourceChanged) caption += '\nИсточник обновлений изменился.';
+                }
+                if (url.pathname === '/api/modules/install') {
+                    const module = JSON.parse(options.body);
+                    caption = module.current_version ? 'Обновить модуль' : caption;
+                    caption += ` ${module.site_id} до ${module.version}\n${module.repository}\nКоммит ${module.sha}`;
+                    if (module.source_changed) caption += `\nПодтвердите смену источника с ${module.previous_source}`;
+                    else if (!module.current_version) caption += '\nHub запустит код этого репозитория с правами своего пользователя.';
+                }
+                if (url.pathname === '/api/modules/remove') {
+                    const module = JSON.parse(options.body);
+                    caption += ` ${module.site_id}\n${module.purge ? 'Настройки и данные модуля будут удалены.' : 'Настройки и данные будут сохранены.'}`;
                 }
                 document.getElementById('admin-confirm-action').textContent = caption;
                 error.textContent = ''; form.reset(); submit.disabled = false;

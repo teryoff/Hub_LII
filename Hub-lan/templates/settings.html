@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/journals.css') }}?v=20261201-journal-clear">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/updates.css') }}?v=7">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/modules.css') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
     <script src="{{ url_for('static', filename='js/auth.js') }}?v=20261106-notice-ui"></script>
@@ -61,6 +62,8 @@
     ('catalogs', 'Каталоги', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z'),
     ('maintenance', 'Обслуживание', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a6 6 0 0 1-7.9 7.9l-6.7 6.7a2.1 2.1 0 0 1-3-3l6.7-6.7a6 6 0 0 1 7.9-7.9Z'),
     ('logs', 'Логи', 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 5h8m-8 4h8m-8 4h5'),
+    ('modules', 'Модули', 'm12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5m8 4.5v9'),
+    ('updates', 'Обновление', 'M20 5v5h-5m5 0a8 8 0 1 0 .1 4M12 8v8m-3-3 3 3 3-3'),
 ] %}
 <div class="hub-sidebar-backdrop" aria-hidden="true"></div>
 <div class="hub-layout">
@@ -75,10 +78,6 @@
             {% endfor %}
         </nav>
         <div class="hub-sidebar-footer">
-            <a class="hub-nav-item" href="#updates">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v5h-5m5 0a8 8 0 1 0 .1 4M12 8v8m-3-3 3 3 3-3"/></svg>
-                Обновление
-            </a>
             <a class="hub-nav-item" href="{{ url_for('index') }}">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9m-9 12v-7h4v7"/></svg>
                 На главную
@@ -241,6 +240,64 @@
         </div>
     </section>
 
+    <section id="modules" class="settings-section settings-tab" aria-labelledby="modules-title" hidden>
+        <div class="hub-heading"><h1 id="modules-title" tabindex="-1">Модули</h1></div>
+        <div class="settings-block">
+            <form id="moduleSourceForm" class="module-source-form" novalidate>
+                <label class="settings-field">
+                    <span>РЕПОЗИТОРИЙ GITHUB</span>
+                    <input id="moduleRepository" type="url" autocomplete="off" spellcheck="false" maxlength="160" placeholder="https://github.com/owner/repository">
+                </label>
+                <button class="ui-button" type="submit" disabled>ПРОВЕРИТЬ</button>
+            </form>
+            <p id="moduleResult" class="settings-feedback module-result" role="status" hidden>
+                <span id="moduleResultText"></span><span class="settings-card-spinner" aria-hidden="true"></span>
+            </p>
+        </div>
+        <section id="moduleCandidate" class="module-section" aria-labelledby="module-candidate-title" hidden>
+            <div class="hub-heading"><h2 id="module-candidate-title">Проверенный модуль</h2></div>
+            <div class="settings-block">
+                <dl class="update-details">
+                    <div><dt>МОДУЛЬ</dt><dd id="moduleCandidateName"></dd></div>
+                    <div><dt>ВЕРСИЯ</dt><dd id="moduleCandidateVersion"></dd></div>
+                    <div><dt>ПОРТЫ</dt><dd id="moduleCandidatePorts"></dd></div>
+                    <div><dt>SHA</dt><dd id="moduleCandidateSha"></dd></div>
+                    <div class="update-source"><dt>РЕПОЗИТОРИЙ</dt><dd id="moduleCandidateSource"></dd></div>
+                </dl>
+                <label id="moduleSourceChange" class="module-check" hidden>
+                    <input id="moduleSourceConfirmed" type="checkbox">
+                    <span id="modulePreviousSource"></span>
+                </label>
+                <div class="settings-actions">
+                    <button id="moduleInstall" class="ui-button" type="button" disabled>УСТАНОВИТЬ</button>
+                </div>
+            </div>
+        </section>
+        <section class="module-section" aria-labelledby="module-installed-title">
+            <div class="hub-heading"><h2 id="module-installed-title">Установленные модули</h2></div>
+            {{ hub_placeholder('modulePlaceholder', 'Загрузка модулей', 'Модули ещё не установлены') }}
+            <div id="moduleCards" class="settings-card-grid"></div>
+        </section>
+        <section class="module-section" aria-labelledby="module-journal-title">
+            <div class="hub-heading"><h2 id="module-journal-title">Журнал модулей</h2></div>
+            <div class="settings-block"><ul id="moduleLog" class="update-log" aria-labelledby="module-journal-title"></ul></div>
+        </section>
+        <template id="moduleCard">
+            <article class="card service-monitor-card module-card">
+                <h3 class="card-title" data-module="name"></h3>
+                <p class="card-description" data-module="description"></p>
+                <div class="card-divider" aria-hidden="true"></div>
+                <div class="card-meta"><span data-module="state"></span><span data-module="version"></span></div>
+                <div class="card-meta module-source" data-module="source"></div>
+                <div class="module-card-actions">
+                    <button class="ui-button" data-action="update" type="button">ПРОВЕРИТЬ ОБНОВЛЕНИЕ</button>
+                    <button class="ui-button" data-action="remove" type="button">УДАЛИТЬ</button>
+                </div>
+                <label class="module-check"><input type="checkbox" data-module="purge"><span>Удалить и данные модуля</span></label>
+            </article>
+        </template>
+    </section>
+
     <section id="updates" class="settings-section settings-tab" aria-labelledby="updates-title" hidden>
         <div class="hub-heading"><h1 id="updates-title" tabindex="-1">Обновление</h1></div>
         <div class="settings-block update-panel">
@@ -317,7 +374,7 @@
         </div>
     </form>
 </dialog>
-<script src="{{ url_for('static', filename='js/admin-confirm.js') }}?v=20261202-update"></script>
+<script src="{{ url_for('static', filename='js/admin-confirm.js') }}?v=20261203-modules"></script>
 <script src="{{ url_for('static', filename='js/settings-nav.js') }}?v=20261202-update"></script>
 <script src="{{ url_for('static', filename='js/settings.js') }}?v=20261201-hub-states"></script>
 <script src="{{ url_for('static', filename='js/card-icons.js') }}?v=20261130-service-monitor"></script>
@@ -326,6 +383,7 @@
 <script src="{{ url_for('static', filename='js/accounts.js') }}?v=20261201-dialog-dismiss"></script>
 <script src="{{ url_for('static', filename='js/journals.js') }}?v=20261201-journal-clear"></script>
 <script src="{{ url_for('static', filename='js/updates.js') }}?v=5"></script>
+<script src="{{ url_for('static', filename='js/modules.js', v='37.12') }}"></script>
 
 </body>
 </html>
