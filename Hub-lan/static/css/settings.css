@@ -88,6 +88,10 @@ body::-webkit-scrollbar{
 .account-home-settings { grid-column:1 / -1; align-items:center; min-width:0; }
 .account-home-settings strong { font-size:11px; margin-right:4px; }
 .account-home-settings button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+:is(.account-drive-settings, .account-info-settings, .account-share-settings, .account-home-settings) button {
+    min-width:0;
+    width:calc-size(fit-content, round(up, size, 5px));
+}
 .account-home-settings .permission-implied:disabled { opacity:1; cursor:default; }
 .account-password-form { grid-column:1 / -1; display:grid; gap:12px; max-width:520px; }
 .account-password-form[hidden] { display:none; }
@@ -137,7 +141,7 @@ body:has(.settings-dialog[open]) { overflow:hidden; }
 }
 #account-services label { position:relative; display:block; }
 #account-services input { position:absolute; opacity:0; width:1px; height:1px; }
-#account-services .settings-action { width:100%; box-sizing:border-box; }
+#account-services .settings-action { width:100%; width:round(down, 100%, 1px); min-width:0; box-sizing:border-box; }
 #account-services input:checked + .settings-action { border-color:#4bb886; color:#fff; }
 #account-services input:not(:checked) + .settings-action { border-color:#d45b63; color:#fff; }
 #account-services input:focus-visible + .settings-action { outline:1px solid #aaa; }
@@ -241,6 +245,7 @@ body:has(.settings-dialog[open]) { overflow:hidden; }
     align-items:center;
     justify-content:center;
     min-height:30px;
+    min-width: calc-size(max-content, round(up, size, 5px));
     padding:0 12px;
     color:#fff;
     font:700 10px "Segoe UI", sans-serif;
@@ -332,6 +337,7 @@ body:has(.settings-dialog[open]) { overflow:hidden; }
 
 .catalog-card .settings-action{
     width:100%;
+    width:round(down, 100%, 1px);
     min-width:0;
     white-space:normal;
 }

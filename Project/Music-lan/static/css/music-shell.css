@@ -95,13 +95,15 @@ body > #content { height: 0; }
     justify-content:space-between;
     gap:12px;
     width:100%;
+    width:round(down, 100%, 1px);
+    min-width:0;
     min-height:40px;
     text-align:left;
 }
 .music-connect-device strong { overflow-wrap:anywhere; }
 .music-connect-device span { flex:none; color:#aaa; font-size:10px; }
 #musicShare canvas { display: block; width: min(340px,76vw); height: auto; margin-bottom: 16px; }
-#musicShareSave { width: 100%; }
+#musicShareSave { width:100%; width:round(down, 100%, 1px); }
 .music-queue-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; color: #ddd; background: none; border: 0; text-align: left; cursor: pointer; }
 .music-queue-row:hover { background: #303030; }
 .music-queue-row img { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; }

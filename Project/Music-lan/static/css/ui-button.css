@@ -21,6 +21,7 @@
     align-items:center;
     justify-content:center;
     min-height:30px;
+    min-width: calc-size(max-content, round(up, size, 5px));
     padding:0 12px;
     color:#fff;
     font:inherit;

@@ -104,7 +104,7 @@
 .graph-run-state{font-size:12px;color:#aaa;margin:8px 0}
 .graph-links{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .graph-links button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-@media(max-width:700px){.graph-workspace{grid-template-columns:1fr}.graph-palette{max-height:150px;border-right:0;border-bottom:1px solid #ffffff18;display:flex;gap:16px}.graph-palette details{min-width:160px}.graph-viewport{height:500px}.graph-bottom{grid-template-columns:1fr}.graph-variable{grid-template-columns:1fr 1fr}.graph-policy{grid-template-columns:1fr 1fr}.graph-toolbar .ui-button{flex:1}}
+@media(max-width:700px){.graph-workspace{grid-template-columns:1fr}.graph-palette{max-height:150px;border-right:0;border-bottom:1px solid #ffffff18;display:flex;gap:16px}.graph-palette details{min-width:160px}.graph-viewport{height:500px}.graph-bottom{grid-template-columns:1fr}.graph-variable{grid-template-columns:1fr 1fr}.graph-policy{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){#graph-name{flex-basis:100%;width:100%}}
 @media(max-width:700px){
     .graph-workspace[data-fullscreen]{grid-template-rows:auto minmax(0,1fr)}

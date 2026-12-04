@@ -8,7 +8,7 @@
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/notice.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=37.30">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=37.31">
     <script defer src="{{ url_for('static', filename='js/notice.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/service-auth.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/markdown.js') }}"></script>
@@ -41,7 +41,7 @@
                     <span>Модель</span>
                     <select id="modelSelect" aria-label="Модель" disabled></select>
                 </label>
-                <button id="deleteChat" class="ui-button" type="button" hidden>Удалить</button>
+                <button id="deleteChat" class="ui-button" type="button" hidden>УДАЛИТЬ</button>
             </div>
             <div class="dialog-scroll" id="dialogScroll">
                 <div class="dialog-content">
@@ -58,7 +58,7 @@
                     <button id="attach" class="ui-button" type="button" aria-label="Прикрепить текстовый файл">Файл</button>
                     <textarea id="prompt" rows="2" maxlength="16000" placeholder="Напиши сообщение…" aria-label="Сообщение"></textarea>
                     <button id="send" class="ui-button send-button" type="submit" disabled>Отправить</button>
-                    <button id="stop" class="ui-button" type="button" hidden>Остановить</button>
+                    <button id="stop" class="ui-button" type="button" hidden>ОСТАНОВИТЬ</button>
                 </div>
                 <div id="chatStatus" class="chat-status" role="status"></div>
             </form>

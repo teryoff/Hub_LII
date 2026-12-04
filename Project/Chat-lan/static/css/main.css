@@ -62,6 +62,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible {
     box-shadow:inset 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.08);
     border-radius: 999px;
     min-height: 30px;
+    min-width: calc-size(max-content, round(up, size, 5px));
     padding: 0 12px;
     font-size: 10px;
     font-weight: 700;
@@ -221,5 +222,4 @@ dialog h2 { font-size: 15px; margin: 0 0 18px; }
     .model-choice select { width: 100%; max-width: none; }
     .dialog-content { padding: 15px 4px; }
     .composer textarea { font-size: 16px; }
-    .composer-field .ui-button { padding: 0 9px; }
 }

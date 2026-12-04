@@ -46,6 +46,7 @@ button{-webkit-user-select:none;user-select:none}
     align-items:center;
     justify-content:center;
     min-height:30px;
+    min-width: calc-size(max-content, round(up, size, 5px));
     padding:0 12px;
     color:#fff;
     font:inherit;
@@ -371,7 +372,7 @@ button{-webkit-user-select:none;user-select:none}
     line-height:1;
 }
 
-.document-actions .share-button{flex:0 0 auto;width:auto;min-width:0;padding:0 12px;font-size:10px}
+.document-actions .share-button{flex:0 0 auto;width:auto;min-width:calc-size(max-content,round(up,size,5px));padding:0 12px;font-size:10px}
 .document-actions .share-button[hidden]{display:none}
 @media (hover:hover) and (pointer:fine){
     .document-actions .ui-button:hover:not(:active,:disabled),

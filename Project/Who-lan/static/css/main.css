@@ -55,6 +55,7 @@ button {
     align-items: center;
     justify-content: center;
     min-height: 30px;
+    min-width: calc-size(max-content, round(up, size, 5px));
     padding: 0 12px;
     color: #fff;
     font: inherit;
@@ -120,35 +121,8 @@ button {
     width: 100%;
 }
 
-.network-group-heading,
-.device-group-heading {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-}
-
-.network-group-heading::after,
-.device-group-heading::after {
-    flex: 1 1 auto;
-    height: 1px;
-    content: "";
-    background: rgba(255, 255, 255, .08);
-}
-
-.network-group-title {
-    flex: 0 0 auto;
-    color: #fff;
-    font-size: 13px;
-    font-weight: 800;
-}
-
 .network-group > .device-group + .device-group {
     margin-top: 18px;
-}
-
-.device-group-heading {
-    margin-bottom: 10px;
 }
 
 .device-group-title {
@@ -622,7 +596,6 @@ body:has(> .ping-overlay:not([hidden])) { overflow: hidden; }
 
     #devices { gap: 24px; }
 
-    .network-group-heading { margin-bottom: 10px; }
 
     .device-group-grid {
         grid-template-columns: 1fr;

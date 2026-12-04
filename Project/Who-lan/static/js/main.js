@@ -12,6 +12,9 @@
     let iconLoadController = null;
     let currentDevices = [], deletedDevices = [], currentSubnets = [];
     const viewTitle = document.getElementById('whoViewTitle');
+    const viewHeading = viewTitle.parentElement;
+    const refreshButton = document.getElementById('refreshDevices');
+    let deviceReadGeneration = 0;
     const navigation = window.createWhoNavigation({onChange: renderCurrentDevices});
     const deviceDialog = document.getElementById("deviceDialog");
     const deviceForm = document.getElementById("deviceForm");
@@ -600,9 +603,7 @@
         else if(view==='unregistered') list=list.filter(isNewDevice);
         const titles={registered:'УЧТЁННЫЕ',unregistered:'НЕУЧТЁННЫЕ',deleted:'УДАЛЁННЫЕ'};
         const category = !query && !network;
-        const section = devicesElement.closest('.devices-section');
-        section.classList.toggle('category-view', category);
-        viewTitle.closest('.who-view-heading').hidden = category && list.length > 0;
+        const refreshFocused = document.activeElement === refreshButton;
         viewTitle.textContent=query?'ПОИСК':network?subnetLabel(network):titles[view]||'УСТРОЙСТВА';
         const fragment=document.createDocumentFragment();
         if(!list.length)fragment.append(createEmptyState(view,query));
@@ -610,7 +611,14 @@
             const matches=list.filter(device=>deviceSubnet(device)===subnet);
             if(matches.length)fragment.append(createNetworkGroup(subnet,matches,Boolean(query)||!network,Boolean(query)||Boolean(network)));
         }
+        const networkHeading = category && fragment.querySelector('.network-group-heading');
+        viewHeading.hidden = Boolean(networkHeading);
+        const refreshHeading = networkHeading || viewHeading;
+        if (refreshButton && refreshButton.parentElement !== refreshHeading) {
+            refreshHeading.appendChild(refreshButton);
+        }
         devicesElement.replaceChildren(fragment);devicesElement.scrollTop=resetScroll?0:previousScroll;
+        if (refreshFocused) refreshButton.focus({preventScroll:true});
     }
 
     function renderDevices(devices, configuredSubnets, deleted = []) {
@@ -629,13 +637,6 @@
         });
     }
 
-    async function requestDevices(url) {
-        const response = await fetch(url, { cache: "no-store" });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        renderDevices(responseDevices(data), data.subnets, data.deleted_devices);
-    }
-
     function responseDevices(data) {
         if (
             Array.isArray(data.registered_devices)
@@ -650,12 +651,52 @@
     }
 
     async function loadDevices() {
+        if (refreshButton?.disabled) return;
+        const generation = ++deviceReadGeneration;
         try {
-            await requestDevices("/api/devices");
+            const response = await fetch("/api/devices", {cache:"no-store"});
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (generation !== deviceReadGeneration) return;
+            renderDevices(responseDevices(data), data.subnets, data.deleted_devices);
             ProjectNotice.clear("devices-load");
         } catch (error) {
+            if (generation !== deviceReadGeneration) return;
             console.error("WhoLAN refresh failed", error);
             ProjectNotice.error(error,{key:"devices-load",passive:true});
+        }
+    }
+
+    async function refreshDevices() {
+        if (refreshButton.disabled) return;
+        ++deviceReadGeneration;
+        refreshButton.disabled = true;
+        refreshButton.setAttribute("aria-busy", "true");
+        const spinner = refreshButton.querySelector(".who-refresh-spinner");
+        const frames = ["⠙", "⠸", "⠴", "⠦", "⠇", "⠋"];
+        let frame = 0;
+        spinner.textContent = frames[frame];
+        const timer = window.setInterval(() => {
+            frame = (frame + 1) % frames.length;
+            spinner.textContent = frames[frame];
+        }, 130);
+        try {
+            const response = await fetch("/api/scan", {method:"POST", signal:AbortSignal.timeout(120000)});
+            if (!response.ok) {
+                const error = await response.json().catch(() => ({}));
+                throw new Error(error.error || "Не удалось обновить список устройств");
+            }
+            const data = await response.json();
+            renderDevices(responseDevices(data), data.subnets, data.deleted_devices);
+            ProjectNotice.clear("devices-load");
+            ProjectNotice.clear("devices-scan");
+        } catch (error) {
+            ProjectNotice.error(error,{key:"devices-scan"});
+        } finally {
+            window.clearInterval(timer);
+            spinner.textContent = "";
+            refreshButton.removeAttribute("aria-busy");
+            refreshButton.disabled = false;
         }
     }
 
@@ -732,6 +773,7 @@
         }
     }
 
+    refreshButton?.addEventListener('click', refreshDevices);
     purgeButton.addEventListener('click', purgeDevice);
     pingToggle.addEventListener("click", () => {
         if (pingRunning) stopPing();

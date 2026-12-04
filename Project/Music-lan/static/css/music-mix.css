@@ -32,7 +32,7 @@
 .music-mix-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .music-mix-actions .ui-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; }
 .music-mix-actions .music-mix-random {
-    min-height:45px; padding:0 17px; border-radius:24px; background:#ffcc00; color:#221a0e; box-shadow:none; font-size:11px;
+    padding:0 17px; border-radius:24px; background:#ffcc00; color:#221a0e; box-shadow:none; font-size:11px;
 }
 .music-mix-board { position:absolute; inset:0; overflow:hidden; }
 .music-mix-world {

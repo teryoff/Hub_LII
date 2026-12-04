@@ -120,7 +120,7 @@
 
 .hub-view-actions .ui-button {
     min-height: 28px;
-    padding: 0 14px;
+    padding: 0 12px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -230,5 +230,4 @@
 @media (max-width: 420px) {
     .hub-view-heading { gap: 8px; }
     .hub-view-actions { gap: 6px; }
-    .hub-view-actions .ui-button { padding-inline: 9px; }
 }
