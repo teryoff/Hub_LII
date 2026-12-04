@@ -277,7 +277,7 @@
             <div class="hub-heading"><h2 id="module-installed-title">Установленные модули</h2></div>
             <div id="moduleCards" class="settings-card-grid"></div>
         </section>
-        <section class="module-section" aria-labelledby="module-journal-title">
+        <section id="moduleJournal" class="module-section" aria-labelledby="module-journal-title" hidden>
             <div class="hub-heading"><h2 id="module-journal-title">Журнал модулей</h2></div>
             <div class="settings-block"><ul id="moduleLog" class="update-log" aria-labelledby="module-journal-title"></ul></div>
         </section>
@@ -337,7 +337,7 @@
                 {% endfor %}
             </div>
         </section>
-        <section class="update-section" aria-labelledby="update-journal-title">
+        <section id="updateJournal" class="update-section" aria-labelledby="update-journal-title" hidden>
             <div class="hub-heading"><h2 id="update-journal-title">Журнал обновления</h2></div>
             <div class="settings-block update-panel">
                 <ul id="updateLog" class="update-log" aria-labelledby="update-journal-title"></ul>
@@ -385,8 +385,8 @@
 <script src="{{ url_for('static', filename='js/catalog-settings.js') }}?v=20261201-catalog-size"></script>
 <script src="{{ url_for('static', filename='js/accounts.js') }}?v=20261204-service-permissions"></script>
 <script src="{{ url_for('static', filename='js/journals.js') }}?v=20261201-journal-clear"></script>
-<script src="{{ url_for('static', filename='js/updates.js') }}?v=37.19"></script>
-<script src="{{ url_for('static', filename='js/modules.js', v='37.13') }}"></script>
+<script src="{{ url_for('static', filename='js/updates.js', v='37.22') }}"></script>
+<script src="{{ url_for('static', filename='js/modules.js', v='37.22') }}"></script>
 
 </body>
 </html>

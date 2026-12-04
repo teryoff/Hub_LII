@@ -3,6 +3,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime
+import errno
 import json
 import os
 import re
@@ -312,9 +313,16 @@ def _read_json_unlocked(path: Path, fallback: Any, *, prepare=None) -> tuple[Any
         if _private_json(path) and os.name == 'posix':
             descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
             with os.fdopen(descriptor, encoding=JSON_ENCODING_READ) as file:
-                if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
+                mode = os.fstat(file.fileno()).st_mode
+                if not stat.S_ISREG(mode):
                     raise OSError('Sensitive configuration must be a regular file')
-                os.fchmod(file.fileno(), 0o600)
+                if mode & 0o077:
+                    try:
+                        os.fchmod(file.fileno(), mode & 0o600)
+                    except OSError as error:
+                        # Восстановленный конфиг может быть доступен для чтения без права менять режим.
+                        if error.errno not in {errno.EPERM, errno.EACCES, errno.EROFS, errno.EOPNOTSUPP}:
+                            raise
                 text = file.read().strip()
         else:
             text = path.read_text(encoding=JSON_ENCODING_READ).strip()

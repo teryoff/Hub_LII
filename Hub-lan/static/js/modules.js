@@ -92,6 +92,7 @@
                 return line;
             }));
         }
+        get('moduleJournal').hidden = data.entries.length === 0;
         const labels = {check: 'Проверка GitHub', install: 'Подготовка и установка модуля', remove: 'Удаление модуля'};
         result(labels[data.job] || data.result, data.busy);
     }

@@ -64,6 +64,7 @@
                 return line;
             }));
         }
+        get('updateJournal').hidden = data.entries.length === 0;
         const progress = data.job === 'install' ? 'Установка и проверка запуска' : 'Проверка GitHub';
         showResult(data.source_error || (data.busy ? progress :
             labels[data.result] || (data.worker_ready ? '' : 'Системный процесс обновления недоступен')), !data.source_error && data.busy);
