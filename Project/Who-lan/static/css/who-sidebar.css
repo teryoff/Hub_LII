@@ -60,16 +60,13 @@ body { overflow:hidden; }
 .who-search button[hidden] { display:none; }
 .devices-section { display:flex; flex-direction:column; min-width:0; min-height:0; }
 .who-view-heading[hidden] { display:none; }
-.network-dialog.device-dialog {
-    width:min(420px,calc(100% - 32px)); height:fit-content; max-height:calc(100dvh - 32px);
-    margin:auto; border:1px solid var(--line); border-radius:8px;
-}
+.network-dialog { padding:0; }
+.network-dialog[open],.device-dialog.is-restoring { display:flex; flex-direction:column; }
 .network-dialog::backdrop { background:rgba(0,0,0,.72); }
 .network-dialog h2 { font-weight:800; }
-.device-dialog.is-restoring { display:flex; flex-direction:column; }
-.is-restoring form { display:flex; flex-direction:column; min-height:0; }
-.is-restoring .dialog-heading { flex:none; }
-.is-restoring .device-dialog-body { min-height:0; max-height:none; }
+:is(.network-dialog,.is-restoring) form { display:flex; flex-direction:column; min-height:0; }
+:is(.network-dialog,.is-restoring) .dialog-heading { flex:none; }
+:is(.network-dialog,.is-restoring) .device-dialog-body { min-height:0; max-height:none; }
 .is-restoring .icon-picker-section { display:none; }
 .is-restoring .dialog-error:empty { display:none; }
 .is-restoring .dialog-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -79,6 +76,10 @@ body { overflow:hidden; }
 .who-menu-toggle,.who-sidebar-backdrop { display:none; }
 .who-menu-toggle svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; pointer-events:none; }
 @media(min-width:701px) {
+    .network-dialog.device-dialog {
+        width:min(420px,calc(100% - 32px)); height:fit-content; max-height:calc(100dvh - 32px);
+        margin:auto; border:1px solid var(--line); border-radius:8px;
+    }
     .device-dialog.is-restoring {
         width:min(560px,100%); height:auto; max-height:calc(100dvh - 32px);
         border:1px solid var(--line); border-radius:8px;
@@ -94,6 +95,7 @@ body { overflow:hidden; }
     .who-nav-item { padding-left:10px; font-size:11px; }
 }
 @media(max-width:700px) {
+    .network-dialog { inset:0; margin:0; }
     #content { display:block; padding:0 14px 5px; }
     .devices-section { height:100%; }
     .who-nav-heading,.who-view-heading,.network-group-heading,.device-group-heading { min-height:34px; }

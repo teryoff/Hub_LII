@@ -631,11 +631,12 @@ def _category_name(value: Any) -> str:
 
 
 def _site_category(site: dict[str, Any]) -> str:
-    return str(site.get("category") or "").strip() or "SERVICES"
+    return str(site.get("category") or "").strip()
 
 
 def update_site_category(name: str, *, site_id: str | None = None) -> dict[str, Any]:
-    name = _category_name(name)
+    if site_id is None or name != "":
+        name = _category_name(name)
 
     def update(data):
         categories = data.setdefault("categories", [])
@@ -654,9 +655,42 @@ def update_site_category(name: str, *, site_id: str | None = None) -> dict[str, 
         previous = _site_category(site)
         if previous == name:
             return
-        site["category"] = name
-        if previous not in categories and all(_site_category(item) != previous for item in sites):
+        if name:
+            site["category"] = name
+        else:
+            site.pop("category", None)
+        if previous and previous not in categories and all(_site_category(item) != previous for item in sites):
             categories.append(previous)
+
+    return update_sites_data(update)
+
+
+def edit_site_category(previous: str, name: str | None = None) -> dict[str, Any]:
+    previous = _category_name(previous)
+    if name is not None:
+        name = _category_name(name)
+
+    def update(data):
+        categories = data.setdefault("categories", [])
+        sites = data["sites"]
+        members = [site for site in sites if _site_category(site) == previous]
+        if previous not in categories and not members:
+            raise KeyError(previous)
+        if name == previous:
+            return
+        if name is not None and (name in categories or any(_site_category(site) == name for site in sites)):
+            raise ValueError("Категория уже существует")
+        if previous in categories:
+            index = categories.index(previous)
+            if name is None:
+                categories.pop(index)
+            else:
+                categories[index] = name
+        for site in members:
+            if name is None:
+                site.pop("category", None)
+            else:
+                site["category"] = name
 
     return update_sites_data(update)
 

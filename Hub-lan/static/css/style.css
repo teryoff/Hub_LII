@@ -934,16 +934,10 @@ body::-webkit-scrollbar{
 /* Статистика Hub в стиле перекидного железнодорожного табло */
 .hub-metrics-board{
     position:relative;
-    width:100vw;
-    min-height:0;
-    margin-right:calc(50% - 50vw);
-    margin-bottom:-28px;
-    margin-left:calc(50% - 50vw);
-    margin-top:56px;
-    padding:20px 0;
+    width:100%;
+    padding:20px clamp(8px,1.3vw,24px);
     overflow:hidden;
     font-family:Consolas, monospace;
-    background:#303030;
     border:0;
     border-radius:0;
     box-shadow:none;
@@ -981,7 +975,7 @@ body::-webkit-scrollbar{
     position:relative;
     z-index:1;
     display:grid;
-    grid-template-columns:repeat(var(--hub-flap-columns),var(--hub-flap-width));
+    grid-template-columns:repeat(var(--hub-flap-columns,1),minmax(0,1fr));
     gap:var(--hub-flap-gap);
     align-items:center;
     justify-content:center;
@@ -994,7 +988,7 @@ body::-webkit-scrollbar{
     position:relative;
     display:grid;
     place-items:center;
-    width:var(--hub-flap-width);
+    width:100%;
     height:56px;
     overflow:hidden;
     color:#000;
@@ -1033,6 +1027,11 @@ body::-webkit-scrollbar{
     font-weight:800;
 }
 
+.hub-metric-row[data-metric="welcome"] .hub-flap {
+    font-weight: 900;
+    -webkit-text-stroke: .04em currentColor;
+}
+
 .hub-flap-changing{
     transform-origin:center;
     animation:hub-flap-change .42s cubic-bezier(.2,.75,.35,1);
@@ -1046,12 +1045,7 @@ body::-webkit-scrollbar{
 
 @media (max-width:768px){
     .hub-metrics-board{
-        width:100vw;
-        min-height:0;
-        margin-top:24px;
-        margin-bottom:-18px;
-        padding:16px 0;
-        border-radius:0;
+        padding-block:16px;
     }
 
     .hub-day-cycle{
@@ -1062,7 +1056,6 @@ body::-webkit-scrollbar{
     .hub-metric-row{
         --hub-flap-width:17px;
         --hub-flap-gap:2px;
-        width:calc(100% - 16px);
         min-height:42px;
     }
 

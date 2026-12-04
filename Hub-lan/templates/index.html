@@ -80,48 +80,10 @@
         <div id="cards" class="cards"></div>
         {{ hub_placeholder('hubEmpty', 'Загрузка сервисов', 'Нет доступных сервисов', 'Сервисы недоступны') }}
 
-        {% if g.account.is_admin %}
-        <section class="hub-metrics-board"
-                 aria-label="Hub statistics">
-            <div class="hub-metric-row hub-metric-empty-row"
-                 aria-hidden="true"></div>
-
-            <div class="hub-metric-row"
-                 data-metric="time"
-                 data-label="TIME"
-                 aria-label="Current time"></div>
-
-            <div class="hub-metric-row"
-                 data-metric="uptime"
-                 data-label="UPTIME"
-                 aria-label="Uptime"></div>
-
-            <div class="hub-metric-row"
-                 data-metric="online"
-                 data-label="SITES ONLINE"
-                 aria-label="Sites online"></div>
-
-            <div class="hub-metric-row"
-                 data-metric="offline"
-                 data-label="SITES OFFLINE"
-                 aria-label="Sites offline"></div>
-
-            <div class="hub-metric-row"
-                 data-metric="logs"
-                 data-label="LOGS"
-                 aria-label="Log entries"></div>
-
-            <div class="hub-metric-row hub-metric-empty-row"
-                 aria-hidden="true"></div>
-        </section>
-        {% endif %}
-
-
     </main>
 </div>
-    {% if g.account.is_admin %}<script src="{{ url_for('static', filename='js/hub-metrics.js') }}"></script>{% endif %}
     <script src="{{ url_for('static', filename='js/card-icons.js') }}?v=37.16"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=37.16"></script>
+    <script src="{{ url_for('static', filename='js/app.js', v='37.47') }}"></script>
 
 </body>
 

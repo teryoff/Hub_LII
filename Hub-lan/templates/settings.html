@@ -25,7 +25,7 @@
     >
     <link
             rel="stylesheet"
-            href="{{ url_for('static', filename='css/settings.css', v='37.36') }}"
+            href="{{ url_for('static', filename='css/settings.css', v='37.54') }}"
     >
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
@@ -169,7 +169,6 @@
                 <button title="Создать аккаунт" class="settings-action primary" type="submit" disabled>СОЗДАТЬ АККАУНТ</button>
             </div>
             <fieldset class="account-permissions"><legend>ДОСТУП К СЕРВИСАМ</legend><div id="account-services"></div></fieldset>
-            <p id="accounts-feedback" class="settings-feedback" role="status"></p>
         </form>
         </div>
     </section>
@@ -364,6 +363,7 @@
         <div class="settings-dialog-body">
             <label id="startup-category-name-field" class="settings-field"><span>НАЗВАНИЕ</span><input id="startup-category-name" type="text" autocomplete="off" maxlength="80"></label>
             <label id="startup-category-target-field" class="settings-field permissions-picker" hidden><span>КАТЕГОРИЯ</span><select id="startup-category-target"></select></label>
+            <p id="startup-category-delete-message" hidden></p>
             <button class="ui-button" type="submit">СОХРАНИТЬ</button>
         </div>
     </form>
@@ -400,11 +400,11 @@
 </dialog>
 <script src="{{ url_for('static', filename='js/admin-confirm.js') }}?v=20261203-modules"></script>
 <script src="{{ url_for('static', filename='js/settings-nav.js') }}?v=20261202-update"></script>
-<script src="{{ url_for('static', filename='js/settings.js', v='37.29') }}"></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='37.54') }}"></script>
 <script src="{{ url_for('static', filename='js/card-icons.js') }}?v=37.16"></script>
 <script src="{{ url_for('static', filename='js/service-monitor.js') }}?v=37.16"></script>
 <script src="{{ url_for('static', filename='js/catalog-settings.js') }}?v=20261201-catalog-size"></script>
-<script src="{{ url_for('static', filename='js/accounts.js') }}?v=37.35"></script>
+<script src="{{ url_for('static', filename='js/accounts.js', v='37.56') }}"></script>
 <script src="{{ url_for('static', filename='js/journals.js') }}?v=20261201-journal-clear"></script>
 <script src="{{ url_for('static', filename='js/updates.js', v='37.22') }}"></script>
 <script src="{{ url_for('static', filename='js/modules.js', v='37.22') }}"></script>

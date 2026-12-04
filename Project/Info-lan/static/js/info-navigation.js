@@ -17,7 +17,7 @@
         disks:'<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="4"/><path d="m12 10 5 5M8 18h.01M16 18h.01"/>',
         search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>'
     };
-    const labels={wake:'WAKELAN',server:'СЕРВЕР',clients:'КЛИЕНТЫ',disks:'ДИСКИ'};
+    const labels={wake:'ВКЛЮЧЕНИЕ',server:'СЕРВЕР',clients:'КЛИЕНТЫ',disks:'ДИСКИ'};
     const clientStatuses={online:'В сети',afk:'AFK',offline:'Не в сети'};
     const isServer=host=>host.toUpperCase()==='SERVER';
     let view='server',query='',clientHost='',clientName='';

@@ -296,31 +296,6 @@ async function loadStatus() {
 
     }
 
-    const total =
-        Object.keys(
-            siteStatus
-        ).length;
-
-    const online =
-        Object.values(
-            siteStatus
-        ).filter(
-            status => status
-        ).length;
-
-    document.dispatchEvent(
-        new CustomEvent(
-            "hub:status",
-            {
-                detail: {
-                    online,
-                    offline: Math.max(0, total - online),
-                    total
-                }
-            }
-        )
-    );
-
     Object.keys(
         failedSites
     ).forEach(siteId => {

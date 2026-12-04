@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ page_title }}</title>
     {% include 'favicon.html' %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=37.31">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='37.50') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css') }}?v=37.31">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261127-single-login">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css', v='37.51') }}">
     <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
     <script src="/static/js/notice.js?v=20261106-session-notice"></script>
 </head>
-<body class="login-page">
+<body class="login-page login-with-status">
+    <div class="login-screen">
     <header class="project-header">
         <nav class="breadcrumb-nav" aria-label="Breadcrumb">
             <span class="breadcrumb-root">Hub_LII</span>
@@ -49,7 +50,7 @@
                     <span class="password-mask" aria-hidden="true"></span>
                 </span>
             </label>
-            {% if error %}<p class="login-error" data-notice-error role="alert">{{ error }}</p>{% endif %}
+            {% if error %}<span data-notice-error hidden>{{ error }}</span>{% endif %}
             <p class="login-cooldown" role="status" data-seconds="{{ cooldown }}" {% if not cooldown %}hidden{% endif %}>Повторная попытка через {{ cooldown }} сек.</p>
             <button title="Войти в аккаунт" type="submit" class="ui-button login-submit" {% if cooldown %}disabled{% endif %}>ВОЙТИ</button>
         </form>
@@ -66,9 +67,19 @@
         <p>© 2026 TERYOFF · Hub_LII {{ project_version|replace('V_', 'v')|replace('_', '.') if project_version else 'v28.4' }}</p>
         <p class="login-footer-details"><span>Все права защищены</span><span aria-hidden="true">·</span><span>Локальная система управления</span></p>
     </footer>
+    </div>
+    <section class="hub-metrics-board" aria-label="Состояние сервисов Hub">
+        <div class="hub-metric-row" aria-hidden="true"></div>
+        <div class="hub-metric-row" data-metric="welcome" aria-label="WELCOME TO HUB">WELCOME TO HUB</div>
+        <div class="hub-metric-row" data-metric="time" data-label="TIME">TIME</div>
+        <div class="hub-metric-row" data-metric="online" data-label="SITES ONLINE">SITES ONLINE</div>
+        <div class="hub-metric-row" data-metric="offline" data-label="SITES OFFLINE">SITES OFFLINE</div>
+        <div class="hub-metric-row" aria-hidden="true"></div>
+    </section>
     <script src="{{ url_for('static', filename='js/day-cycle.js') }}"></script>
     <script src="{{ url_for('static', filename='js/password-mask.js') }}"></script>
     <script src="{{ url_for('static', filename='js/login-form.js') }}?v=20261127-single-login"></script>
     <script src="{{ url_for('static', filename='js/login-promo.js') }}?v=20261017-promo"></script>
+    <script src="{{ url_for('static', filename='js/hub-metrics.js', v='37.50') }}"></script>
 </body>
 </html>

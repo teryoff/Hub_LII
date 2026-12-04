@@ -1,7 +1,7 @@
 let currentSettings = {};
 let currentSitesData = {sites: [], categories: []};
 let draggedSite = null;
-let editingCategorySite = null;
+let startupCategoryEdit = {};
 let startupSaving = false;
 
 
@@ -50,7 +50,7 @@ function getSiteName(site){
 
 function getSiteCategory(site){
 
-    return String(site.category || "SERVICES").trim() || "SERVICES";
+    return String(site.category || "").trim();
 
 }
 
@@ -84,11 +84,22 @@ function renderAutostartGroups(){
         group.innerHTML = `
             <div class="autostart-group-head">
                 <div class="autostart-group-title"></div>
+                <div class="autostart-category-actions">
+                    <button class="ui-button startup-icon-button" data-category-action="rename" type="button" title="Переименовать категорию" aria-label="Переименовать категорию" aria-haspopup="dialog">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L20 8a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15Z"/></svg>
+                    </button>
+                    <button class="ui-button startup-icon-button" data-category-action="delete" type="button" title="Удалить категорию" aria-label="Удалить категорию" aria-haspopup="dialog">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+                    </button>
+                </div>
             </div>
             <div class="autostart-site-list"></div>
         `;
 
-        group.querySelector(".autostart-group-title").textContent = category;
+        group.querySelector(".autostart-group-title").textContent = category || "Без категории";
+        group.querySelector(".autostart-category-actions").hidden = !category;
+        group.querySelector('[data-category-action="rename"]').onclick = () => openStartupCategoryDialog({category});
+        group.querySelector('[data-category-action="delete"]').onclick = () => openStartupCategoryDialog({category, remove:true});
 
         group.addEventListener("dragover", event => {
             if(!draggedSite || startupSaving || getSiteCategory(draggedSite) === category) return;
@@ -104,7 +115,7 @@ function renderAutostartGroups(){
             event.preventDefault();
             const site = draggedSite;
             clearStartupDrag();
-            saveStartupCategory(category, site).catch(error =>
+            saveStartupCategory(category, {site}).catch(error =>
                 ProjectNotice.error(error.message, {key:"startup"})
             );
         });
@@ -137,7 +148,7 @@ function renderAutostartGroups(){
             moveButton.title = "Переместить " + getSiteName(site);
             moveButton.setAttribute("aria-label", moveButton.title);
             moveButton.disabled = groups.size < 2;
-            moveButton.onclick = () => openStartupCategoryDialog(site);
+            moveButton.onclick = () => openStartupCategoryDialog({site});
             moveButton.addEventListener("dragstart", event => {
                 if(startupSaving || moveButton.disabled){
                     event.preventDefault();
@@ -171,42 +182,57 @@ function clearStartupDrag(){
 }
 
 
-function openStartupCategoryDialog(site = null){
+function openStartupCategoryDialog({site, category, remove = false} = {}){
     if(startupSaving) return;
-    editingCategorySite = site;
+    startupCategoryEdit = {site, category, remove};
     const dialog = getElement("startup-category-dialog");
     const name = getElement("startup-category-name");
     const target = getElement("startup-category-target");
-    getElement("startup-category-title").textContent = site ? "ПЕРЕМЕСТИТЬ СЕРВИС" : "НОВАЯ КАТЕГОРИЯ";
-    getElement("startup-category-name-field").hidden = Boolean(site);
+    const message = getElement("startup-category-delete-message");
+    const submit = dialog.querySelector("[type=submit]");
+    getElement("startup-category-title").textContent = remove ? "УДАЛИТЬ КАТЕГОРИЮ" :
+        site ? "ПЕРЕМЕСТИТЬ СЕРВИС" : category ? "ПЕРЕИМЕНОВАТЬ КАТЕГОРИЮ" : "НОВАЯ КАТЕГОРИЯ";
+    getElement("startup-category-name-field").hidden = Boolean(site) || remove;
     getElement("startup-category-target-field").hidden = !site;
-    name.value = "";
+    message.hidden = !remove;
+    if(remove){
+        const hasMembers = currentSitesData.sites.some(item => getSiteCategory(item) === category);
+        message.textContent = `Удалить категорию «${category}»?` +
+            (hasMembers ? " Сервисы останутся в разделе «Без категории»." : "");
+    }
+    submit.textContent = remove ? "УДАЛИТЬ" : "СОХРАНИТЬ";
+    name.value = category || "";
     target.replaceChildren();
     if(site){
-        for(const category of getStartupGroups().keys()){
-            if(category !== getSiteCategory(site)) target.add(new Option(category, category));
+        for(const destination of getStartupGroups().keys()){
+            if(destination !== getSiteCategory(site)) target.add(new Option(destination || "Без категории", destination));
         }
     }
     dialog.showModal();
-    (site ? target : name).focus();
+    if(remove) dialog.querySelector(".settings-dialog-close").focus();
+    else if(site) target.focus();
+    else { name.focus(); name.select(); }
 }
 
 
-async function saveStartupCategory(category, site){
+async function saveStartupCategory(name, {site, category, remove} = {}){
     if(startupSaving) return;
-    if(!category) throw new Error("Введите название категории");
+    if(!remove && !site && !name) throw new Error("Введите название категории");
     startupSaving = true;
     try{
         const url = site ? `/api/sites/${encodeURIComponent(site.id)}/category` : "/api/sites/categories";
+        const body = remove ? {category} : category ? {category, name} : {category:name};
         const {response, data} = await fetchJson(url, {
-            method: site ? "PATCH" : "POST",
+            method: remove ? "DELETE" : site || category ? "PATCH" : "POST",
             headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({category}),
+            body: JSON.stringify(body),
         });
         if(!response.ok) throw new Error(data.error || "Не удалось сохранить категорию");
         currentSitesData = data;
         renderAutostartGroups();
-        ProjectNotice.show(site ? "Сервис перемещён" : "Категория добавлена", {key:"startup", kind:"status"});
+        const notice = remove ? "Категория удалена" : site ? "Сервис перемещён" :
+            category ? "Категория переименована" : "Категория добавлена";
+        ProjectNotice.show(notice, {key:"startup", kind:"status"});
     }
     finally{
         startupSaving = false;
@@ -223,11 +249,12 @@ function bindStartupCategoryDialog(){
     form.onsubmit = async event => {
         event.preventDefault();
         if(startupSaving) return;
-        const category = getElement(editingCategorySite ? "startup-category-target" : "startup-category-name").value.trim();
+        const name = getElement(startupCategoryEdit.site ? "startup-category-target" : "startup-category-name").value.trim();
         submit.disabled = true;
         try{
-            await saveStartupCategory(category, editingCategorySite);
+            await saveStartupCategory(name, startupCategoryEdit);
             dialog.close();
+            if(startupCategoryEdit.remove) getElement("startup-category-add").focus();
         }
         catch(error){
             ProjectNotice.error(error.message, {key:"startup"});
@@ -353,7 +380,7 @@ async function saveSettings(){
     }
 
     currentSettings = updated;
-    setFeedback("SETTINGS SAVED", "success");
+    ProjectNotice.show("Настройки сохранены", {key:"settings-feedback", kind:"status"});
 
 
 

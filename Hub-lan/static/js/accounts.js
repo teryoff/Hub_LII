@@ -1,6 +1,5 @@
 (() => {
     const form = document.getElementById('create-account');
-    const feedback = document.getElementById('accounts-feedback');
     const button = form.querySelector('[type="submit"]');
     const show = document.getElementById('show-account-password');
     const copy = document.getElementById('copy-account-data');
@@ -11,6 +10,9 @@
     const permissionsPlaceholder = document.getElementById('permissions-placeholder');
     const banDates = new Intl.DateTimeFormat('ru-RU', {dateStyle:'short', timeStyle:'short'});
     const banTimers = new Map();
+    const noticeKey = 'accounts';
+    const showStatus = text => ProjectNotice.show(text, {key:noticeKey, kind:'status'});
+    const showError = text => ProjectNotice.error(text, {key:noticeKey});
     let createdCredentials = null;
     show.onclick = () => {
         const visible = form.elements.password.type === 'password';
@@ -21,10 +23,10 @@
     form.addEventListener('input', () => { createdCredentials = null; });
     copy.onclick = async () => {
         const data = createdCredentials || {username:form.elements.username.value, password:form.elements.password.value};
-        await copyCredentials(data, feedback, copy);
+        await copyCredentials(data, copy);
     };
-    async function copyCredentials(data, output, trigger) {
-        if (!data.username || !data.password) { output.textContent = 'Укажите логин и пароль'; return; }
+    async function copyCredentials(data, trigger) {
+        if (!data.username || !data.password) { showError('Укажите логин и пароль'); return; }
         const text = `Логин: ${data.username}\nПароль: ${data.password}`;
         try {
             if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
@@ -35,8 +37,8 @@
                 try { if (!document.execCommand('copy')) throw new Error(); }
                 finally { area.remove(); trigger.focus(); }
             }
-            output.textContent = 'Логин и пароль скопированы';
-        } catch { output.textContent = 'Браузер запретил копирование'; }
+            showStatus('Логин и пароль скопированы');
+        } catch { showError('Браузер запретил копирование'); }
     }
     let sites = [];
     async function json(url, options) {
@@ -115,8 +117,8 @@
                 offset = result.server_time_ms - performance.now();
                 setEditorOpen(false);
                 showBanStatus();
-                feedback.textContent = method === 'POST' ? 'Аккаунт заблокирован' : 'Блокировка снята';
-            } catch (error) { ProjectNotice.report(feedback, error.message); }
+                showStatus(method === 'POST' ? 'Аккаунт заблокирован' : 'Блокировка снята');
+            } catch (error) { showError(error.message); }
             finally { toggle.disabled = submit.disabled = false; }
         }
         toggle.onclick = () => {
@@ -464,8 +466,8 @@
                     remove.disabled = true;
                     try {
                         await json('/api/accounts/' + encodeURIComponent(account.user_id), {method:'DELETE'});
-                        feedback.textContent = 'Аккаунт удалён'; await renderAccounts();
-                    } catch (e) { ProjectNotice.report(feedback, e.message); }
+                        showStatus('Аккаунт удалён'); await renderAccounts();
+                    } catch (e) { showError(e.message); }
                     finally { remove.disabled = false; }
                 };
                 const actions = document.createElement('div');
@@ -482,10 +484,9 @@
                 actions.insertBefore(reset, remove);
                 const passwordForm = document.createElement('form');
                 passwordForm.className = 'account-password-form'; passwordForm.hidden = true; passwordForm.noValidate = true;
-                passwordForm.innerHTML = '<label class="settings-field"><span>НОВЫЙ ПАРОЛЬ</span><input name="password" type="password" autocomplete="new-password" maxlength="1024" required></label><div class="settings-actions"><button title="Показать или скрыть пароль" type="button" class="settings-action" aria-pressed="false">ПОКАЗАТЬ ПАРОЛЬ</button><button title="Сохранить новый пароль" type="submit" class="settings-action warning">СОХРАНИТЬ ПАРОЛЬ</button></div><p class="settings-feedback" role="status"></p>';
+                passwordForm.innerHTML = '<label class="settings-field"><span>НОВЫЙ ПАРОЛЬ</span><input name="password" type="password" autocomplete="new-password" maxlength="1024" required></label><div class="settings-actions"><button title="Показать или скрыть пароль" type="button" class="settings-action" aria-pressed="false">ПОКАЗАТЬ ПАРОЛЬ</button><button title="Сохранить новый пароль" type="submit" class="settings-action warning">СОХРАНИТЬ ПАРОЛЬ</button></div>';
                 const input = passwordForm.elements.password;
                 const reveal = passwordForm.querySelector('[type=button]');
-                const status = passwordForm.querySelector('[role=status]');
                 let savedPassword = null;
                 const copyReset = document.createElement('button');
                 copyReset.type = 'button'; copyReset.className = 'settings-action';
@@ -493,12 +494,12 @@
                 copyReset.dataset.action = 'copy-credentials';
                 reveal.after(copyReset);
                 copyReset.onclick = () => copyCredentials({username:account.username,
-                    password:savedPassword ?? input.value}, status, copyReset);
+                    password:savedPassword ?? input.value}, copyReset);
                 input.addEventListener('input', () => { savedPassword = null; });
                 reset.onclick = () => {
                     passwordForm.hidden = !passwordForm.hidden;
                     reset.setAttribute('aria-expanded', String(!passwordForm.hidden));
-                    if (passwordForm.hidden) { savedPassword = null; status.textContent = ''; passwordForm.reset(); input.type = 'password'; reveal.textContent = 'ПОКАЗАТЬ ПАРОЛЬ'; reveal.setAttribute('aria-pressed','false'); }
+                    if (passwordForm.hidden) { savedPassword = null; passwordForm.reset(); input.type = 'password'; reveal.textContent = 'ПОКАЗАТЬ ПАРОЛЬ'; reveal.setAttribute('aria-pressed','false'); }
                     else input.focus();
                 };
                 reveal.onclick = () => {
@@ -507,7 +508,7 @@
                 };
                 passwordForm.onsubmit = async event => {
                     event.preventDefault();
-                    if (!input.value.trim()) { status.textContent = 'Укажите новый пароль'; return; }
+                    if (!input.value.trim()) { showError('Укажите новый пароль'); return; }
                     const submit = passwordForm.querySelector('[type=submit]'); submit.disabled = true;
                     const newPassword = input.value;
                     input.disabled = true;
@@ -517,9 +518,8 @@
                         });
                         savedPassword = newPassword;
                         passwordForm.reset(); input.type = 'password'; reveal.textContent = 'ПОКАЗАТЬ ПАРОЛЬ'; reveal.setAttribute('aria-pressed','false');
-                        status.textContent = 'Пароль сохранён. Логин и пароль можно скопировать.';
-                        feedback.textContent = `Пароль ${account.username} изменён. Старые сессии отозваны.`;
-                    } catch (e) { ProjectNotice.report(status, e.message); }
+                        showStatus(`Пароль ${account.username} изменён. Старые сессии отозваны.`);
+                    } catch (e) { showError(e.message); }
                     finally { submit.disabled = false; input.disabled = false; }
                 };
                 row.append(passwordForm);
@@ -539,22 +539,24 @@
     }
     form.addEventListener('submit', async event => {
         event.preventDefault();
+        const {username, password} = form.elements;
+        if (!username.value.trim()) { showError('Укажите логин'); username.focus(); return; }
+        if (!password.value.trim()) { showError('Укажите пароль'); password.focus(); return; }
         button.disabled = true;
-        feedback.textContent = '';
+        ProjectNotice.clear(noticeKey);
         try {
-            const credentials = {username:form.elements.username.value, password:form.elements.password.value};
+            const credentials = {username:username.value, password:password.value};
             const result = await json('/api/accounts', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
-                username:form.elements.username.value,
-                password:form.elements.password.value,
+                ...credentials,
                 allowed_services:[...form.querySelectorAll('[name="service"]:checked')].map(input => input.value)
             })});
             createdCredentials = {username:result.account.username, password:credentials.password};
             form.reset();
             form.elements.password.type = 'password'; show.textContent = 'ПОКАЗАТЬ ПАРОЛЬ'; show.setAttribute('aria-pressed','false');
-            feedback.textContent = 'Аккаунт создан';
+            showStatus('Аккаунт создан');
             await renderAccounts();
         } catch (error) {
-            ProjectNotice.report(feedback, error.message);
+            showError(error.message);
         } finally {
             button.disabled = false;
         }
@@ -579,7 +581,7 @@
             button.disabled = false;
         } catch (error) {
             accountsPlaceholder.dataset.state = permissionsPlaceholder.dataset.state = 'error';
-            ProjectNotice.report(feedback, error.message);
+            showError(error.message);
         }
     })();
 })();

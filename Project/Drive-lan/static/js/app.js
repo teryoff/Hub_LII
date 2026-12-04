@@ -251,7 +251,11 @@ function createFileRow(root, entry, showLocation) {
     const modified = createElement("span", "file-date", formatDate(entry.modified));
     const size = createElement("span", "file-size", entry.is_dir ? "" : formatBytes(entry.size));
     const created = createElement("span", "file-created", formatDate(entry.created));
-    const more = button("ui-button ui-button-icon file-more", "⋯", () => openMenu(root, entry, more));
+    const more = button("ui-button ui-button-icon file-more", "⋯", event => {
+        event.preventDefault();
+        openMenu(root, entry, more);
+    });
+    more.popoverTargetElement = menu;
     more.title = "Действия · " + entry.name;
     more.setAttribute("aria-label", more.title);
     more.setAttribute("aria-haspopup", "true");
@@ -504,11 +508,14 @@ function openMenu(root, entry, trigger, point) {
             (action === "rename" && !can(root, "modify")) || (action === "delete" && !can(root, "delete"));
         if (action === "pin" && entry) control.textContent = pins.some(pin => samePin(pin, pinFor(root, entry))) ? "ОТКРЕПИТЬ" : "ЗАКРЕПИТЬ";
     }
-    if (!menu.matches(":popover-open")) menu.showPopover();
+    if (!menu.matches(":popover-open")) menu.showPopover({source:trigger});
     trigger.setAttribute("aria-expanded", "true");
     const anchor = trigger.getBoundingClientRect();
+    const maxTop = innerHeight - menu.offsetHeight - 8;
+    const top = anchor.bottom + 5 > maxTop && anchor.top - 5 > innerHeight - anchor.bottom
+        ? anchor.top - menu.offsetHeight - 5 : anchor.bottom + 5;
     menu.style.left = Math.max(8, Math.min(point?.clientX ?? anchor.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8)) + "px";
-    menu.style.top = Math.max(8, Math.min(point?.clientY ?? anchor.bottom + 5, innerHeight - menu.offsetHeight - 8)) + "px";
+    menu.style.top = Math.max(8, Math.min(point?.clientY ?? top, maxTop)) + "px";
     menu.querySelector("li:not([hidden]) > button")?.focus({preventScroll:true});
 }
 
@@ -585,8 +592,8 @@ async function loadPins() {
     renderSidebar();
 }
 
-menu.addEventListener("toggle", () => {
-    if (!menu.matches(":popover-open")) menuTrigger?.setAttribute("aria-expanded", "false");
+menu.addEventListener("beforetoggle", event => {
+    if (event.newState === "closed") menuTrigger?.setAttribute("aria-expanded", "false");
 });
 menu.addEventListener("click", event => {
     const action = event.target.closest("[data-action]")?.dataset.action;
@@ -633,7 +640,10 @@ $("driveSearchClear").onclick = () => {
     search.focus();
 };
 const folderActions = $("folderActions");
-folderActions.onclick = () => openMenu(folder.root, null, folderActions);
+folderActions.onclick = event => {
+    event.preventDefault();
+    openMenu(folder.root, null, folderActions);
+};
 main.addEventListener("contextmenu", event => {
     if (event.defaultPrevented || !$("drivePreview").hidden || folderActions.disabled || folderActions.hidden) return;
     event.preventDefault();

@@ -60,7 +60,7 @@ def install_auth(app):
     def require_login():
         if isinstance(request.routing_exception, NotFound):
             abort(404)
-        if request.endpoint == "static":
+        if request.endpoint in {"static", "api_login_status"}:
             return None
         if request.endpoint == "api_update_health":
             # Внутренний пробник сам проверяет loopback и одноразовый секрет.

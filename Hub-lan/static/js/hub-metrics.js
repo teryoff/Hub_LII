@@ -1,314 +1,142 @@
-const HUB_METRICS_REFRESH_MS = 10000;
+(() => {
+    'use strict';
+    const board = document.querySelector('.hub-metrics-board');
+    if (!board) return;
 
-let hubUptimeSeconds = 0;
-let hubUptimeSyncedAt = Date.now();
-let hubMetricValues = {
-    time: "00:00:00",
-    uptime: "00:00:00",
-    online: "0",
-    offline: "0",
-    logs: "0"
-};
-let hubMetricsResizeTimer = null;
-
-function createFlap(char, dimmed = false){
-
-    const cell = document.createElement("span");
-
-    cell.className = "hub-flap";
-    cell.dataset.char = char;
-    cell.textContent = char === " " ? "\u00a0" : char;
-
-    if(dimmed){
-
-        cell.classList.add("hub-flap-dimmed");
-
-    }
-
-    return cell;
-
-}
-
-function getRowColumnCount(row){
-
-    const style = getComputedStyle(row);
-    const cellWidth = parseFloat(
-        style.getPropertyValue("--hub-flap-width")
-    ) || 44;
-    const gap = parseFloat(
-        style.getPropertyValue("--hub-flap-gap")
-    ) || 3;
-
-    return Math.max(
-        1,
-        Math.floor((row.clientWidth + gap) / (cellWidth + gap))
-    );
-
-}
-
-function renderMetricRow(row){
-
-    const emptyRow =
-        row.classList.contains(
-            "hub-metric-empty-row"
-        );
-    const label = String(row.dataset.label || "").toUpperCase();
-    const metric = row.dataset.metric || "";
-    const value = emptyRow
-        ? ""
-        : String(hubMetricValues[metric] || "0").toUpperCase();
-    const columns = getRowColumnCount(row);
-    const characters = Array(columns).fill(" ");
-    const kinds = Array(columns).fill("empty");
-
-    if(emptyRow){
-
-        const fragment = document.createDocumentFragment();
-
-        characters.forEach(() => {
-
-            const cell = createFlap(" ");
-
-            cell.classList.add("hub-flap-empty");
-            fragment.appendChild(cell);
-
-        });
-
-        row.style.setProperty("--hub-flap-columns", columns);
-        row.replaceChildren(fragment);
-        row.dataset.value = characters.join("");
-
-        return;
-
-    }
-
-    let labelStart = Math.floor(columns * .2);
-    const valueEnd = Math.min(
-        columns,
-        Math.ceil(columns * .8)
-    );
-    let valueStart = valueEnd - value.length;
-
-    if(labelStart + label.length + 2 > valueStart){
-
-        labelStart = 0;
-        valueStart = columns - value.length;
-
-    }
-
-    Array.from(label).forEach((char, index) => {
-
-        const position = labelStart + index;
-
-        if(position >= 0 && position < columns){
-
-            characters[position] = char;
-            kinds[position] = "label";
-
-        }
-
+    const rows = [...board.querySelectorAll('.hub-metric-row')];
+    const byMetric = new Map(rows.map(row => [row.dataset.metric, row]));
+    const welcome = 'WELCOME TO HUB';
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const fullHeight = matchMedia('(min-height: 431px)');
+    const clock = new Intl.DateTimeFormat('ru-RU', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
     });
+    const values = {welcome: '', time: '', online: '—', offline: '—'};
+    let visible = false;
+    let greetingTimer;
+    let loading = false;
 
-    Array.from(value).forEach((char, index) => {
-
-        const position = valueStart + index;
-
-        if(position >= 0 && position < columns){
-
-            characters[position] = char;
-            kinds[position] = "value";
-
-        }
-
-    });
-
-    const current = row.dataset.value || "";
-    const fragment = document.createDocumentFragment();
-
-    characters.forEach((char, index) => {
-
-        const cell = createFlap(
-            char,
-            kinds[index] === "label"
-        );
-
-        if(kinds[index] === "empty"){
-
-            cell.classList.add("hub-flap-empty");
-
-        }
-
-        if(current[index] !== char){
-
-            cell.classList.add("hub-flap-changing");
-
-        }
-
-        fragment.appendChild(cell);
-
-    });
-
-    row.style.setProperty("--hub-flap-columns", columns);
-    row.replaceChildren(fragment);
-    row.dataset.value = characters.join("");
-    row.setAttribute(
-        "aria-label",
-        `${label}: ${value}`
-    );
-
-}
-
-function setMetricValue(metric, value){
-
-    hubMetricValues[metric] = String(value);
-
-    const row = document.querySelector(
-        `.hub-metric-row[data-metric="${metric}"]`
-    );
-
-    if(row){
-
-        renderMetricRow(row);
-
+    function createFlap(char, label, animate) {
+        const cell = document.createElement('span');
+        cell.className = 'hub-flap';
+        cell.classList.toggle('hub-flap-empty', char === ' ');
+        cell.classList.toggle('hub-flap-dimmed', label);
+        cell.classList.toggle('hub-flap-changing', animate);
+        cell.setAttribute('aria-hidden', 'true');
+        cell.dataset.char = char;
+        cell.textContent = char === ' ' ? '\u00a0' : char;
+        return cell;
     }
 
-}
+    function renderRow(row, animate = false) {
+        const style = getComputedStyle(row);
+        const width = parseFloat(style.getPropertyValue('--hub-flap-width'));
+        const gap = parseFloat(style.columnGap);
+        const columns = Math.max(18, Math.floor((row.clientWidth + gap) / (width + gap)));
+        const chars = Array(columns).fill(' ');
+        const metric = row.dataset.metric;
+        const label = row.dataset.label || '';
+        const value = values[metric] || '';
 
-function formatUptime(totalSeconds){
+        let labelStart = Math.floor(columns * .2);
+        let valueStart = Math.ceil(columns * .8) - value.length;
+        if (metric === 'welcome') {
+            valueStart = Math.floor((columns - welcome.length) / 2);
+        } else if (labelStart + label.length + 2 > valueStart) {
+            labelStart = 0;
+            valueStart = columns - value.length;
+        }
 
-    const safeSeconds = Math.max(0, Math.floor(totalSeconds));
-    const days = Math.floor(safeSeconds / 86400);
-    const hours = String(
-        Math.floor((safeSeconds % 86400) / 3600)
-    ).padStart(2, "0");
-    const minutes = String(
-        Math.floor((safeSeconds % 3600) / 60)
-    ).padStart(2, "0");
-    const seconds = String(
-        safeSeconds % 60
-    ).padStart(2, "0");
+        [...label].forEach((char, index) => { chars[labelStart + index] = char; });
+        [...value].forEach((char, index) => { chars[valueStart + index] = char; });
+        if (label) row.setAttribute('aria-label', label + ' ' + value);
+        const isLabel = index => index >= labelStart && index < labelStart + label.length;
 
-    return days > 0
-        ? `${days}D ${hours}:${minutes}:${seconds}`
-        : `${hours}:${minutes}:${seconds}`;
-
-}
-
-function renderUptime(){
-
-    const elapsed = Math.floor(
-        (Date.now() - hubUptimeSyncedAt) / 1000
-    );
-
-    setMetricValue(
-        "uptime",
-        formatUptime(hubUptimeSeconds + elapsed)
-    );
-
-}
-
-function renderCurrentTime(){
-
-    setMetricValue(
-        "time",
-        new Date().toLocaleTimeString(
-            "ru-RU"
-        )
-    );
-
-}
-
-async function loadHubMetrics(){
-
-    try{
-
-        const response = await fetch(
-            "/api/hub-metrics",
-            {
-                cache: "no-store"
-            }
-        );
-
-        if(!response.ok){
-
+        if (row.children.length !== columns) {
+            row.style.setProperty('--hub-flap-columns', columns);
+            row.replaceChildren(...chars.map((char, index) => createFlap(char, isLabel(index), false)));
             return;
-
         }
 
-        const metrics = await response.json();
-
-        hubUptimeSeconds = Number(metrics.uptime_seconds) || 0;
-        ProjectNotice.clear('hub-metrics');
-        hubUptimeSyncedAt = Date.now();
-
-        renderUptime();
-        setMetricValue(
-            "logs",
-            Number(metrics.log_count || 0).toLocaleString("en-US")
-        );
-
-    }
-
-    catch(error){
-
-        console.error("Hub metrics error", error);
-        ProjectNotice.error('Не удалось загрузить показатели Hub',{key:'hub-metrics',passive:true});
-
-    }
-
-}
-
-document.querySelectorAll(".hub-metric-row").forEach(row => {
-
-    renderMetricRow(row);
-
-});
-
-document.addEventListener("hub:status", event => {
-
-    const status = event.detail || {};
-
-    setMetricValue(
-        "online",
-        Number(status.online || 0).toLocaleString("en-US")
-    );
-    setMetricValue(
-        "offline",
-        Number(status.offline || 0).toLocaleString("en-US")
-    );
-
-});
-
-window.addEventListener("resize", () => {
-
-    clearTimeout(hubMetricsResizeTimer);
-
-    hubMetricsResizeTimer = setTimeout(() => {
-
-        document.querySelectorAll(".hub-metric-row").forEach(row => {
-
-            renderMetricRow(row);
-
+        chars.forEach((char, index) => {
+            const cell = row.children[index];
+            if (cell.dataset.char !== char) cell.replaceWith(createFlap(char, isLabel(index), animate));
         });
-
-    }, 120);
-
-});
-
-document.addEventListener("visibilitychange", () => {
-
-    if(!document.hidden){
-
-        loadHubMetrics();
-
     }
 
-});
+    function setValue(metric, value, animate = true) {
+        if (values[metric] === value) return;
+        values[metric] = value;
+        renderRow(byMetric.get(metric), animate);
+    }
 
-renderCurrentTime();
-renderUptime();
-loadHubMetrics();
+    function greet() {
+        if (reducedMotion.matches) {
+            setValue('welcome', welcome, false);
+            return;
+        }
+        let frame = 0;
+        function scramble() {
+            const text = [...welcome].map((letter, index) => {
+                if (letter === ' ' || frame >= 4 + index) return letter;
+                return alphabet[Math.floor(Math.random() * alphabet.length)];
+            }).join('');
+            const finished = frame >= 3 + welcome.length;
+            setValue('welcome', text, finished);
+            frame += 1;
+            if (!finished) greetingTimer = setTimeout(scramble, 65);
+        }
+        scramble();
+    }
 
-setInterval(renderCurrentTime, 1000);
-setInterval(renderUptime, 1000);
-setInterval(loadHubMetrics, HUB_METRICS_REFRESH_MS);
+    function updateClock() {
+        if (visible && !document.hidden) setValue('time', clock.format(new Date()));
+    }
+
+    async function updateCounts() {
+        if (!visible || document.hidden || loading) return;
+        loading = true;
+        try {
+            const response = await fetch('/api/login-status', {cache: 'no-store', signal: AbortSignal.timeout(6000)});
+            if (!response.ok) return;
+            const counts = await response.json();
+            for (const metric of ['online', 'offline']) {
+                if (Number.isSafeInteger(counts[metric]) && counts[metric] >= 0) setValue(metric, String(counts[metric]));
+            }
+        } catch {
+            // Следующий опрос повторит запрос, сохранив последние полученные значения.
+        } finally {
+            loading = false;
+        }
+    }
+
+    new ResizeObserver(() => rows.forEach(row => renderRow(row))).observe(board);
+    new IntersectionObserver(([entry]) => {
+        const inView = entry.intersectionRatio >= .1;
+        if (visible === inView) return;
+        visible = inView;
+        if (!visible) {
+            clearTimeout(greetingTimer);
+            setValue('welcome', '', false);
+            return;
+        }
+        greet();
+        updateClock();
+        void updateCounts();
+    }, {threshold: .1}).observe(board);
+    window.addEventListener('wheel', event => {
+        if (!fullHeight.matches || reducedMotion.matches || !event.cancelable || event.ctrlKey ||
+            !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+        const top = event.deltaY > 0 ? document.documentElement.scrollHeight - innerHeight : 0;
+        if (Math.abs(window.scrollY - top) <= 1) return;
+        event.preventDefault();
+        window.scrollTo({top, behavior: 'smooth'});
+    }, {passive: false});
+    document.addEventListener('visibilitychange', () => {
+        updateClock();
+        void updateCounts();
+    });
+    setInterval(updateClock, 1000);
+    setInterval(updateCounts, 10000);
+})();

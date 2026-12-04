@@ -2,7 +2,7 @@ import os
 import sys
 import threading
 from ipaddress import ip_address
-from time import monotonic, sleep, time
+from time import sleep, time
 from pathlib import Path
 from urllib.parse import urlsplit
 from flask import (
@@ -46,17 +46,18 @@ sys.path.append(
     str(BASE_DIR / "Common")
 )
 
-from common_config import CONFIG_DIR, JsonStructureError, json_file_lock
+from common_config import CONFIG_DIR, JsonStructureError
 BACKUP_DIR = CONFIG_DIR / "backups"
 from common_config import get_site_project_path
 from common_config import get_site_startup_files
 from common_config import load_sites_data
-from common_config import update_site_card, update_site_category, update_sites_data
+from common_config import edit_site_category, update_site_card, update_site_category, update_sites_data
 from common_config import get_service_title
 from service_addresses import service_url
 from common_config import install_flask_error_logging
 from audit_logging import log_event, log_service_started
 from modules.auth import COOKIE_NAME, install_auth
+from modules.login_status import install_login_status
 from modules.music_catalog import install_music_catalog_routes
 from modules.video_catalog import install_video_catalog_routes
 from modules.board import install_board_routes
@@ -355,19 +356,13 @@ except Exception as _theme_error:
     app.logger.warning('Optional theme unavailable (%s)', type(_theme_error).__name__)
 # Конец подключения необязательной темы.
 install_auth(app)
+install_login_status(app, load_sites, is_site_running)
 install_music_catalog_routes(app)
 install_video_catalog_routes(app)
 install_board_routes(app)
 install_share_routes(app)
 install_journal_routes(app)
 install_update_routes(app)
-
-HUB_STARTED_MONOTONIC = monotonic()
-LOG_METRICS_LOCK = threading.Lock()
-LOG_METRICS_CACHE = {
-    "size": 0,
-    "count": 0
-}
 
 install_flask_error_logging(
     app,
@@ -390,26 +385,6 @@ module_manager = ModuleManager(BASE_DIR, running=is_site_running, has_process=mo
 app.extensions['hub_modules_busy'] = lambda: module_manager.job is not None
 install_module_routes(app, module_manager)
 install_module_gateway(app, is_site_running, COOKIE_NAME)
-
-
-def get_log_count():
-    log_file = CONFIG_DIR / "log.txt"
-    with LOG_METRICS_LOCK, json_file_lock(log_file):
-        try:
-            file = log_file.open('rb')
-        except FileNotFoundError:
-            LOG_METRICS_CACHE.update(identity=None, size=0, count=0)
-            return 0
-        with file:
-            stat = os.fstat(file.fileno())
-            identity = (stat.st_dev, stat.st_ino)
-            if identity != LOG_METRICS_CACHE.get('identity') or stat.st_size < LOG_METRICS_CACHE['size']:
-                LOG_METRICS_CACHE.update(identity=identity, size=0, count=0)
-            file.seek(LOG_METRICS_CACHE['size'])
-            for chunk in iter(lambda: file.read(128 * 1024), b''):
-                LOG_METRICS_CACHE['count'] += chunk.count(b'\n')
-            LOG_METRICS_CACHE['size'] = stat.st_size
-        return LOG_METRICS_CACHE["count"]
 
 
 def create_config_backup():
@@ -499,6 +474,30 @@ def api_update_site_category(site_id=None):
         write_log("SERVICE_CATEGORY_CREATED", payload["category"].strip())
     else:
         write_log("SERVICE_CATEGORY_UPDATED", f"service_id={site_id} category={payload['category'].strip()}")
+    return jsonify(data)
+
+
+@app.route("/api/sites/categories", methods=["PATCH", "DELETE"])
+def api_edit_site_category():
+    payload = request.get_json(silent=True)
+    renaming = request.method == "PATCH"
+    keys = {"category", "name"} if renaming else {"category"}
+    if not isinstance(payload, dict) or set(payload) != keys or not all(isinstance(value, str) for value in payload.values()):
+        return jsonify(error="Укажите категорию и новое название" if renaming else "Укажите категорию"), 400
+    previous = payload["category"].strip()
+    name = payload["name"].strip() if renaming else None
+    try:
+        data = edit_site_category(previous, name)
+    except JsonStructureError:
+        raise
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    except KeyError:
+        return jsonify(error="Категория не найдена"), 404
+    if renaming:
+        write_log("SERVICE_CATEGORY_RENAMED", f"{previous} -> {name}")
+    else:
+        write_log("SERVICE_CATEGORY_DELETED", previous)
     return jsonify(data)
 
 
@@ -676,18 +675,6 @@ def api_status():
     return jsonify(
         result
     )
-
-
-@app.route("/api/hub-metrics")
-def api_hub_metrics():
-
-    return jsonify({
-        "uptime_seconds": max(
-            0,
-            int(monotonic() - HUB_STARTED_MONOTONIC)
-        ),
-        "log_count": get_log_count()
-    })
 
 
 @app.get("/api/service-uptimes")

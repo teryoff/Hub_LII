@@ -313,7 +313,7 @@ body:has(.settings-dialog[open]) { overflow:hidden; }
     cursor:default;
 }
 
-.service-monitor-card:hover{ transform:none; }
+.catalog-card:hover, .service-monitor-card:hover{ transform:none; }
 
 .catalog-card:not(.online-card, .restart-card, .offline-card){ --state-color:#777; }
 
@@ -410,7 +410,8 @@ body:has(.settings-dialog[open]) { overflow:hidden; }
     padding:0;
 }
 
-#startup #startup-category-add{
+#startup #startup-category-add,
+#startup .autostart-group-head .startup-icon-button{
     width:28px;
     min-width:28px;
     height:28px;
@@ -438,8 +439,35 @@ body:has(.settings-dialog[open]) { overflow:hidden; }
 }
 
 .autostart-group-head{
-    padding:12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    min-height:40px;
+    gap:8px;
+    padding:5px 12px;
     border-bottom:1px solid rgba(255,255,255,.06);
+}
+
+.autostart-category-actions:not([hidden]){
+    display:flex;
+    flex-shrink:0;
+    gap:6px;
+}
+
+.autostart-category-actions svg{
+    width:15px;
+    height:15px;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:1.6;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+}
+
+#startup-category-delete-message{
+    font-size:13px;
+    line-height:1.5;
+    overflow-wrap:anywhere;
 }
 
 .autostart-group-title{
