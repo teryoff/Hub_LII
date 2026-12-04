@@ -56,6 +56,9 @@ body:not(.video-watching) #content {
 body:not(.video-watching) :is(.video-toolbar,.title-stack) { min-height:28px; }
 #currentTitle { line-height:normal; }
 .sidebar-toggle { display:none; }
+@media (hover:hover) and (pointer:fine) {
+    .sidebar-toggle.ui-button:hover:not(:active,:disabled) { transform:none; }
+}
 .sidebar-toggle svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
 @media(min-width:1700px) {
     body:not(.video-watching) #content { grid-template-columns:225px minmax(0,1fr); gap:36px; padding-right:36px; }

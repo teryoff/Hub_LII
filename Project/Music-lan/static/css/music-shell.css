@@ -74,7 +74,7 @@ body > #content { height: 0; }
 .music-sidebar-search:has(input:placeholder-shown) .music-search-clear { display:none; }
 .music-sidebar-toggle.ui-button, .music-sidebar-scrim { display: none; }
 .music-sidebar-toggle.ui-button:hover, #musicPlayerClose.ui-button:hover,
-.music-dialog header .ui-button:hover, .music-popover-close:hover { transform:none; }
+.music-popover-close:hover { transform:none; }
 .music-dialog {
     position: fixed; inset: 0; margin: auto; padding: 20px; max-width: min(560px,94vw);
     max-height: 90dvh; overflow: auto; background: #222; color: #eee; border: 1px solid #444; border-radius: 12px;

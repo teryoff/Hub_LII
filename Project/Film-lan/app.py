@@ -3,7 +3,6 @@ import sys
 from flask import Flask
 from flask import abort
 from flask import render_template
-from flask import request
 from flask import send_file
 from flask import send_from_directory
 from pathlib import Path
@@ -27,7 +26,6 @@ from common_config import get_service_title
 from common_config import install_flask_error_logging
 from audit_logging import install_flask_action_logging, log_service_started
 from media_filename_sort import sort_media_items
-from media_filename_sort import sort_media_names
 
 app = Flask(__name__)
 # Необязательная тема из Project/!theme. Для её оформления сайт не зависит от Common.
@@ -302,12 +300,6 @@ def media_icon(name):
     return send_file(image)
 
 
-@app.route("/folder-preview/<path:folder>")
-def folder_preview(folder):
-    safe_relative_folder(folder)
-    return VIDEO_LIBRARY.folder_preview(folder)
-
-
 @app.route("/favicon.ico")
 def favicon():
 
@@ -340,15 +332,6 @@ def api_browse(folder):
     return VIDEO_LIBRARY.browse(folder)
 
 
-@app.route("/api/video-metadata")
-def api_video_metadata():
-    folder = request.args.get('folder', '')
-    episode = request.args.get('episode', '')
-    safe_relative_folder(folder)
-    if not episode or Path(episode).name != episode or '\\' in episode:
-        abort(400)
-    return VIDEO_LIBRARY.metadata(folder, episode)
-
 @app.route(
     "/video/<path:folder>/<path:episode>"
 )
@@ -372,7 +355,7 @@ def video(
 audio_renditions = install_audio_routes(app, config, SERVICE_ID, resolve_video_file)
 VIDEO_LIBRARY = VideoLibrary(
     SERVICE_ID, active_media_roots, lambda: (MEDIA_FOLDERS, HIDDEN_FOLDERS),
-    lambda: (audio_renditions.encoder, audio_renditions.probe), sort_media_names, sort_media_items)
+    lambda: (audio_renditions.encoder, audio_renditions.probe), sort_media_items)
 VIDEO_LIBRARY.install(app, catalog_csrf_token)
 install_media_pages(app, lambda path: video_page(VIDEO_LIBRARY, path))
 

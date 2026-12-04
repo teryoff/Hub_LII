@@ -3,6 +3,7 @@ from contextlib import closing
 from datetime import datetime
 import os
 from pathlib import Path
+import re
 from shutil import copymode
 import sqlite3
 import stat
@@ -11,7 +12,7 @@ from time import monotonic
 from uuid import uuid4
 import zipfile
 
-from common_config import json_file_lock
+from common_config import SETTINGS_DEFAULT, json_file_lock
 from audit_logging import log_event
 from home_documents import CONFIG_NAMES
 from home_network_backup import DIRECTORY, PREVIOUS, refresh, snapshot_lock, verify
@@ -27,6 +28,8 @@ SQLITE_SUFFIXES = {'.sqlite', '.sqlite3', '.db'}
 SQLITE_SIDECARS = ('-wal', '-shm', '-journal')
 EXCLUDED_FOLDERS = {Path(name) for name in (*STORAGE_FOLDERS, DIRECTORY, PREVIOUS, 'backups')}
 EXCLUDED_FOLDERS.add(Path('chatlan_catalog/models'))
+BACKUP_STAMP = '%d.%m.%Y-%H.%M.%S'
+BACKUP_NAME = re.compile(r'backup-config-(\d{2}\.\d{2}\.\d{4}-\d{2}\.\d{2}\.\d{2})(?:-[a-f0-9]{32})?\.zip')
 
 
 def is_reparse_point(path):
@@ -178,10 +181,27 @@ def write_entries(archive, config_dir, entries, staging, prefix=Path()):
             archive.write(path, archive_name)
 
 
-def create_backup(config_dir, backup_dir, *, modules_config=None):
+def prune_backups(backup_dir, newest, limit):
+    previous = []
+    for path in backup_dir.iterdir():
+        match = BACKUP_NAME.fullmatch(path.name)
+        if path == newest or not match:
+            continue
+        try:
+            stamp = datetime.strptime(match[1], BACKUP_STAMP)
+            attributes = path.lstat()
+        except (FileNotFoundError, ValueError):
+            continue
+        if stat.S_ISREG(attributes.st_mode) and not getattr(attributes, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            previous.append((stamp, attributes.st_mtime_ns, path))
+    for _, _, path in sorted(previous, reverse=True)[limit - 1:]:
+        path.unlink(missing_ok=True)
+
+
+def create_backup(config_dir, backup_dir, *, modules_config=None, backup_limit=SETTINGS_DEFAULT['backup_limit']):
+    if type(backup_limit) is not int or backup_limit < 1:
+        raise ValueError('Backup limit must be a positive integer')
     config_dir, backup_dir = Path(config_dir).absolute(), Path(backup_dir).absolute()
-    stamp = datetime.now().strftime('%d.%m.%Y-%H.%M.%S') + '-' + uuid4().hex
-    target = backup_dir / f'backup-config-{stamp}.zip'
     stage = 'prepare_archive'
     try:
         if config_dir == backup_dir:
@@ -213,7 +233,15 @@ def create_backup(config_dir, backup_dir, *, modules_config=None):
                 if archive.testzip() is not None:
                     raise OSError('Config backup verification failed')
             stage = 'publish_archive'
-            temporary.rename(target)
+            with json_file_lock(backup_dir / 'backup-retention'):
+                stamp = datetime.now().strftime(BACKUP_STAMP) + '-' + uuid4().hex
+                target = backup_dir / f'backup-config-{stamp}.zip'
+                temporary.rename(target)
+                try:
+                    prune_backups(backup_dir, target, backup_limit)
+                except OSError as error:
+                    log_event('hub', 'CONFIG_BACKUP_ROTATION_FAILED',
+                              f'exception={type(error).__name__} code={error.errno} level=ERROR')
     except Exception as error:
         if isinstance(error, sqlite3.Error):
             stage = 'sqlite_snapshot'

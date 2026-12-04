@@ -8,5 +8,5 @@
 .camera-wall-grid .camera-header, .camera-wall-grid .camera-footer { display: none; }
 .camera-wall-grid .camera-video { height: 100%; aspect-ratio: auto !important; background: #000; }
 .camera-wall-grid .camera-canvas { position: absolute; inset: 0; border: 0; border-radius: 0; object-fit: cover; background: #000; }
-.camera-wall-close { position: absolute; top: 8px; right: 8px; z-index: 1; width: 32px; height: 32px; padding: 0; color: #fff; font-size: 24px; opacity: .2; }
+.camera-wall-close { position: absolute; top: 8px; right: 8px; z-index: 1; width: 34px; height: 34px; padding: 0; color: #fff; font-size: 22px; opacity: .2; }
 .camera-wall-close:hover, .camera-wall-close:focus-visible { opacity: 1; }

@@ -11,14 +11,6 @@ body { font-size: 14px; }
 .section-title::after { content: ''; height: 1px; flex: 1; background: rgba(255,255,255,.08); }
 .integration-title { margin-top: 28px; }
 .scenario-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-.scenario-row { border:1px solid #454545; border-radius:8px; padding:12px; margin:12px 0; }
-.scenario-row .dialog-field { margin:10px 0; }
-.scenario-row .ui-button { margin-top:8px; }
-.scenario-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
-.scenario-days .ui-button { padding:8px 0; min-width:0; }
-.scenario-days .ui-button[aria-pressed="true"] { border-color:#ffd000; color:#fff; }
-.scenario-row .scenario-row { padding:8px; }
-.scenario-editor-title { font-size:12px; margin:24px 0 12px; }
 .scenario-status { color:#bbb; overflow-wrap:anywhere; line-height:1.6; }
 .home-hint { color: #999; line-height: 1.6; }
 .device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; align-items: start; }
@@ -69,7 +61,6 @@ body { font-size: 14px; }
     -webkit-user-drag: none;
 }
 .component-card .ui-button { width: 100%; margin-top: auto; }
-.component-card .ui-button:hover:not(:disabled) { transform: none; }
 .component-card .ui-button:focus-visible { border-color: rgba(255,255,255,.28); }
 .device-card[data-low-battery=true] { border-right: 3px solid #d4a84b; animation: home-battery-edge 1s ease-in-out infinite; }
 @keyframes home-battery-edge { 0%,100% { border-right-color: #d4a84b; } 50% { border-right-color: transparent; } }

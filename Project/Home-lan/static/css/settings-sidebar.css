@@ -10,11 +10,11 @@
     margin-bottom:calc(-1 * var(--sidebar-bottom-gap));
     padding:0 18px 0 0; border-right:1px solid rgba(255,255,255,.08); background:#222;
 }
-.settings-heading { display:flex; align-items:center; flex-shrink:0; gap:12px; min-height:28px; margin-bottom:12px; }
+.settings-heading { display:flex; align-items:center; flex-shrink:0; gap:12px; min-height:32px; margin-bottom:12px; }
 .settings-heading h2 { flex:none; margin:0; color:#fff; font-size:13px; font-weight:800; line-height:normal; }
 .settings-heading::after { content:''; flex:1 1 auto; min-width:0; height:1px; background:rgba(255,255,255,.08); }
 .settings-heading-next { margin-top:22px; }
-.settings-heading .settings-heading-action { order:2; flex:none; width:25px; min-height:25px; padding:0; font-size:17px; }
+.settings-heading .settings-heading-action { order:2; flex:none; width:32px; height:32px; min-height:32px; padding:0; font-size:18px; }
 .settings-system-list,.settings-section-list { display:grid; gap:5px; }
 .settings-room-list { display:grid; gap:4px; }
 .settings-room-select,.settings-section-link {
@@ -70,11 +70,12 @@ min-width:0; width:100%; padding:1px 2px; outline:none; border:0; background:non
 .settings-heading-actions:not(:has(> :not([hidden]))) { display:none; }
 @media(min-width:701px) {
     [data-settings-panel] > .settings-section-heading:first-child,
-    [data-settings-panel] > .settings-section-heading:first-child > .section-title { min-height:28px; }
-    .settings-heading-actions > .ui-button { min-height:28px; }
+    [data-settings-panel] > .settings-section-heading:first-child > .section-title { min-height:32px; }
 }
-@media(min-width:701px) and (hover:hover) and (pointer:fine) {
-    [data-settings-panel] > .settings-section-heading .ui-button:hover:not(:active,:disabled) { transform:none; }
+.settings-section-heading .ui-button { min-height:32px; }
+@media(hover:hover) and (pointer:fine) {
+    :is(.settings-section-heading, .settings-heading) .ui-button:hover:not(:active,:disabled),
+    .settings-menu-button.ui-button:hover:not(:active,:disabled) { transform:none; }
 }
 .settings-empty { display:grid; place-content:center; justify-items:center; gap:14px; min-height:55vh; color:#888; text-align:center; }
 .settings-empty svg { width:34px; height:34px; color:#666; stroke-width:1.2; stroke:currentColor; fill:none; stroke-linecap:round; stroke-linejoin:round; }

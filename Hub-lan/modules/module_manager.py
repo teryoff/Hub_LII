@@ -248,7 +248,7 @@ def make_site(root, release, manifest, sha, old, requested_port):
     if manifest.get('backend_port'):
         site['hub_module']['backend_port'] = manifest['backend_port']
     if old:
-        for key in ('name', 'description', 'enabled', 'autostart'):
+        for key in ('name', 'description', 'category', 'enabled', 'autostart'):
             if key in old:
                 site[key] = old[key]
     return site

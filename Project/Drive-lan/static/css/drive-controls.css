@@ -1,12 +1,12 @@
 button.ui-button{
     position:relative;
     display:inline-flex;
-    min-height:32px;
+    min-height:34px;
     align-items:center;
     justify-content:center;
     padding:0 12px;
     border:1px solid var(--ui-button-border);
-    border-radius:16px;
+    border-radius:999px;
     background:var(--ui-button-background);
     box-shadow:var(--ui-button-shadow);
     color:#fff;
@@ -17,6 +17,7 @@ button.ui-button{
     letter-spacing:.35px;
     text-align:center;
     cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
     -webkit-backdrop-filter:blur(10px) saturate(125%);
     backdrop-filter:blur(10px) saturate(125%);
     transition:transform .2s ease,filter .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;
@@ -56,10 +57,10 @@ button.ui-button[hidden]{display:none}
 }
 
 button.ui-button-icon{
-    width:32px;
-    min-width:32px;
-    height:32px;
-    flex:0 0 32px;
+    width:34px;
+    min-width:34px;
+    height:34px;
+    flex:0 0 34px;
     padding:0;
     font-size:20px;
     line-height:1;

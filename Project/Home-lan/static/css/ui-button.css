@@ -16,7 +16,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 32px;
+    min-height: 34px;
     padding: 0 12px;
     color: #fff;
     font: inherit;
@@ -26,9 +26,10 @@
     letter-spacing: .35px;
     text-align: center;
     cursor: pointer;
+    -webkit-tap-highlight-color:transparent;
     background: var(--ui-button-background);
     border: 1px solid var(--ui-button-border);
-    border-radius: 16px;
+    border-radius: 999px;
     box-shadow: var(--ui-button-shadow);
     -webkit-backdrop-filter: blur(10px) saturate(125%);
     backdrop-filter: blur(10px) saturate(125%);
@@ -73,10 +74,4 @@
 .settings-page .ui-button {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-}
-
-.settings-page .ui-button:hover:not(:disabled),
-.settings-page .ui-button:active:not(:disabled) {
-    transform: none;
-    filter: none;
 }

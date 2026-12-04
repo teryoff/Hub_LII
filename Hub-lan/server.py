@@ -51,7 +51,7 @@ BACKUP_DIR = CONFIG_DIR / "backups"
 from common_config import get_site_project_path
 from common_config import get_site_startup_files
 from common_config import load_sites_data
-from common_config import update_site_card, update_sites_data
+from common_config import update_site_card, update_site_category, update_sites_data
 from common_config import get_service_title
 from service_addresses import service_url
 from common_config import install_flask_error_logging
@@ -413,7 +413,8 @@ def get_log_count():
 
 
 def create_config_backup():
-    target = create_backup(CONFIG_DIR, BACKUP_DIR, modules_config=BASE_DIR / 'Modules_config')
+    target = create_backup(CONFIG_DIR, BACKUP_DIR, modules_config=BASE_DIR / 'Modules_config',
+                           backup_limit=load_settings()['backup_limit'])
 
     write_log(
         "CONFIG_BACKUP_CREATED",
@@ -478,6 +479,27 @@ def api_update_site_card(site_id):
         return jsonify(error="Сервис не найден"), 404
     write_log("SERVICE_CARD_UPDATED", f"service_id={site_id}")
     return jsonify(card)
+
+
+@app.post("/api/sites/categories")
+@app.patch("/api/sites/<site_id>/category")
+def api_update_site_category(site_id=None):
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or set(payload) != {"category"}:
+        return jsonify(error="Укажите категорию"), 400
+    try:
+        data = update_site_category(payload["category"], site_id=site_id)
+    except JsonStructureError:
+        raise
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    except KeyError:
+        return jsonify(error="Сервис не найден"), 404
+    if site_id is None:
+        write_log("SERVICE_CATEGORY_CREATED", payload["category"].strip())
+    else:
+        write_log("SERVICE_CATEGORY_UPDATED", f"service_id={site_id} category={payload['category'].strip()}")
+    return jsonify(data)
 
 
 @app.route(

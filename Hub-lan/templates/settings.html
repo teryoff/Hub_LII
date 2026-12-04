@@ -16,20 +16,20 @@
 
     <link
             rel="stylesheet"
-            href="{{ url_for('static', filename='css/style.css') }}?v=20261119-touch-buttons"
+            href="{{ url_for('static', filename='css/style.css') }}?v=37.28"
     >
 
     <link
             rel="stylesheet"
-            href="{{ url_for('static', filename='css/hub-layout.css') }}?v=20261203-sidebar"
+            href="{{ url_for('static', filename='css/hub-layout.css') }}?v=37.28"
     >
     <link
             rel="stylesheet"
-            href="{{ url_for('static', filename='css/settings.css') }}?v=20261201-dialog-dismiss"
+            href="{{ url_for('static', filename='css/settings.css', v='37.28') }}"
     >
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/journals.css') }}?v=20261201-journal-clear">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/journals.css') }}?v=37.28">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/updates.css') }}?v=7">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/modules.css') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -102,6 +102,10 @@
                 <label class="settings-field">
                     <span>REFRESH RATE (MS)</span>
                     <input id="refresh-ms" type="number" min="250" step="250">
+                </label>
+                <label class="settings-field">
+                    <span>ЛИМИТ РЕЗЕРВНЫХ КОПИЙ</span>
+                    <input id="backup-limit" type="number" min="1" step="1" required>
                 </label>
             </div>
 
@@ -184,9 +188,13 @@
     </section>
 
     <section id="startup" class="settings-section settings-tab" aria-labelledby="startup-title" hidden>
-        <div class="hub-heading"><h1 id="startup-title" tabindex="-1">Запуск</h1></div>
+        <div class="hub-heading hub-view-heading">
+            <h1 id="startup-title" tabindex="-1">Запуск</h1>
+            <div class="hub-view-actions">
+                <button id="startup-category-add" class="ui-button startup-icon-button" type="button" aria-label="Добавить категорию" title="Добавить категорию" disabled>+</button>
+            </div>
+        </div>
         {{ hub_placeholder('startup-placeholder', 'Загрузка сервисов', 'Нет настроенных сервисов') }}
-        <p id="startup-feedback" class="settings-feedback" role="status"></p>
         <div id="autostart-groups" class="autostart-groups"></div>
     </section>
 
@@ -347,6 +355,19 @@
 
 </main>
 </div>
+<dialog id="startup-category-dialog" class="settings-dialog" aria-labelledby="startup-category-title">
+    <form novalidate>
+        <div class="settings-dialog-heading">
+            <h2 class="settings-panel-title" id="startup-category-title">НОВАЯ КАТЕГОРИЯ</h2>
+            <button type="button" class="ui-button settings-dialog-close" aria-label="Закрыть" title="Закрыть">&times;</button>
+        </div>
+        <div class="settings-dialog-body">
+            <label id="startup-category-name-field" class="settings-field"><span>НАЗВАНИЕ</span><input id="startup-category-name" type="text" autocomplete="off" maxlength="80"></label>
+            <label id="startup-category-target-field" class="settings-field permissions-picker" hidden><span>КАТЕГОРИЯ</span><select id="startup-category-target"></select></label>
+            <button class="ui-button" type="submit">СОХРАНИТЬ</button>
+        </div>
+    </form>
+</dialog>
 <dialog id="service-card-editor" class="settings-dialog service-card-editor" aria-labelledby="service-card-editor-title">
     <form novalidate>
         <div class="settings-dialog-heading">
@@ -379,7 +400,7 @@
 </dialog>
 <script src="{{ url_for('static', filename='js/admin-confirm.js') }}?v=20261203-modules"></script>
 <script src="{{ url_for('static', filename='js/settings-nav.js') }}?v=20261202-update"></script>
-<script src="{{ url_for('static', filename='js/settings.js') }}?v=37.19"></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='37.27') }}"></script>
 <script src="{{ url_for('static', filename='js/card-icons.js') }}?v=37.16"></script>
 <script src="{{ url_for('static', filename='js/service-monitor.js') }}?v=37.16"></script>
 <script src="{{ url_for('static', filename='js/catalog-settings.js') }}?v=20261201-catalog-size"></script>

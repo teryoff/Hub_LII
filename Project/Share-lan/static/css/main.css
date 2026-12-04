@@ -283,7 +283,7 @@ body[data-can-upload="false"] .file-browser {
     align-items: center;
     justify-content: center;
     gap: 7px;
-    min-height: 32px;
+    min-height: 34px;
     padding: 0 12px;
     color: #fff;
     font: inherit;
@@ -295,7 +295,7 @@ body[data-can-upload="false"] .file-browser {
     cursor: pointer;
     background: var(--ui-button-background);
     border: 1px solid var(--ui-button-border);
-    border-radius: 16px;
+    border-radius: 999px;
     box-shadow: var(--ui-button-shadow);
     -webkit-backdrop-filter: blur(10px) saturate(125%);
     backdrop-filter: blur(10px) saturate(125%);

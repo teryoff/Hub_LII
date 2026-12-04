@@ -472,34 +472,18 @@ def get_user_config_file(user_id: str, name: str) -> Path:
     return path
 
 
-def _user_config_operation(user_id, name, default, initial_default, callback=None, initial_fields=()):
+def _user_config_operation(user_id, name, default, callback=None):
     from user_storage import user_storage_lock, require_active_user
     with user_storage_lock(user_id):
         require_active_user(user_id)
-        return _active_user_config_operation(user_id, name, default, initial_default, callback, initial_fields)
+        return _active_user_config_operation(user_id, name, default, callback)
 
 
-def _active_user_config_operation(user_id, name, default, initial_default, callback=None, initial_fields=()):
+def _active_user_config_operation(user_id, name, default, callback):
     path = get_user_config_file(user_id, name)
     with json_file_lock(path):
         get_user_config_file(user_id, name)
-        fallback = clone_default(default)
-        needs_seed = False
-        if initial_default is not None:
-            try:
-                text = path.read_text(encoding=JSON_ENCODING_READ).strip() if path.exists() else ''
-            except UnicodeError:
-                text = ''  # Обычный механизм чтения сохранит копию повреждённого файла и заменит его.
-            needs_seed = not text
-            if text and initial_fields:
-                try: raw = json.loads(text)
-                except json.JSONDecodeError: raw = None
-                needs_seed = not isinstance(raw, dict) or any(key not in raw for key in initial_fields)
-        if needs_seed:
-            fallback = initial_default()
-            validate_json_structure(fallback, default, path)
-            fallback, _ = merge_missing_structure(fallback, default)
-        current, recovered = _read_json_unlocked(path, fallback)
+        current, recovered = _read_json_unlocked(path, clone_default(default))
         if callback is None:
             if recovered:
                 get_user_config_file(user_id, name)
@@ -515,14 +499,14 @@ def _active_user_config_operation(user_id, name, default, initial_default, callb
         return clone_default(updated)
 
 
-def load_user_config(user_id, name, default, *, initial_default=None, initial_fields=()):
-    return _user_config_operation(user_id, name, default, initial_default, initial_fields=initial_fields)
+def load_user_config(user_id, name, default):
+    return _user_config_operation(user_id, name, default)
 
 
-def update_user_config(user_id, name, callback, default, *, initial_default=None, initial_fields=()):
+def update_user_config(user_id, name, callback, default):
     if not callable(callback):
         raise TypeError("JSON update callback must be callable")
-    return _user_config_operation(user_id, name, default, initial_default, callback, initial_fields)
+    return _user_config_operation(user_id, name, default, callback)
 
 
 def load_named_config(name: str, default: Any = None) -> Any:
@@ -569,6 +553,7 @@ def load_sites_data(default: Any = None) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise RuntimeError(f"Invalid JSON shape: {SITES_FILE} must contain an object")
     data.setdefault("sites", [])
+    data.setdefault("categories", [])
     return data
 
 
@@ -632,6 +617,48 @@ def update_site_card(site_id: str, name: str, description: str) -> dict[str, str
 
     update_sites_data(update)
     return card
+
+
+def _category_name(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Введите название категории")
+    name = value.strip()
+    if len(name) > 80:
+        raise ValueError("Название категории — максимум 80 символов")
+    if re.search(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]", name):
+        raise ValueError("Название категории должно быть одной строкой")
+    return name
+
+
+def _site_category(site: dict[str, Any]) -> str:
+    return str(site.get("category") or "").strip() or "SERVICES"
+
+
+def update_site_category(name: str, *, site_id: str | None = None) -> dict[str, Any]:
+    name = _category_name(name)
+
+    def update(data):
+        categories = data.setdefault("categories", [])
+        sites = data["sites"]
+        known = set(categories) | {_site_category(site) for site in sites}
+        if site_id is None:
+            if name in known:
+                raise ValueError("Категория уже существует")
+            categories.append(name)
+            return
+        site = next((site for site in sites if site["id"] == site_id and site.get("enabled", True)), None)
+        if site is None:
+            raise KeyError(site_id)
+        if name not in known:
+            raise ValueError("Категория не найдена")
+        previous = _site_category(site)
+        if previous == name:
+            return
+        site["category"] = name
+        if previous not in categories and all(_site_category(item) != previous for item in sites):
+            categories.append(previous)
+
+    return update_sites_data(update)
 
 
 def load_sites() -> list[dict[str, Any]]:
@@ -709,17 +736,18 @@ def validate_sites(
 
     try:
         if sites_data is None:
-            sites = load_sites_data().get("sites")
-            if not isinstance(sites, list):
-                raise RuntimeError("sites.json field 'sites' must be a list")
-        else:
-            if not isinstance(sites_data, dict):
-                raise RuntimeError("sites.json must contain an object")
-
-            sites = sites_data.get("sites")
-
-            if not isinstance(sites, list):
-                raise RuntimeError("sites.json field 'sites' must be a list")
+            sites_data = load_sites_data()
+        if not isinstance(sites_data, dict):
+            raise RuntimeError("sites.json must contain an object")
+        sites = sites_data.get("sites")
+        if not isinstance(sites, list):
+            raise RuntimeError("sites.json field 'sites' must be a list")
+        categories = sites_data.get("categories", [])
+        if not isinstance(categories, list):
+            raise RuntimeError("sites.json field 'categories' must be a list")
+        names = [_category_name(name) for name in categories]
+        if names != categories or len(set(names)) != len(names):
+            raise RuntimeError("sites.json field 'categories' must contain unique, trimmed names")
     except Exception as error:
         result["ok"] = False
         result["errors"].append(str(error))

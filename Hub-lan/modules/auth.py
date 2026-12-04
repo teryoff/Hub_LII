@@ -11,7 +11,7 @@ from modules.project_version import get_project_version
 from modules.login_promo import promo_images
 from modules.account_routes import install_account_routes
 from account_auth import AccountBanned, account_time_ms, verify_admin_password
-from modules.csrf import install_csrf
+from request_csrf import install_csrf
 from modules.module_gateway import ENDPOINT as MODULE_GATEWAY
 from service_auth import login_destination, ADMIN_ONLY_SERVICES
 from auth_logging import install_auth_logging

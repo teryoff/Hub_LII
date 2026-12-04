@@ -27,7 +27,7 @@ a { color:inherit; }
 .search-results a:hover { color:#7bacdf; }
 .search-caption { color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
 .pagination { display:flex; flex-wrap:wrap; gap:8px; padding:4px; }
-.ui-button { position:relative; display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:0 12px; color:#fff; font:700 10px "Segoe UI", sans-serif; letter-spacing:.35px; text-align:center; cursor:pointer; text-decoration:none; background:linear-gradient(45deg,rgba(24,24,24,.4) .89%,rgba(47,47,47,.6) 98.99%); border:1px solid rgba(255,255,255,.07); border-radius:16px; box-shadow:inset 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter:blur(10px) saturate(125%); transition:transform .2s ease,filter .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease; }
+.ui-button { position:relative; display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:0 12px; color:#fff; font:700 10px "Segoe UI", sans-serif; letter-spacing:.35px; text-align:center; cursor:pointer; text-decoration:none; background:linear-gradient(45deg,rgba(24,24,24,.4) .89%,rgba(47,47,47,.6) 98.99%); border:1px solid rgba(255,255,255,.07); border-radius:999px; box-shadow:inset 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter:blur(10px) saturate(125%); transition:transform .2s ease,filter .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease; }
 @media (hover: hover) and (pointer: fine) {
     .ui-button:hover:not(:disabled) { background:linear-gradient(45deg,rgba(38,38,38,.5) .89%,rgba(68,68,68,.66) 98.99%); border-color:rgba(255,255,255,.14); transform:translateY(-3px) scale(1.04); filter:brightness(1.08); }
 }

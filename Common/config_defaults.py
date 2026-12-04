@@ -89,6 +89,7 @@ PHOTOLAN_USER_CONFIG_DEFAULT = {
 
 SETTINGS_DEFAULT = {
     "domains": {},
+    "backup_limit": 10,
     "hub": {
         "host": "0.0.0.0",
         "port": 666,

@@ -21,7 +21,6 @@
 .connection-actions .connection-status { flex:1 1 160px; margin:0 auto 0 0; }
 .connection-pair { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px; }
 .connection-pair label { flex:1; min-width:110px; }
-.connection-card .ui-button:hover:not(:disabled) { transform:none; }
 .connection-status { margin:6px 0 0; font-size:11px; line-height:1.5; color:#aaa; overflow-wrap:anywhere; }
 #zigbee-pairing { min-height:17px; }
 .connection-status:empty,.connection-results:empty { display:none; }

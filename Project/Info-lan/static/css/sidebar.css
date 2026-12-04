@@ -1,12 +1,13 @@
 html,body { height:100%; min-height:0; }
 body { overflow:hidden; }
 .info-sidebar { display:flex; flex-direction:column; min-height:0; margin-bottom:calc(-1 * var(--sidebar-bottom-gap)); padding:0 18px 0 0; overflow:auto; border-right:1px solid rgba(255,255,255,.08); background:#222; }
-.info-nav-heading,.info-view-heading,.info-group-heading { display:flex; align-items:center; gap:12px; min-height:28px; margin-bottom:12px; flex-shrink:0; }
+.info-nav-heading,.info-view-heading,.info-group-heading { display:flex; align-items:center; gap:12px; min-height:32px; margin-bottom:12px; flex-shrink:0; }
 .info-nav-heading::after,.info-view-heading::after,.info-group-heading::after { content:""; flex:1; height:1px; min-width:0; background:var(--line); }
 .info-nav-heading h2,.info-view-heading h1,.info-group-heading h2 { margin:0; color:#fff; font-size:13px; font-weight:800; line-height:normal; letter-spacing:0; }
 .info-view-heading h1 { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .info-view-actions { order:2; display:flex; align-items:center; gap:8px; flex-shrink:0; }
-.info-view-actions > .ui-button.info-add-action { flex:0 0 25px; width:25px; min-width:25px; height:25px; min-height:25px; padding:0; font-size:17px; }
+.info-view-actions > .ui-button { min-height:32px; }
+.info-view-actions > .ui-button.info-add-action { flex:0 0 32px; width:32px; min-width:32px; height:32px; padding:0; font-size:18px; }
 .info-icon-action { width:44px; padding:0; }
 .info-icon-action svg { display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
 .info-icon-action[aria-busy="true"] { opacity:1; cursor:wait; }
@@ -39,8 +40,9 @@ a.info-nav-item { text-decoration:none; }
 .info-empty svg { width:34px; height:34px; fill:none; stroke:#666; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round; }
 .info-empty strong { color:#9d9d9d; font-size:12px; font-weight:800; text-transform:uppercase; }
 .info-menu-toggle,.info-sidebar-backdrop { display:none; }
-@media(min-width:701px) {
-    .info-view-actions > .ui-button:not(.info-add-action) { min-height:28px; }
+@media(hover:hover) and (pointer:fine) {
+    .info-view-actions > .ui-button:hover:not(:active,:disabled),
+    .info-menu-toggle.ui-button:hover:not(:active,:disabled) { transform:none; }
 }
 @media(min-width:1700px) {
     .infolan-layout { grid-template-columns:225px minmax(0,1fr); gap:36px; padding-right:36px; }

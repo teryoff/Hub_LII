@@ -195,7 +195,3 @@ def sort_media_items(items, name_getter=lambda item: item):
     records.sort(key=record_key)
     return [item for item, _ in records]
 
-
-def sort_media_names(values):
-    return sort_media_items(values)
-

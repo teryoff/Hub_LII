@@ -23,7 +23,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 28px;
+    min-height: 32px;
     margin-bottom: 12px;
     flex-shrink: 0;
 }
@@ -119,8 +119,13 @@
 }
 
 .hub-view-actions .ui-button {
-    min-height: 28px;
+    min-height: 32px;
     padding: 0 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .hub-view-actions .ui-button:hover:not(:active, :disabled),
+    .hub-menu-toggle.ui-button:hover:not(:active, :disabled) { transform: none; }
 }
 
 .hub-main { min-width: 0; padding-bottom: 24px; }
@@ -197,7 +202,6 @@
 @media (max-width: 700px) {
     .hub-layout { display: block; padding: 0 14px 14px; }
     .hub-heading { min-height: 34px; }
-    .hub-view-actions .ui-button { min-height: 32px; }
     .hub-main { padding-bottom: 0; }
     .hub-sidebar {
         display: none;

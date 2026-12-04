@@ -145,6 +145,7 @@
     color: #ffffff80;
     background: none;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .video-icon svg {

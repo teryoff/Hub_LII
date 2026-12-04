@@ -12,11 +12,11 @@ from video_catalog_scan import path_key, scan_catalog
 
 
 class VideoLibrary:
-    def __init__(self, service, roots, configuration, tools, sort_names, sort_items):
+    def __init__(self, service, roots, configuration, tools, sort_items):
         if service not in SERVICES:
             raise ValueError('Unknown video service')
         self.service, self.roots, self.configuration = service, roots, configuration
-        self.tools, self.sort_names, self.sort_items = tools, sort_names, sort_items
+        self.tools, self.sort_items = tools, sort_items
         self.store = VideoCatalogStore(CONFIG_DIR / (service + '_catalog'))
         self.lock, self.thread, self.attempted = Lock(), None, None
         self.state = dict(status='idle', reused=0, elapsed_seconds=0)
@@ -116,13 +116,6 @@ class VideoLibrary:
             episode_items=[self.video_item(row) for row in videos], catalog=state,
             default_preview_url='')
 
-    def metadata(self, folder, episode):
-        self.ensure()
-        row = self.store.get('video', path_key(folder + '/' + episode))
-        if row is None:
-            abort(404)
-        return self.video_item(row)
-
     def search(self):
         query = request.args.get('q', '').strip()
         try:
@@ -135,13 +128,6 @@ class VideoLibrary:
         rows, total = self.store.search(query, offset, limit)
         return dict(episode_items=[self.video_item(row) for row in rows], total=total,
                     offset=offset, has_more=offset + len(rows) < total, query=query)
-
-    def folder_preview(self, folder):
-        self.ensure()
-        row = self.store.get('folder', path_key(folder))
-        if row is None or not row['preview']:
-            abort(404)
-        return self.preview(row['preview'])
 
     def preview(self, name):
         if Path(name).name != name or len(name) != 68 or not name.endswith(('.png', '.jpg')):

@@ -41,7 +41,7 @@ button{-webkit-user-select:none;user-select:none}
     display:inline-flex;
     align-items:center;
     justify-content:center;
-    min-height:32px;
+    min-height:34px;
     padding:0 12px;
     color:#fff;
     font:inherit;
@@ -51,8 +51,9 @@ button{-webkit-user-select:none;user-select:none}
     text-align:center;
     cursor:pointer;
     background:var(--ui-button-background);
+    -webkit-tap-highlight-color:transparent;
     border:1px solid var(--ui-button-border);
-    border-radius:16px;
+    border-radius:999px;
     box-shadow:var(--ui-button-shadow);
     -webkit-backdrop-filter:blur(10px) saturate(125%);
     backdrop-filter:blur(10px) saturate(125%);
@@ -74,10 +75,10 @@ button{-webkit-user-select:none;user-select:none}
 .ui-button:disabled{cursor:wait;opacity:.55;transform:none;filter:none}
 
 .icon-button{
-    flex:0 0 32px;
-    width:32px;
-    min-width:32px;
-    height:32px;
+    flex:0 0 34px;
+    width:34px;
+    min-width:34px;
+    height:34px;
     padding:0;
     font-size:18px;
     line-height:1;
@@ -109,7 +110,7 @@ button{-webkit-user-select:none;user-select:none}
     display:flex;
     align-items:center;
     gap:12px;
-    min-height:28px;
+    min-height:32px;
     flex-shrink:0;
     margin-bottom:12px;
 }
@@ -160,12 +161,12 @@ button{-webkit-user-select:none;user-select:none}
 
 #newNoteBtn{
     order:1;
-    flex:0 0 25px;
-    width:25px;
-    min-width:25px;
-    height:25px;
-    min-height:25px;
-    font-size:17px;
+    flex:0 0 32px;
+    width:32px;
+    min-width:32px;
+    height:32px;
+    min-height:32px;
+    font-size:18px;
 }
 
 .notes-sidebar-bottom{flex:none;margin-top:auto;padding:28px 0 16px}
@@ -302,7 +303,7 @@ button{-webkit-user-select:none;user-select:none}
     align-items:center;
     justify-content:flex-end;
     gap:12px;
-    min-height:28px;
+    min-height:32px;
 }
 
 #editorNoteTitle{
@@ -359,8 +360,8 @@ button{-webkit-user-select:none;user-select:none}
     flex:0 0 32px;
     width:32px;
     min-width:32px;
-    height:28px;
-    min-height:28px;
+    height:32px;
+    min-height:32px;
     padding:0;
     font-size:19px;
     line-height:1;
@@ -370,15 +371,16 @@ button{-webkit-user-select:none;user-select:none}
 .document-actions .share-button[hidden]{display:none}
 @media (hover:hover) and (pointer:fine){
     .document-actions .ui-button:hover:not(:active,:disabled),
+    .notes-menu.ui-button:hover:not(:active,:disabled),
     #newNoteBtn:hover:not(:active,:disabled){transform:none}
 }
 
 .format-actions .format-button{
-    flex:0 0 32px;
-    width:32px;
-    min-width:32px;
-    height:32px;
-    min-height:32px;
+    flex:0 0 34px;
+    width:34px;
+    min-width:34px;
+    height:34px;
+    min-height:34px;
     padding:0;
     font-size:15px;
     line-height:1;
@@ -410,7 +412,7 @@ button{-webkit-user-select:none;user-select:none}
 .link-editor{
     order:3;
     display:grid;
-    grid-template-columns:minmax(0,.65fr) minmax(0,1fr) 32px 34px;
+    grid-template-columns:minmax(0,.65fr) minmax(0,1fr) 34px 34px;
     align-items:center;
     gap:8px;
     padding:8px;
@@ -611,10 +613,9 @@ button{-webkit-user-select:none;user-select:none}
     body.notes-sidebar-open #notesPanel{display:flex}
     .notes-section-heading{min-height:34px}
     .editor-top{min-height:34px}
-    .document-actions .ui-button{height:32px;min-height:32px}
     .note-card{min-height:45px}
     .notes-backdrop:not([hidden]){display:block;position:fixed;inset:var(--project-header-height, 48px) 0 0;z-index:10100;background:rgba(0,0,0,.65)}
-    .project-header .notes-menu{display:inline-flex;position:fixed;top:8px;right:8px;z-index:10002}
+    .project-header .notes-menu{display:inline-flex;position:fixed;top:8px;right:8px;z-index:10002;width:32px;min-width:32px;height:32px;min-height:32px}
     .project-header .breadcrumb-nav{max-width:calc(100vw - 60px)!important}
     .editor-top{column-gap:6px}
     .editor-controls{gap:8px}
@@ -624,7 +625,7 @@ button{-webkit-user-select:none;user-select:none}
 }
 
 @media(max-width:580px){
-    .link-editor{grid-template-columns:1fr auto 32px 34px}
+    .link-editor{grid-template-columns:1fr auto 34px 34px}
     #linkTextInput{grid-column:1/-1}
     #linkUrlInput{grid-column:1/3}
 }
