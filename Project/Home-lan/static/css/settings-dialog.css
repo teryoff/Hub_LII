@@ -12,7 +12,7 @@
     padding:16px 18px; background:#282828; border-bottom:1px solid rgba(255,255,255,.08);
 }
 .home-modal-heading h2 { margin:3px 0 0; color:#fff; font-size:18px; font-weight:800; overflow-wrap:anywhere; }
-.home-modal-heading .ui-button { flex:none; width:34px; height:34px; min-height:34px; padding:0; font-size:22px; }
+.home-modal-heading .ui-button { flex:none; width:30px; height:30px; min-height:30px; padding:0; font-size:22px; }
 .home-modal-body { display:grid; gap:16px; min-height:0; padding:18px; overflow-y:auto; scrollbar-width:none; }
 .home-modal-body > p { margin:0; overflow-wrap:anywhere; }
 .home-modal-actions { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; }

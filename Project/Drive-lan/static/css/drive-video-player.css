@@ -83,7 +83,7 @@
 
 @media (hover: hover) and (pointer: fine) {
     .drive-video-icon:hover { color: #fff; }
-    .drive-video-transport > .drive-video-play:hover { color: #222; transform: scale(1.05); }
+    .drive-video-transport > .drive-video-play:hover { color: #222; transform: var(--button-hover-transform, scale(1.05)); }
 }
 
 .drive-video-play:not(.is-playing) .drive-video-pause-shape,

@@ -182,7 +182,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-    #togglePlayback:hover:not(:disabled) { color: #222; transform: scale(1.05); }
+    #togglePlayback:hover:not(:disabled) { color: #222; transform: var(--button-hover-transform, scale(1.05)); }
 }
 #togglePlayback svg { width: 24px; height: 24px; }
 #togglePlayback:not(.is-playing) .pause-shape,

@@ -1,7 +1,11 @@
+@media (max-width: 768px) {
+    :root { --button-hover-transform: none; }
+}
+
 button.ui-button{
     position:relative;
     display:inline-flex;
-    min-height:34px;
+    min-height:30px;
     align-items:center;
     justify-content:center;
     padding:0 12px;
@@ -29,7 +33,7 @@ button.ui-button{
         background:linear-gradient(45deg,rgba(38,38,38,.5) .89%,rgba(68,68,68,.66) 98.99%);
         color:#fff;
         filter:brightness(1.08);
-        transform:translateY(-3px) scale(1.04);
+        transform: var(--button-hover-transform, translateY(-3px) scale(1.04));
     }
 }
 
@@ -57,10 +61,10 @@ button.ui-button[hidden]{display:none}
 }
 
 button.ui-button-icon{
-    width:34px;
-    min-width:34px;
-    height:34px;
-    flex:0 0 34px;
+    width:30px;
+    min-width:30px;
+    height:30px;
+    flex:0 0 30px;
     padding:0;
     font-size:20px;
     line-height:1;
@@ -105,11 +109,11 @@ button.ui-button-icon{
 }
 
 .drive-dialog-header .ui-button-icon{
-    flex-basis:34px;
-    width:34px;
-    min-width:34px;
-    height:34px;
-    min-height:34px;
+    flex-basis:30px;
+    width:30px;
+    min-width:30px;
+    height:30px;
+    min-height:30px;
     font-size:22px;
 }
 

@@ -84,7 +84,6 @@ function renderAutostartGroups(){
         group.innerHTML = `
             <div class="autostart-group-head">
                 <div class="autostart-group-title"></div>
-                <span class="autostart-group-line" aria-hidden="true"></span>
             </div>
             <div class="autostart-site-list"></div>
         `;

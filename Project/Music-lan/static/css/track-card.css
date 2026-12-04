@@ -17,7 +17,7 @@
 .music-art-back { display:flex; flex-direction:column; padding:22px; transform:rotateX(180deg); background:#292929; color:#eee; }
 .music-art-back header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
 .music-art-back h2 { margin:0; font-size:12px; text-transform:uppercase; }
-.music-art-back header .ui-button { width:32px; min-height:32px; padding:0; }
+.music-art-back header .ui-button { width:28px; min-height:28px; padding:0; }
 @media (hover:hover) and (pointer:fine) {
     .music-art-back header .ui-button:hover:not(:active,:disabled) { transform:none; }
 }

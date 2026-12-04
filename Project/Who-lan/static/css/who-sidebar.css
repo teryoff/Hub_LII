@@ -67,7 +67,7 @@ body { overflow:hidden; }
     .who-sidebar { display:none; position:fixed; inset:48px auto 0 0; z-index:10200; width:226px; margin-bottom:0; padding:18px 18px 0; border-right:0; }
     body.who-sidebar-open .who-sidebar { display:flex; }
     .who-nav-item { min-height:45px; font-size:12px; }
-    .who-menu-toggle { display:inline-flex; position:fixed; top:8px; right:8px; z-index:10002; width:32px; height:32px; min-height:32px; padding:0; }
+    .who-menu-toggle { display:inline-flex; position:fixed; top:8px; right:8px; z-index:10002; width:30px; height:30px; min-height:30px; padding:0; }
     .project-header .breadcrumb-nav { max-width:calc(100vw - 60px)!important; }
     body.who-sidebar-open .who-sidebar-backdrop { display:block; position:fixed; inset:48px 0 0; z-index:10100; background:rgba(0,0,0,.65); }
 }

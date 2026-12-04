@@ -1,3 +1,7 @@
+@media (max-width: 768px) {
+    :root { --button-hover-transform: none; }
+}
+
 :root {
     color-scheme: dark;
     --page: #222;
@@ -22,7 +26,7 @@ button:disabled { opacity: .4; cursor: default; }
 [hidden] { display: none !important; }
 .ui-button {
     position: relative; display: inline-flex; align-items: center; justify-content: center;
-    min-height: 34px; padding: 0 12px; color: #fff; font: inherit; font-size: 10px;
+    min-height: 30px; padding: 0 12px; color: #fff; font: inherit; font-size: 10px;
     font-weight: 700; letter-spacing: .35px; text-align: center; cursor: pointer;
     background: var(--ui-button-background); border: 1px solid var(--ui-button-border);
     border-radius: 999px; box-shadow: var(--ui-button-shadow);
@@ -33,7 +37,7 @@ button:disabled { opacity: .4; cursor: default; }
 @media (hover: hover) and (pointer: fine) {
     .ui-button:hover:not(:disabled) {
         color: #fff; background: linear-gradient(45deg,rgba(38,38,38,.5) .89%,rgba(68,68,68,.66) 98.99%);
-        border-color: rgba(255,255,255,.14); transform: translateY(-3px) scale(1.04); filter: brightness(1.08);
+        border-color: rgba(255,255,255,.14); transform: var(--button-hover-transform, translateY(-3px) scale(1.04)); filter: brightness(1.08);
     }
 }
 .ui-button:active:not(:disabled) { transform: translateY(0) scale(.97); }

@@ -1,3 +1,7 @@
+@media (max-width: 768px) {
+    :root { --button-hover-transform: none; }
+}
+
 :root {
     --content-bottom-gap: 5px;
     --page: #222222;
@@ -74,7 +78,7 @@ button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 34px;
+    min-height: 30px;
     padding: 0 12px;
     color: #fff;
     font: inherit;
@@ -110,7 +114,7 @@ button {
                 rgba(68, 68, 68, .66) 98.99%
             );
         border-color: rgba(255, 255, 255, .14);
-        transform: translateY(-3px) scale(1.04);
+        transform: var(--button-hover-transform, translateY(-3px) scale(1.04));
         filter: brightness(1.08);
     }
 }

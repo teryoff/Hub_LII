@@ -283,7 +283,7 @@
 
 @media (hover: hover) and (pointer: fine) {
     .drive-audio-icon:not(:disabled, .drive-audio-play, [aria-pressed="true"]):hover { color: #fff; }
-    .drive-audio-play:hover { transform: scale(1.05); }
+    .drive-audio-play:hover { transform: var(--button-hover-transform, scale(1.05)); }
     .drive-audio-volume:hover .drive-audio-volume-popup { display: grid; }
     .drive-audio-track:hover { background: #282828; }
     .drive-audio-track:hover .drive-audio-track-icon { opacity: 1; }

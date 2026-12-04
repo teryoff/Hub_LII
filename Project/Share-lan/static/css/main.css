@@ -1,3 +1,7 @@
+@media (max-width: 768px) {
+    :root { --button-hover-transform: none; }
+}
+
 :root {
     --page: #222222;
     --surface-item: #292929;
@@ -237,11 +241,11 @@ body[data-can-upload="false"] .file-browser {
 }
 
 .file-actions .ui-button {
-    flex: 0 0 34px;
-    width: 34px;
-    min-width: 34px;
-    height: 34px;
-    min-height: 34px;
+    flex: 0 0 30px;
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    min-height: 30px;
     padding: 0;
     font-size: 16px;
     font-weight: 700;
@@ -283,7 +287,7 @@ body[data-can-upload="false"] .file-browser {
     align-items: center;
     justify-content: center;
     gap: 7px;
-    min-height: 34px;
+    min-height: 30px;
     padding: 0 12px;
     color: #fff;
     font: inherit;
@@ -317,7 +321,7 @@ body[data-can-upload="false"] .file-browser {
                 rgba(68, 68, 68, .66) 98.99%
             );
         border-color: rgba(255, 255, 255, .14);
-        transform: translateY(-3px) scale(1.04);
+        transform: var(--button-hover-transform, translateY(-3px) scale(1.04));
         filter: brightness(1.08);
     }
 
@@ -445,7 +449,7 @@ input[type="file"] {
 }
 .confirm-heading { display:flex; align-items:center; justify-content:space-between; flex-shrink:0; gap:18px; padding:16px 18px; background:#282828; border-bottom:1px solid rgba(255,255,255,.08); }
 .confirm-heading h2 { margin:3px 0 0; color:#fff; font-size:18px; font-weight:800; letter-spacing:0; }
-.confirm-heading .confirm-close { flex:0 0 34px; width:34px; min-width:34px; height:34px; min-height:34px; padding:0; font-size:22px; }
+.confirm-heading .confirm-close { flex:0 0 30px; width:30px; min-width:30px; height:30px; min-height:30px; padding:0; font-size:22px; }
 .confirm-body { display:grid; gap:16px; min-height:0; padding:18px; overflow-y:auto; scrollbar-width:none; }
 .confirm-body::-webkit-scrollbar { display:none; }
 

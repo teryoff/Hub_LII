@@ -8,7 +8,7 @@
 .section-heading.sidebar-heading { position:static; margin-bottom:12px; background:transparent; }
 .section-heading { min-height:32px; flex-shrink:0; }
 .ui-button { -webkit-tap-highlight-color:transparent; }
-.reader-heading .reader-expand { min-height:32px; }
+.reader-heading .reader-expand { min-height:28px; }
 @media (hover:hover) and (pointer:fine) {
     .reader-heading .reader-expand:hover:not(:active),
     .zim-menu-toggle.ui-button:hover:not(:active,:disabled) { transform:none; }
@@ -84,7 +84,7 @@ min-width:0; width:100%; padding:1px 2px; outline:none; border:0; border-radius:
     .book-link { min-height:45px; font-size:12px; }
     .zim-menu-toggle {
         display:inline-flex; position:fixed; top:8px; right:8px; z-index:10002;
-        width:32px; height:32px; min-height:32px; padding:0;
+        width:30px; height:30px; min-height:30px; padding:0;
     }
     .project-header .breadcrumb-nav { max-width:calc(100vw - 60px); }
     .sidebar-backdrop { z-index:10100; background:rgba(0,0,0,.65); }

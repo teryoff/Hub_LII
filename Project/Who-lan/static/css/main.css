@@ -1,3 +1,7 @@
+@media (max-width: 768px) {
+    :root { --button-hover-transform: none; }
+}
+
 :root {
     --page: #222222;
     --surface: #282828;
@@ -50,7 +54,7 @@ button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 34px;
+    min-height: 30px;
     padding: 0 12px;
     color: #fff;
     font: inherit;
@@ -74,7 +78,7 @@ button {
         color: #fff;
         background: linear-gradient(45deg, rgba(38, 38, 38, .5) .89%, rgba(68, 68, 68, .66) 98.99%);
         border-color: rgba(255, 255, 255, .14);
-        transform: translateY(-3px) scale(1.04);
+        transform: var(--button-hover-transform, translateY(-3px) scale(1.04));
         filter: brightness(1.08);
     }
     .who-menu-toggle.ui-button:hover:not(:active,:disabled) { transform:none; }
@@ -429,9 +433,9 @@ button {
 #deviceDialogTitle { font-weight: 800; }
 
 .dialog-close {
-    width: 34px;
-    min-width: 34px;
-    height: 34px;
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
     padding: 0;
     font-size: 22px;
 }

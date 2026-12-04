@@ -1,3 +1,7 @@
+@media (max-width: 768px) {
+    :root { --button-hover-transform: none; }
+}
+
 :root {
     --page: #222222;
     --surface: #282828;
@@ -65,7 +69,7 @@ select {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 34px;
+    min-height: 30px;
     padding: 0 12px;
     color: #fff;
     font-size: 10px;
@@ -91,7 +95,7 @@ select {
     .camera-action:hover:not(:disabled) {
         background: linear-gradient(45deg, rgba(38, 38, 38, .5) .89%, rgba(68, 68, 68, .66) 98.99%);
         border-color: rgba(255, 255, 255, .14);
-        transform: translateY(-3px) scale(1.04);
+        transform: var(--button-hover-transform, translateY(-3px) scale(1.04));
         filter: brightness(1.08);
     }
 }
@@ -127,14 +131,14 @@ select {
     gap: 6px;
 }
 
-.header-actions > .ui-button { min-height:32px; }
+.header-actions > .ui-button { min-height:28px; }
 @media (hover:hover) and (pointer:fine) {
     .header-actions > .ui-button:hover:not(:active,:disabled) { transform:none; }
 }
 
 #rescanCameras {
     min-width: 84px;
-    height: 32px;
+    height: 28px;
     white-space: nowrap;
 }
 
@@ -400,9 +404,9 @@ select {
 
 .camera-header .camera-expand {
     flex: none;
-    min-width: 32px;
-    width: 32px;
-    height: 32px;
+    min-width: 28px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     font-size: 22px;
 }

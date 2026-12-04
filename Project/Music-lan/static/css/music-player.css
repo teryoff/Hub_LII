@@ -75,7 +75,7 @@
     .music-fullscreen-layer .music-playback-controls { gap:32px; }
     #playBtn { width:64px; height:64px; flex-basis:64px; border-radius:50%; background:#ffcc00; color:#222; }
     @media (hover: hover) and (pointer: fine) {
-        #playBtn:hover { transform:scale(1.05); }
+        #playBtn:hover { transform: var(--button-hover-transform, scale(1.05)); }
     }
     .music-fullscreen-layer #prevBtn, .music-fullscreen-layer #nextBtn { color:#fff; }
     .music-fullscreen-layer.is-connect-output #playBtn :is(.music-play-shape,.music-pause-shape) { display:none; }

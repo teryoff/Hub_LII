@@ -85,7 +85,7 @@ body:not(.video-watching) :is(.video-toolbar,.title-stack) { min-height:28px; }
     #sidebar .folder { min-height:45px; font-size:12px; }
     .sidebar-toggle {
         display:inline-flex; position:fixed; top:8px; right:8px; z-index:10002;
-        width:32px; height:32px; min-height:32px; padding:0;
+        width:30px; height:30px; min-height:30px; padding:0;
     }
     #breadcrumbNav { max-width:calc(100vw - 60px); }
     .sidebar-backdrop { z-index:10100; background:rgba(0,0,0,.65); }

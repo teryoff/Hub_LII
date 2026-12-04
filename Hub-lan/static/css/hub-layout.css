@@ -119,7 +119,7 @@
 }
 
 .hub-view-actions .ui-button {
-    min-height: 32px;
+    min-height: 28px;
     padding: 0 14px;
 }
 
@@ -214,7 +214,7 @@
         border-right: 0;
     }
     .hub-nav-item { min-height: 45px; }
-    .hub-menu-toggle.ui-button { display: inline-flex; width: 32px; height: 32px; min-height: 32px; padding: 0; }
+    .hub-menu-toggle.ui-button { display: inline-flex; width: 30px; height: 30px; min-height: 30px; padding: 0; }
     .project-header .breadcrumb-nav { max-width: calc(100vw - 56px) !important; }
     body.hub-sidebar-open { overflow: hidden; }
     .hub-sidebar-open .hub-sidebar { display: flex; }

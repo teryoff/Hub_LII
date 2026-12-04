@@ -1,3 +1,7 @@
+@media (max-width: 768px) {
+    :root { --button-hover-transform: none; }
+}
+
 :root {
     color-scheme: dark;
     --accent: #ffcc00;
@@ -57,7 +61,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible {
     background:linear-gradient(45deg,rgba(24,24,24,.4) .89%,rgba(47,47,47,.6) 98.99%);
     box-shadow:inset 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.08);
     border-radius: 999px;
-    min-height: 34px;
+    min-height: 30px;
     padding: 0 12px;
     font-size: 10px;
     font-weight: 700;
@@ -67,7 +71,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible {
     transition: transform .2s ease,filter .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;
 }
 .ui-button:active:not(:disabled) { transform:scale(.97); }
-.icon-button { order:1; width:32px; height:32px; min-height:32px; padding:0; font-size:18px; }
+.icon-button { order:1; width:28px; height:28px; min-height:28px; padding:0; font-size:18px; }
 .chat-list { display: grid; gap: 5px; }
 .chat-item {
     padding: 0 12px;
@@ -90,7 +94,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible {
     .ui-button:hover:not(:disabled) {
         background:linear-gradient(45deg,rgba(38,38,38,.5) .89%,rgba(68,68,68,.66) 98.99%);
         border-color:rgba(255,255,255,.14);
-        transform:translateY(-3px) scale(1.04);
+        transform: var(--button-hover-transform, translateY(-3px) scale(1.04));
         filter:brightness(1.08);
     }
     .section-line .ui-button:hover:not(:active,:disabled) { transform:none; }
@@ -109,8 +113,8 @@ button:focus-visible, select:focus-visible, textarea:focus-visible {
     text-overflow: ellipsis;
     min-width: 0;
 }
-.chat-toolbar .model-choice select { height:32px; }
-.chat-toolbar .ui-button { min-height:32px; }
+.chat-toolbar .model-choice select { height:28px; }
+.chat-toolbar .ui-button { min-height:28px; }
 .dialog-scroll { overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }
 .dialog-content { width: min(100%, 820px); min-height: 100%; margin: 0 auto; padding: 22px 2px; display: flex; flex-direction: column; }
 .older { align-self: center; margin-bottom: 18px; }
@@ -144,7 +148,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible {
 .pending-files { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 0 7px; }
 .attachment-chip { display: flex; align-items: center; min-width: 0; max-width: 100%; gap: 6px; padding: 2px 4px 2px 9px; border: 1px solid var(--line); border-radius: 8px; background: #272727; font-size: 12px; }
 .attachment-chip span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-.attachment-chip .ui-button { flex:0 0 34px; width:34px; height:34px; padding:0; font-size:18px; }
+.attachment-chip .ui-button { flex:0 0 30px; width:30px; height:30px; padding:0; font-size:18px; }
 .composer-field {
     display: flex;
     align-items: flex-end;

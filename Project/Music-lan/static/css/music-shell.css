@@ -83,7 +83,7 @@ body > #content { height: 0; }
 .music-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 16px; }
 .music-dialog h2 { margin: 0; font-size: 16px; }
 .music-dialog header [data-close], .music-popover-close.ui-button {
-    flex:0 0 34px; width:34px; min-width:34px; height:34px; min-height:34px; padding:0; font-size:22px;
+    flex:0 0 30px; width:30px; min-width:30px; height:30px; min-height:30px; padding:0; font-size:22px;
 }
 #musicConnectDevices { max-height:min(370px,var(--music-popover-space,calc(100dvh - 24px))); }
 #musicConnectStatus { margin:0; color:#aaa; font-size:13px; line-height:1.45; }
@@ -156,7 +156,7 @@ body > #content { height: 0; }
     .music-library-overlay:has(.music-library-sidebar.is-open) ~ #musicPlayerHandle { visibility:hidden; }
     .music-library-nav-item { min-height:45px; font-size:12px; }
     .music-library-nav-shortcut { min-height:36px; font-size:11px; }
-    .music-sidebar-toggle.ui-button { display:flex; flex-direction:column; align-items:center; justify-content:center; width:32px; min-height:32px; padding:0; gap:3px; }
+    .music-sidebar-toggle.ui-button { display:flex; flex-direction:column; align-items:center; justify-content:center; width:30px; min-height:30px; padding:0; gap:3px; }
     .music-sidebar-toggle span { width:13px; height:1px; background:#aaa; }
     .breadcrumb-nav { max-width:calc(100vw - 58px) !important; }
     .music-sidebar-scrim:not([hidden]) { display:block; position:fixed; inset:48px 0 0; background:rgba(0,0,0,.65); z-index:10011; }

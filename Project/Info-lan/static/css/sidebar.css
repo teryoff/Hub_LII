@@ -6,8 +6,8 @@ body { overflow:hidden; }
 .info-nav-heading h2,.info-view-heading h1,.info-group-heading h2 { margin:0; color:#fff; font-size:13px; font-weight:800; line-height:normal; letter-spacing:0; }
 .info-view-heading h1 { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .info-view-actions { order:2; display:flex; align-items:center; gap:8px; flex-shrink:0; }
-.info-view-actions > .ui-button { min-height:32px; }
-.info-view-actions > .ui-button.info-add-action { flex:0 0 32px; width:32px; min-width:32px; height:32px; padding:0; font-size:18px; }
+.info-view-actions > .ui-button { min-height:28px; }
+.info-view-actions > .ui-button.info-add-action { flex:0 0 28px; width:28px; min-width:28px; height:28px; padding:0; font-size:18px; }
 .info-icon-action { width:44px; padding:0; }
 .info-icon-action svg { display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
 .info-icon-action[aria-busy="true"] { opacity:1; cursor:wait; }
@@ -60,7 +60,7 @@ a.info-nav-item { text-decoration:none; }
     .info-sidebar { display:none; position:fixed; inset:var(--project-header-height) auto 0 0; z-index:10200; width:226px; margin-bottom:0; padding:18px 18px 0; border-right:0; }
     body.info-sidebar-open .info-sidebar { display:flex; }
     .info-nav-item { min-height:45px; font-size:12px; }
-    .info-menu-toggle { display:inline-flex; position:fixed; top:8px; right:8px; z-index:10002; width:32px; height:32px; min-height:32px; padding:0; }
+    .info-menu-toggle { display:inline-flex; position:fixed; top:8px; right:8px; z-index:10002; width:30px; height:30px; min-height:30px; padding:0; }
     .info-menu-toggle svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; }
     .project-header .breadcrumb-nav { max-width:calc(100vw - 60px)!important; }
     body.info-sidebar-open .info-sidebar-backdrop { display:block; position:fixed; inset:var(--project-header-height) 0 0; z-index:10100; background:rgba(0,0,0,.65); }
