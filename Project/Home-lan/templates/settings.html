@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/static/css/header.css?v=20261014-shell">
     <link rel="stylesheet" href="/static/css/ui-button.css?v=37.31">
     <link rel="stylesheet" href="/static/css/main.css?v=37.31">
-    <link rel="stylesheet" href="/static/css/settings-sidebar.css?v=37.78">
+    <link rel="stylesheet" href="/static/css/settings-sidebar.css?v=37.89">
     <link rel="stylesheet" href="/static/css/connections.css?v=37.28">
     <link rel="stylesheet" href="/static/css/alerts.css?v=20261118-fonts">
     <link rel="stylesheet" href="/static/css/automation.css?v=37.31">
@@ -56,7 +56,11 @@
     <div class="settings-main" id="settings-main" tabindex="-1">
     {% include 'alerts_settings.html' %}
         <p id="home-feedback" role="status" aria-live="polite"></p>
-        <section id="settings-devices" class="is-active" data-settings-panel aria-label="Устройства">
+        <section id="settings-overview" class="is-active" data-settings-panel aria-label="Настройки">
+            <div class="settings-section-heading"><h2 class="section-title">НАСТРОЙКИ</h2></div>
+            <div class="settings-empty" data-settings-empty="all" data-empty-title="Выберите раздел" role="status"></div>
+        </section>
+        <section id="settings-devices" data-settings-panel aria-label="Устройства">
             <div class="settings-section-heading">
                 <h2 class="section-title"><span id="devices-heading">УСТРОЙСТВА</span></h2>
                 <div class="settings-heading-actions">
@@ -205,7 +209,7 @@
         </div>
     </form>
 </dialog>
-<script src="/static/js/settings-navigation.js?v=37.82"></script>
+<script src="/static/js/settings-navigation.js?v=37.89"></script>
 <script src="/static/js/capabilities.js?v=20261105-button-titles"></script>
 <script src="/static/js/device-icons.js?v=20261116-modal"></script>
 <script src="/static/js/home.js?v=37.78"></script>

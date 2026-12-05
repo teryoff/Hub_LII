@@ -24,7 +24,7 @@ const tracks = [];
         if (started) return;
         started = true;
         panel.setAttribute('aria-busy', 'true');
-        status.textContent = 'Загрузка музыки';
+        status.textContent = location.pathname === '/' ? 'ВЫБЕРИТЕ РАЗДЕЛ' : 'Загрузка музыки';
 
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 120000);

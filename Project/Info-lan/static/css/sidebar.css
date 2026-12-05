@@ -39,6 +39,7 @@ a.info-nav-item { text-decoration:none; }
 .info-empty { display:grid; place-content:center; justify-items:center; gap:14px; min-height:55vh; color:#888; text-align:center; }
 .info-empty svg { width:34px; height:34px; fill:none; stroke:#666; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round; }
 .info-empty strong { color:#9d9d9d; font-size:12px; font-weight:800; text-transform:uppercase; }
+.info-empty.is-overview { min-height:100%; }
 .info-menu-toggle,.info-sidebar-backdrop { display:none; }
 @media(hover:hover) and (pointer:fine) {
     .info-view-actions > .ui-button:hover:not(:active,:disabled),

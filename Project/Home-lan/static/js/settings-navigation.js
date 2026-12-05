@@ -5,7 +5,7 @@
     const shade = $('settings-sidebar-shade'), search = $('settings-search-input'), clear = $('settings-search-clear');
     const links = [...document.querySelectorAll('[data-settings-section]')];
     const panels = [...main.querySelectorAll('[data-settings-panel]')];
-    let active = 'settings-devices';
+    let active = 'settings-overview';
     const paths = {
         alerts:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
         all:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
@@ -48,7 +48,7 @@
     }
     function showSection(id, options = {}) {
         const section = $(id), link = links.find(el => el.dataset.settingsSection === id);
-        if (!section || !panels.includes(section) || (id !== 'settings-devices' && (!link || link.hidden))) return false;
+        if (!section || !panels.includes(section) || (!['settings-devices', 'settings-overview'].includes(id) && (!link || link.hidden))) return false;
         const changed = active !== id;
         active = id;
         panels.forEach(el => {
@@ -65,16 +65,16 @@
             main.scrollTo({top:0, behavior:'auto'});
             document.dispatchEvent(new CustomEvent('homelan:settings-section', {detail:id}));
         }
-        const url = link?.href || new URL('?view=devices', location.href).href;
+        const url = link?.href || new URL(id === 'settings-overview' ? '/settings' : '?view=devices', location.href).href;
         if (options.history !== false && location.href !== url) history.pushState(null,'',url);
         if (options.close !== false) close();
         return true;
     }
     function showDevices(options = {}) { showSection('settings-devices', options); }
     function fromLocation() {
-        const view = new URLSearchParams(location.search).get('view') || 'devices';
+        const view = new URLSearchParams(location.search).get('view') || 'overview';
         const id = 'settings-' + view;
-        if (!showSection(id,{history:false,close:false})) showDevices({history:false,close:false});
+        if (!showSection(id,{history:false,close:false})) showSection('settings-overview',{history:false,close:false});
     }
     links.forEach(link => {
         link.addEventListener('click', event => {

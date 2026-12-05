@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="/static/css/main.css?v=20261118-fonts">
     <link rel="stylesheet" href="/static/css/header.css?v=20261104-ui-clean">
     <link rel="stylesheet" href="/static/css/ui-button.css?v=37.31">
-    <link rel="stylesheet" href="/static/css/library.css?v=37.78">
+    <link rel="stylesheet" href="/static/css/library.css?v=37.89">
     <link rel="stylesheet" href="/static/css/music-shell.css?v=37.31">
     <link rel="stylesheet" href="/static/css/music-player.css?v=37.39">
     <link rel="stylesheet" href="/static/css/track-card.css?v=37.30">
@@ -54,11 +54,11 @@
     </aside>
     <div class="music-right-pane">
     <section id="musicLibraryPanel" class="music-library-panel" aria-labelledby="musicLibraryTitle" aria-busy="true">
-        <header class="music-library-panel-head"><h2 id="musicLibraryTitle">Любимое</h2></header>
+        <header class="music-library-panel-head"><h2 id="musicLibraryTitle">{{ 'МЕДИАТЕКА' if request is defined and request.path == '/' else 'Любимое' }}</h2></header>
         <div id="musicLibraryContent" class="music-library-content">
-            <div class="music-library-status is-loading" {% if request is defined and request.path == library_routes.search and request.args.get('q', '').strip() %}hidden{% endif %}>
+            <div class="music-library-status {{ 'is-overview' if request is defined and request.path == '/' else 'is-loading' }}" {% if request is defined and request.path == library_routes.search and request.args.get('q', '').strip() %}hidden{% endif %}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M12 7h4"/></svg>
-                <strong id="musicStartupStatus" role="status">Загрузка музыки</strong>
+                <strong id="musicStartupStatus" role="status">{{ 'ВЫБЕРИТЕ РАЗДЕЛ' if request is defined and request.path == '/' else 'Загрузка музыки' }}</strong>
             </div>
         </div>
         <div id="musicLibrarySentinel" class="music-library-sentinel" aria-hidden="true"></div>
@@ -156,13 +156,13 @@
 window.MusicLibraryRoutes = {{ library_routes|tojson }};
 </script>
 {% for script in ['player-popovers','equalizer','playback-queue','playback-timeline','mobile-session','artwork','playback-state','cover-spectrum','library-likes','library-breadcrumbs','track-rows','desktop-player','mobile-player-sheet','music-parallax','track-card'] %}
-<script defer src="/static/js/{{ script }}.js?v={{ '20261203-sidebar' if script == 'desktop-player' else '20261127-buffered-cover' if script == 'artwork' else '20261117-cover-hold' if script == 'mobile-player-sheet' else '20261127-buffered-cover' if script == 'track-card' else '20261108-sequential-tracks' if script == 'track-rows' else '20261108-favorite-folders' if script == 'library-breadcrumbs' else '20261130-spectrum-flip' if script == 'cover-spectrum' else '20261130-connect-repeat' if script == 'mobile-session' else '20261130-connect-popover' if script == 'player-popovers' else '20261127-artist-mix' if script == 'playback-queue' else '20261130-mobile-volume' }}"></script>
+<script defer src="/static/js/{{ script }}.js?v={{ '20261203-sidebar' if script == 'desktop-player' else '20261127-buffered-cover' if script == 'artwork' else '20261117-cover-hold' if script == 'mobile-player-sheet' else '20261127-buffered-cover' if script == 'track-card' else '20261108-sequential-tracks' if script == 'track-rows' else '37.89' if script == 'library-breadcrumbs' else '20261130-spectrum-flip' if script == 'cover-spectrum' else '20261130-connect-repeat' if script == 'mobile-session' else '20261130-connect-popover' if script == 'player-popovers' else '20261127-artist-mix' if script == 'playback-queue' else '20261130-mobile-volume' }}"></script>
 {% endfor %}
 <script defer src="/static/js/music-mix.js?v=20261128-jam-four-rows"></script>
-<script defer src="/static/js/music-startup.js?v=37.86" data-player-scripts="
+<script defer src="/static/js/music-startup.js?v=37.89" data-player-scripts="
     /static/js/player.js?v=37.39
     /static/js/like-icon.js?v=20261130-connect-likes
-    /static/js/desktop-library.js?v=37.87
+    /static/js/desktop-library.js?v=37.89
     /static/js/music-connect.js?v=20261130-mobile-volume"></script>
 </body>
 </html>

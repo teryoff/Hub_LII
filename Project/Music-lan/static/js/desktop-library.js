@@ -64,6 +64,7 @@
         let path;
         try { path = decodeURIComponent(url.pathname).replace(/\/+$/,'') || '/'; }
         catch { return {section:'tracks',previewFolder:'',previewTitle:''}; }
+        if(path === '/') return {section:''};
         if(path === decodeURIComponent(routes.search)) {
             return {section:'search',query:url.searchParams.get('q') || ''};
         }
@@ -83,6 +84,7 @@
     }
 
     function libraryUrl(section,folder='',query='') {
+        if(!section) return '/';
         if(section === 'tracks' && folder === FAVORITE_TRACKS_FOLDER) return routes.favorite_tracks;
         const link = navigation.find(item => item.dataset.librarySection === section);
         const url = new URL(section === 'search' ? routes.search : link.href,location.origin);
@@ -313,6 +315,21 @@
         searchInput.value = '';
         searchQuery = '';
         const {previewFolder,previewTitle,section} = rememberedState;
+        if(!section) {
+            clearCatalogRetry();
+            requestToken += 1;
+            loading = hasMore = false;
+            activeSection = '';
+            activeScope = null;
+            setFolderPreviewState(false,'');
+            setPanelView();
+            content.classList.remove('is-track-list');
+            navigation.forEach(item => item.classList.remove('is-active'));
+            title.textContent = 'МЕДИАТЕКА';
+            saveState();
+            showStatus('ВЫБЕРИТЕ РАЗДЕЛ','is-overview');
+            return;
+        }
         const button = navigation.find(item => item.dataset.librarySection === section);
         if(button){
             if(previewFolder && ['tracks','albums','artists','playlists'].includes(section)){
@@ -360,6 +377,7 @@
         status.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">' + icon + '</svg>';
         title.textContent = loading ? (message.includes('СКАНИРОВАНИЕ') ? 'Сканирование музыки' : 'Загрузка музыки')
             : className === 'is-unavailable' ? 'Музыка недоступна'
+            : className === 'is-overview' ? message
             : noResults ? 'НЕЧЕГО НЕ НАЙДЕНО' : 'Музыки пока нет';
         status.append(title);
         return status;

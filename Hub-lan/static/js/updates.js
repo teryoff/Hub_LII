@@ -27,6 +27,7 @@
         status = data;
         if (data.csrf_token) document.querySelector('meta[name="csrf-token"]').content = data.csrf_token;
         const candidate = data.candidate;
+        const files = candidate?.files || [];
         showText('updateRepository', data.repository);
         get('updateRepository').title = data.repository || '';
         showText('updateCurrentVersion', data.current_version);
@@ -41,13 +42,13 @@
         check.disabled = submitting || !data.can_check;
         get('updateSourceConfirm').hidden = warning.hidden;
         install.disabled = submitting || !data.can_install || (!warning.hidden && !sourceConfirmation.checked);
-        get('updateFiles').hidden = !candidate?.id;
+        get('updateFiles').hidden = !candidate?.id || files.length === 0;
         if (candidate?.id !== lastPlan) {
             lastPlan = candidate?.id;
             for (const group of groups) {
-                const files = (candidate?.files || []).filter(file => file.kind === group.dataset.updateKind);
-                group.querySelector('summary span').textContent = `· ${files.length}`;
-                group.querySelector('ul').replaceChildren(...files.map(file => {
+                const groupFiles = files.filter(file => file.kind === group.dataset.updateKind);
+                group.querySelector('summary span').textContent = `· ${groupFiles.length}`;
+                group.querySelector('ul').replaceChildren(...groupFiles.map(file => {
                     const line = document.createElement('li');
                     line.textContent = file.path;
                     return line;

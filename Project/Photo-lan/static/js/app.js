@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>PhotoMedia.get(id);
 const accountId=document.body.dataset.accountId||'';
-const state={view:'photos',album:'',query:'',searchOrigin:null,searchPrivate:false,selecting:false,selected:new Set(),likes:new Set(),albums:[],trashedAlbums:[],viewerList:[],viewerIndex:0};
+const state={view:'',album:'',query:'',searchOrigin:null,searchPrivate:false,selecting:false,selected:new Set(),likes:new Set(),albums:[],trashedAlbums:[],viewerList:[],viewerIndex:0};
 const pendingLikes=new Set();
 let photos=[],albumMap=new Map(),counts={},usage={},isAdmin=false,hasMore=false,offset=0,loading=false,requestRevision=0,searchTimer=0,lastFocus=null,modalSubmit=null,uploadTarget='',applyingCover=false;
 const views={photos:['Медиатека','grid'],albums:['Альбомы','album'],shared:['Общие альбомы','album'],favorites:['Избранное','heart'],recent:['Недавние','clock'],trash:['Корзина','trash']};
@@ -32,13 +32,13 @@ function normalize(p){
         uploadTime:uploaded.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})};
 }
 async function refresh(append=false,focus=''){
-    if(append&&(loading||!hasMore))return;
+    if(append&&(!state.view||loading||!hasMore))return;
     PhotoDuplicateBadges.cancel();
     const revision=++requestRevision;loading=true;
     const globalSearch=Boolean(state.query),context={append,focus,globalSearch},rawView=state.album==='sort'&&!globalSearch;
     if(!globalSearch&&!$('library').childElementCount)$('library').append(empty('Загрузка файлов…'));
     const url=new URL('/api/catalog',location.origin);
-    url.search=new URLSearchParams({view:state.view,album:PhotoPrivate.known(state.album)?'':state.album,q:PhotoPrivate.known(state.album)?'':state.query,offset:append?offset:0,limit:120});
+    url.search=new URLSearchParams({view:state.view||'albums',album:PhotoPrivate.known(state.album)?'':state.album,q:PhotoPrivate.known(state.album)?'':state.query,offset:append?offset:0,limit:120});
     if(focus)url.searchParams.set('focus',focus);
     try{
         let data;
@@ -77,7 +77,7 @@ async function refresh(append=false,focus=''){
         photos=[...new Map(photos.map(p=>[p.id,p])).values()];
         offset=data.offset+data.photos.length;hasMore=data.has_more;
         loading=false;render(append,preparedCover);
-        if(state.album||!['albums','shared'].includes(state.view))PhotoDuplicateBadges.follow(filtered(),albumMap,api);
+        if(state.album||(state.view&&!['albums','shared'].includes(state.view)))PhotoDuplicateBadges.follow(filtered(),albumMap,api);
         if(globalSearch&&state.searchPrivate&&new URLSearchParams(location.search).has('q'))PhotoNavigation.write('',true);
         if(append)$('library').scrollTop=scroll;
         ProjectNotice.clear('photo-load');
@@ -88,6 +88,7 @@ async function navigate(view,album=''){
     clearTimeout(searchTimer);state.searchOrigin=null;state.searchPrivate=false;
     state.view=view;state.album=album;state.query='';state.selecting=false;state.selected.clear();
     PhotoNavigation.write();$('searchInput').value='';closeSidebar();$('library').scrollTop=0;
+    if(!view)render();
     await refresh();
     if(PhotoPrivate.known(album)&&!PhotoPrivate.unlocked(album))await PhotoPrivateUI.unlock(album);
 }
@@ -102,7 +103,7 @@ function searchFiles(value){
     }
     state.query=query;if(!query)state.searchPrivate=false;state.selecting=false;state.selected.clear();photos=[];offset=0;hasMore=false;loading=true;
     PhotoNavigation.write('',true);
-    if(query)render();
+    if(query||!state.view)render();
     $('library').scrollTop=0;
     if(query)searchTimer=setTimeout(()=>refresh(),200);else refresh();
 }
@@ -133,7 +134,7 @@ function renderNav(){
 }
 function render(reuseCovers=true,preparedCover){
     state.selecting=state.selected.size>0;
-    renderNav();$('viewTitle').textContent=state.query?'ПОИСК':state.album?(albumMap.get(state.album)?.deleted?'УДАЛЕННЫЙ ':'')+label(state.album):views[state.view][0];
+    renderNav();$('viewTitle').textContent=state.query?'ПОИСК':state.album?(albumMap.get(state.album)?.deleted?'УДАЛЕННЫЙ ':'')+label(state.album):(views[state.view]?.[0]||'МЕДИАТЕКА');
     $('viewTotal').hidden=true;PhotoNavigation.crumbs();
     $('searchClear').hidden=!state.query;
     const albumRights=albumMap.get(state.album)?.permissions;
@@ -163,7 +164,7 @@ function searchEmpty(title){
 }
 function renderTimeline(){
     const timeline=$('timeline');
-    timeline.replaceChildren();timeline.hidden=['albums','shared','favorites','trash'].includes(state.view)||Boolean(state.query);
+    timeline.replaceChildren();timeline.hidden=!state.view||['albums','shared','favorites','trash'].includes(state.view)||Boolean(state.query);
     if(timeline.hidden)return;
     const dates=[...new Set(filtered().map(p=>p.uploadDate))];
     dates.slice(0,12).forEach(date=>{const b=document.createElement('button');b.textContent=date.split(' ').slice(0,2).join(' ');b.title='Перейти к дате: '+date;
@@ -300,7 +301,14 @@ function renderContent(reuseCovers,preparedCover){
     const library=$('library'),covers=reuseCovers?PhotoCoverQueue.rendered(library):new Map();
     if(preparedCover)covers.set(...preparedCover);
     PhotoCoverQueue.reset();
-    library.replaceChildren();if(PhotoPrivateUI.locked())return;if(['albums','shared'].includes(state.view)&&!state.album){renderAlbums(covers);return;}const items=filtered();
+    library.replaceChildren();
+    if(!state.view){
+        const status=empty('ВЫБЕРИТЕ РАЗДЕЛ ИЛИ АЛЬБОМ','album');
+        status.classList.add('is-overview');
+        library.append(status);
+        return;
+    }
+    if(PhotoPrivateUI.locked())return;if(['albums','shared'].includes(state.view)&&!state.album){renderAlbums(covers);return;}const items=filtered();
     const folders=PhotoAlbums.trashFolders(covers);
     if(!items.length){
         if(!folders)library.append(state.query?searchEmpty('НЕЧЕГО НЕ НАЙДЕНО'):

@@ -22,7 +22,7 @@
     const labels={wake:'ВКЛЮЧЕНИЕ',server:'СЕРВЕР',clients:'КЛИЕНТЫ',disks:'ДИСКИ'};
     const clientStatuses={online:'В сети',afk:'AFK',offline:'Не в сети'};
     const isServer=host=>host.toUpperCase()==='SERVER';
-    let view='server',query='',clientHost='',clientName='';
+    let view='',query='',clientHost='',clientName='';
     const symbol=name=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[name]+'</svg>';
     function close() {document.body.classList.remove('info-sidebar-open');toggle.setAttribute('aria-expanded','false');}
     function viewUrl(value,host='') {
@@ -50,7 +50,7 @@
             return;
         }
         const section=params.get('view');
-        select(Object.hasOwn(labels,section)?section:'server','',false,search);
+        select(Object.hasOwn(labels,section)?section:'','',false,search);
     }
     function bindViewLink(link,value,host='') {
         link.addEventListener('click',event=>{
@@ -145,7 +145,7 @@
             else node.removeAttribute('aria-current');
             node.querySelector('.info-nav-count').textContent=counts[node.dataset.view];
         });
-        title.textContent=query?'ПОИСК':view==='client'?clientName||clientHost:labels[view];
+        title.textContent=query?'ПОИСК':view==='client'?clientName||clientHost:labels[view]||'УСТРОЙСТВА';
         searchCrumb.hidden=searchSeparator.hidden=!query;
         homeCrumb.classList.toggle('breadcrumb-current',!query);
         for(const [id,section] of [['addWakeDevice','wake'],['downloadClient','clients']]){
@@ -156,11 +156,12 @@
         const selectedDevice=query ? null : clientCards.find(card=>!card.hidden);
         window.dispatchEvent(new CustomEvent('info:device-view',{detail:selectedDevice}));
         actions.hidden=![...actions.children].some(button=>!button.hidden);
-        const loading=query?(!ready.wake||!ready.clients):!ready[view==='wake'?'wake':view==='disks'?'disks':'clients'];
+        const loading=query?(!ready.wake||!ready.clients):Boolean(view&&!ready[view==='wake'?'wake':view==='disks'?'disks':'clients']);
         empty.hidden=wakeCount+tileCount+detailCount+diskCount>0||Boolean(query&&loading);
         if(!empty.hidden){
-            const text=loading?'Загрузка устройств…':query?'НЕЧЕГО НЕ НАЙДЕНО':view==='wake'?'Устройства WAKELAN не настроены':view==='server'?'Данные сервера пока недоступны':view==='disks'?'Диски не найдены':view==='client'?'Данные клиента пока недоступны':'Клиенты не найдены';
-            empty.innerHTML=symbol(query?'search':view==='client'?'clients':view)+'<strong></strong>';
+            const text=loading?'Загрузка устройств…':query?'НЕЧЕГО НЕ НАЙДЕНО':!view?'ВЫБЕРИТЕ РАЗДЕЛ':view==='wake'?'Устройства WAKELAN не настроены':view==='server'?'Данные сервера пока недоступны':view==='disks'?'Диски не найдены':view==='client'?'Данные клиента пока недоступны':'Клиенты не найдены';
+            empty.classList.toggle('is-overview',!view&&!query);
+            empty.innerHTML=symbol(query?'search':!view||view==='client'?'clients':view)+'<strong></strong>';
             empty.querySelector('strong').textContent=text;
         }
     }

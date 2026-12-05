@@ -19,16 +19,16 @@ window.createWhoNavigation = ({onChange}) => {
     let view='',query='',ranges=[];
     let resourceItems=[];
     let overviewCount=null;
-    const defaultView=()=>ranges.length?'network:'+ranges[0]:'registered';
     const monitorView=(id='')=>id ? 'netlan:'+id : 'netlan';
     const isMonitor=value=>value==='netlan'||value.startsWith('netlan:');
     function urlForView(value, search='') {
         const [type,id]=value.split(':');
-        const params=new URLSearchParams({view:type});
+        const params=new URLSearchParams();
+        if(type)params.set('view',type);
         if(type==='netlan'&&id)params.set('resource',id);
         if(type==='network')params.set('subnet',id);
         if(search)params.set('q',search);
-        return '/?'+params;
+        return params.size?'/?'+params:'/';
     }
     function readLocation() {
         const params=new URLSearchParams(location.search);
@@ -42,7 +42,7 @@ window.createWhoNavigation = ({onChange}) => {
         clear.hidden=!query;
     }
     function updateUrl(replace=false) {
-        const url=urlForView(view||defaultView(),query);
+        const url=urlForView(view,query);
         if(url===location.pathname+location.search)return;
         if(replace)history.replaceState(null,'',url);
         else history.pushState(null,'',url);
@@ -95,7 +95,6 @@ window.createWhoNavigation = ({onChange}) => {
     paint();
     window.addEventListener('popstate',()=>{
         readLocation();
-        if(!view)view=defaultView();
         paint();onChange();close();
     });
     toggle.addEventListener('click',()=>{
@@ -108,7 +107,7 @@ window.createWhoNavigation = ({onChange}) => {
     function search() {
         const leavingMonitor=isMonitor(view);
         if(leavingMonitor) {
-            view=defaultView();
+            view='';
             paint();
         }
         query=input.value.trim();clear.hidden=!input.value;
@@ -152,7 +151,6 @@ window.createWhoNavigation = ({onChange}) => {
                     networks.append(link('network:'+subnet,duplicate?label+' · '+subnet:label));
                 }
             }
-            if(!view)view=defaultView();
             paint();
         }
     };

@@ -10,7 +10,7 @@ window.MusicLibraryBreadcrumbs=(()=>{
             item.className=href?'breadcrumb-link':'breadcrumb-root';if(href)item.href=href;nav.append(item);
         }
         add('Hub_LII');add('Hub',hub);add('MUSICLAN','/');
-        add(label,link(section,'',query));
+        if(section) add(label,link(section,'',query));
         if(folder){
             const nested=root&&folder.toLocaleLowerCase().startsWith(root.toLocaleLowerCase()+'/');
             if(nested){

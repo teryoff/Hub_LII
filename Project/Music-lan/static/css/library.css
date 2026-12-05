@@ -172,6 +172,9 @@
 }
 .music-library-status { grid-column:1/-1; width:100%; flex:0 0 auto; display:grid; place-content:center; justify-items:center; gap:14px; min-height:55vh; color:#888; text-align:center; }
 .music-library-content:has(>.music-library-status) { display:grid; grid-template-columns:minmax(0,1fr); width:100%; max-width:none; }
+.music-library-panel:has(.music-library-status.is-overview) { display:flex; flex-direction:column; }
+.music-library-content:has(>.music-library-status.is-overview) { flex:1; align-items:stretch; }
+.music-library-status.is-overview { min-height:120px; }
 .music-library-status svg { width:34px; height:34px; color:#666; stroke-width:1.2; }
 .music-library-status strong { font-size:12px; color:#9d9d9d; font-weight:800; text-transform:uppercase; }
 .music-library-album-tracks > .music-library-status.is-no-results { min-height:96px; }

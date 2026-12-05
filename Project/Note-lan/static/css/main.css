@@ -152,6 +152,10 @@ button{-webkit-user-select:none;user-select:none}
     min-height:0;
 }
 
+#editorPanel{display:flex;flex-direction:column}
+#notesOverviewHeading[hidden]{display:none}
+#notesOverviewHeading{margin-bottom:0}
+
 #notesPanel{
     display:flex;
     flex-direction:column;
@@ -283,7 +287,7 @@ button{-webkit-user-select:none;user-select:none}
     justify-content:center;
     gap:14px;
     width:100%;
-    height:100%;
+    flex:1 1 auto;
     text-align:center;
 }
 #emptyState svg{width:34px;height:34px;fill:none;stroke:#666;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}

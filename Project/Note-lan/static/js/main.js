@@ -23,6 +23,7 @@ searchInput.value = new URLSearchParams(location.search).get("q") || "";
 const searchClear = document.getElementById("searchClear");
 const newNoteBtn = document.getElementById("newNoteBtn");
 const emptyState = document.getElementById("emptyState");
+const notesOverviewHeading = document.getElementById("notesOverviewHeading");
 const emptyTitle = document.getElementById("emptyTitle");
 const editorWrap = document.getElementById("editorWrap");
 const editorNoteTitle = document.getElementById("editorNoteTitle");
@@ -1291,6 +1292,7 @@ function showEditor(note) {
     missingLinkedNote = false;
 
     emptyState.style.display = "none";
+    notesOverviewHeading.hidden = true;
     editorWrap.style.display = "flex";
 
     titleInput.value = note.title || "Без названия";
@@ -1320,6 +1322,7 @@ function hideEditor() {
     setNoteCrumb("");
     contentInput.replaceChildren();
     emptyState.style.display = "flex";
+    notesOverviewHeading.hidden = false;
     editorWrap.style.display = "none";
 }
 

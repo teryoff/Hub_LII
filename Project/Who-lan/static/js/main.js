@@ -584,9 +584,10 @@
             unregistered: 'Неучтённых устройств пока нет',
             deleted: 'Удалённых устройств нет'
         };
-        const title = query ? 'НЕЧЕГО НЕ НАЙДЕНО' : labels[view] || 'Устройства не найдены';
+        const title = query ? 'НЕЧЕГО НЕ НАЙДЕНО' : !view ? 'ВЫБЕРИТЕ РАЗДЕЛ ИЛИ СЕТЬ' : labels[view] || 'Устройства не найдены';
         const empty = document.createElement('div');
         empty.className = 'empty-state';
+        empty.classList.toggle('is-overview', !view && !query);
         empty.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">'
             + icons[query ? 'search' : view === 'deleted' ? 'deleted' : 'devices']
             + '</svg><strong></strong>';
@@ -605,7 +606,7 @@
         whoCrumb.classList.toggle('breadcrumb-current', !deviceView.hidden && !label);
         netlanView?.setView(deviceView.hidden ? view.slice(7) : null);
         if (deviceView.hidden) return;
-        let list=query ? [...currentDevices,...deletedDevices] : view==='deleted' ? deletedDevices : currentDevices;
+        let list=query ? [...currentDevices,...deletedDevices] : view==='deleted' ? deletedDevices : view ? currentDevices : [];
         if(query) {
             const words=query.toLocaleLowerCase('ru').replaceAll(':','-').split(/\s+/).filter(Boolean);
             list=list.filter(device=>{
@@ -862,7 +863,7 @@
         document.querySelectorAll(".device-icon-label").forEach(updateIconLabelMarquee);
     });
 
-    if (navigation.current().view || navigation.current().query) renderCurrentDevices();
+    renderCurrentDevices();
     loadDevices();
     window.setInterval(() => { if (!document.hidden) loadDevices(); }, 30000);
 })();

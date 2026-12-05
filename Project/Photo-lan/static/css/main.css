@@ -37,3 +37,5 @@ body { font-size: 14px; }
 :where(button, input, select, textarea) { font-family: inherit; }
 button, input, select, textarea { font-size: 13px; }
 :where(pre, code, kbd, samp) { font-family: Consolas, monospace; }
+
+.library-content > .empty.is-overview { min-height:100%; }

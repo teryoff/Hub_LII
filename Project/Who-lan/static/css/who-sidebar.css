@@ -73,6 +73,7 @@ body { overflow:hidden; }
 .is-restoring .dialog-actions > .ui-button { min-width:0; padding-inline:8px; }
 .is-restoring .dialog-actions.restore-only { grid-template-columns:1fr; }
 #devices { min-height:0; overflow:auto; flex:1; }
+#devices > .empty-state.is-overview { flex:1; min-height:120px; }
 .who-menu-toggle,.who-sidebar-backdrop { display:none; }
 .who-menu-toggle svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; pointer-events:none; }
 @media(min-width:701px) {
