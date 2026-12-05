@@ -19,7 +19,7 @@
         disks:'<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="4"/><path d="m12 10 5 5M8 18h.01M16 18h.01"/>',
         search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>'
     };
-    const labels={wake:'ВКЛЮЧЕНИЕ',server:'СЕРВЕР',clients:'КЛИЕНТЫ',disks:'ДИСКИ'};
+    const labels={wake:'Включение',server:'Сервер',clients:'Клиенты',disks:'Диски'};
     const clientStatuses={online:'В сети',afk:'AFK',offline:'Не в сети'};
     const isServer=host=>host.toUpperCase()==='SERVER';
     let view='',query='',clientHost='',clientName='';
@@ -145,7 +145,7 @@
             else node.removeAttribute('aria-current');
             node.querySelector('.info-nav-count').textContent=counts[node.dataset.view];
         });
-        title.textContent=query?'ПОИСК':view==='client'?clientName||clientHost:labels[view]||'УСТРОЙСТВА';
+        title.textContent=query?'ПОИСК':view==='client'?clientName||clientHost:labels[view]?.toLocaleUpperCase('ru')||'УСТРОЙСТВА';
         searchCrumb.hidden=searchSeparator.hidden=!query;
         homeCrumb.classList.toggle('breadcrumb-current',!query);
         for(const [id,section] of [['addWakeDevice','wake'],['downloadClient','clients']]){

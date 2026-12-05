@@ -90,7 +90,12 @@ window.createNetlan = ({selectMonitor, bindMonitorLink, setMonitorResources}) =>
     }
 
     function renderOverview({resources, availability = {}}) {
-        byId('netlanResources').replaceChildren(...(resources.length ? resources.map(row => {
+        const grid = byId('netlanResources');
+        if (!resources.length) {
+            grid.replaceChildren(byId('netlanResourcesEmpty').content.cloneNode(true));
+            return;
+        }
+        grid.replaceChildren(...resources.map(row => {
             const card = element('a', null, 'device-card netlan-card');
             card.dataset.status = row.status;
             const info = element('span', null, 'netlan-card-info');
@@ -106,7 +111,7 @@ window.createNetlan = ({selectMonitor, bindMonitorLink, setMonitorResources}) =>
             card.append(info, panel);
             bindMonitorLink(card, row.id);
             return card;
-        }) : [empty('Нет ресурсов')]));
+        }));
     }
 
     function renderChecks(row) {
