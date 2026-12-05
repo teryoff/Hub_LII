@@ -19,6 +19,7 @@
     let chat = null;
     let turn = null;
     let opening = false;
+    let restorePending = false;
 
     const busy = () => !!turn || opening;
 
@@ -50,10 +51,11 @@
         return response;
     }
 
-    function markChat(id, title) {
+    function markChat(id, title, mode = 'push') {
         chat = id;
         get('chatTitle').textContent = title || 'НОВЫЙ ДИАЛОГ';
-        window.history.replaceState(null, '', id ? `#${id}` : location.pathname + location.search);
+        const url = id ? '/?' + new URLSearchParams({chat:id}) : '/';
+        if (mode && !restorePending && url !== location.pathname + location.search) history[mode + 'State'](null, '', url);
         for (const item of list.children) item.setAttribute('aria-current', String(item.dataset.chat === id));
     }
 
@@ -132,9 +134,9 @@
         get('sidebarToggle').setAttribute('aria-expanded', String(open));
     }
 
-    function resetChat() {
+    function resetChat(mode = 'push') {
         if (busy()) return;
-        markChat(null, '');
+        markChat(null, '', mode);
         input.value = '';
         files = [];
         drawPendingFiles();
@@ -146,13 +148,13 @@
         updateControls();
     }
 
-    async function openChat(id, preserveDraft = false) {
+    async function openChat(id, preserveDraft = false, mode = 'push') {
         if (busy()) return;
         opening = true;
         updateControls();
         try {
-            const data = await (await request(`/api/chats/${id}`)).json();
-            markChat(id, data.title);
+            const data = await (await request(`/api/chats/${encodeURIComponent(id)}`)).json();
+            markChat(id, data.title, mode);
             if ([...model.options].some(option => option.value === data.model)) model.value = data.model;
             if (!preserveDraft) {
                 input.value = '';
@@ -171,7 +173,17 @@
         } finally {
             opening = false;
             updateControls();
+            if (restorePending) void restoreChat();
         }
+    }
+
+    async function restoreChat() {
+        restorePending = busy();
+        if (restorePending) return;
+        const id = new URLSearchParams(location.search).get('chat');
+        if (id === chat) return;
+        if (savedChats.some(item => item.id === id)) await openChat(id, false, null);
+        else resetChat(null);
     }
 
     async function readStream(response, consume) {
@@ -259,7 +271,8 @@
         } finally {
             turn = null;
             status.textContent = '';
-            if (accepted) await openChat(chat, true);
+            if (restorePending) await restoreChat();
+            else if (accepted) await openChat(chat, true, null);
             await refreshList().catch(() => {});
             updateControls();
         }
@@ -277,7 +290,7 @@
         }
     });
 
-    get('newChat').addEventListener('click', resetChat);
+    get('newChat').addEventListener('click', () => resetChat());
     get('attach').addEventListener('click', () => picker.click());
     picker.addEventListener('change', () => {
         const selected = [...files, ...picker.files];
@@ -318,6 +331,7 @@
         } finally {
             opening = false;
             updateControls();
+            if (restorePending) void restoreChat();
         }
     });
 
@@ -328,7 +342,7 @@
         const removed = chat;
         try {
             await request(`/api/chats/${removed}`, {method: 'DELETE'});
-            if (chat === removed) resetChat();
+            if (chat === removed) resetChat('replace');
             await refreshList();
         } catch (error) {
             notice(error.message);
@@ -338,9 +352,8 @@
     (async () => {
         try {
             await refreshList();
-            const id = location.hash.slice(1);
-            if (savedChats.some(item => item.id === id)) await openChat(id);
-            else markChat(null, '');
+            window.addEventListener('popstate', restoreChat);
+            await restoreChat();
             if (!model.value) notice('В папке моделей нет файлов GGUF.');
         } catch (error) {
             notice(error.message);

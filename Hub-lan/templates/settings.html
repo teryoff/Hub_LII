@@ -10,9 +10,9 @@
             content="width=device-width, initial-scale=1.0"
     >
 
-    <title>HUB SETTINGS</title>
+    <title>{{ page_title }}</title>
 
-    {% include 'favicon.html' %}
+    <link rel="icon" type="image/x-icon" sizes="16x16 24x24 32x32 48x48 64x64" href="{{ url_for('static', filename='img/cube-settings.ico') }}">
 
     <link
             rel="stylesheet"
@@ -25,7 +25,7 @@
     >
     <link
             rel="stylesheet"
-            href="{{ url_for('static', filename='css/settings.css', v='37.54') }}"
+            href="{{ url_for('static', filename='css/settings.css', v='37.70') }}"
     >
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
@@ -71,7 +71,7 @@
         <div class="hub-heading"><h2>НАСТРОЙКИ</h2></div>
         <nav id="settingsNav" class="hub-nav" aria-label="Разделы настроек">
             {% for id, title, icon in tabs %}
-            <a href="#{{ id }}" class="hub-nav-item" {% if loop.first %}aria-current="page"{% endif %}>
+            <a href="?view={{ id }}" data-settings-view="{{ id }}" class="hub-nav-item" {% if loop.first %}aria-current="page"{% endif %}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon }}"/></svg>
                 {{ title }}
             </a>
@@ -128,12 +128,12 @@
     <section id="catalogs" class="settings-section settings-tab" aria-labelledby="catalogs-title" hidden>
         <div class="hub-heading"><h1 id="catalogs-title" tabindex="-1">Каталоги</h1></div>
         <div class="settings-card-grid catalog-settings-grid">
-        {% for service, title, icon in [
-            ('musiclan', 'MUSICLAN', 'musik.png'),
-            ('animelan', 'ANIMELAN', 'anime.png'),
-            ('filmlan', 'FILMLAN', 'film.png'),
-            ('youtubelan', 'YTLAN', 'yt.png')
-        ] %}
+        {% for service, title, icon, can_scan in [
+            ('musiclan', 'MUSICLAN', 'musik.png', true),
+            ('animelan', 'ANIMELAN', 'anime.png', true),
+            ('filmlan', 'FILMLAN', 'film.png', true),
+            ('youtubelan', 'YTLAN', 'yt.png', true)
+        ] + directory_catalogs %}
         <section class="card catalog-card is-loading" data-catalog="{{ service }}" aria-labelledby="{{ service }}-catalog-title">
             <div class="card-head">
                 <div class="card-icon" aria-hidden="true"><img src="{{ url_for('static', filename='img/' ~ icon) }}" alt="" width="44" height="44" loading="lazy" decoding="async"></div>
@@ -145,7 +145,9 @@
                 <span id="{{ service }}-catalog-status" class="catalog-status-text settings-card-status-text" role="status">Загрузка каталога</span>
             </div>
             <div class="card-controls">
+                {% if can_scan %}
                 <button title="Пересканировать каталог" data-catalog-scan class="settings-action warning" type="button" disabled>ПЕРЕСКАНИРОВАТЬ КАТАЛОГ</button>
+                {% endif %}
                 <button title="Обновить состояние каталога" data-catalog-refresh class="settings-action" type="button" disabled>ОБНОВИТЬ СОСТОЯНИЕ</button>
             </div>
         </section>
@@ -377,7 +379,6 @@
         <div class="settings-dialog-body">
             <label class="settings-field"><span>НАЗВАНИЕ</span><input name="name" type="text" autocomplete="off" maxlength="80" required></label>
             <label class="settings-field"><span>ПОДПИСЬ</span><input name="description" type="text" autocomplete="off" maxlength="200"></label>
-            <p class="settings-feedback" role="status" hidden></p>
             <button class="ui-button" type="submit">СОХРАНИТЬ</button>
         </div>
     </form>
@@ -399,14 +400,14 @@
     </form>
 </dialog>
 <script src="{{ url_for('static', filename='js/admin-confirm.js') }}?v=20261203-modules"></script>
-<script src="{{ url_for('static', filename='js/settings-nav.js') }}?v=20261202-update"></script>
+<script src="{{ url_for('static', filename='js/settings-nav.js') }}?v=37.82"></script>
 <script src="{{ url_for('static', filename='js/settings.js', v='37.54') }}"></script>
 <script src="{{ url_for('static', filename='js/card-icons.js') }}?v=37.16"></script>
-<script src="{{ url_for('static', filename='js/service-monitor.js') }}?v=37.16"></script>
-<script src="{{ url_for('static', filename='js/catalog-settings.js') }}?v=20261201-catalog-size"></script>
-<script src="{{ url_for('static', filename='js/accounts.js', v='37.56') }}"></script>
+<script src="{{ url_for('static', filename='js/service-monitor.js') }}?v=37.71"></script>
+<script src="{{ url_for('static', filename='js/catalog-settings.js', v='37.70') }}"></script>
+<script src="{{ url_for('static', filename='js/accounts.js', v='37.57') }}"></script>
 <script src="{{ url_for('static', filename='js/journals.js') }}?v=20261201-journal-clear"></script>
-<script src="{{ url_for('static', filename='js/updates.js', v='37.22') }}"></script>
+<script src="{{ url_for('static', filename='js/updates.js', v='37.71') }}"></script>
 <script src="{{ url_for('static', filename='js/modules.js', v='37.22') }}"></script>
 
 </body>

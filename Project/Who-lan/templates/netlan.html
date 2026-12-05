@@ -1,0 +1,78 @@
+<section id="netlanView" class="devices-section" aria-labelledby="netlanTitle" hidden>
+    <div class="who-view-heading">
+        <h1 id="netlanTitle">МОНИТОРИНГ</h1>
+    </div>
+    <div id="netlanContent">
+        <div id="netlanOverview">
+            <div id="netlanResources" class="netlan-grid">
+                <div class="empty-state"><strong>Загрузка ресурсов…</strong></div>
+            </div>
+        </div>
+        <div id="netlanDetail" hidden>
+            <div class="netlan-toolbar">
+                {% if who_permissions.netlan_edit %}<button id="netlanEdit" class="ui-button" type="button">ИЗМЕНИТЬ</button>{% endif %}
+                {% if who_permissions.netlan_diagnose %}<button id="netlanTrace" class="ui-button" type="button">TRACEROUTE</button>{% endif %}
+                {% if who_permissions.netlan_export %}<a id="netlanExport" class="ui-button" download>ЭКСПОРТ</a>{% endif %}
+                {% if who_permissions.netlan_clear %}<button id="netlanClear" class="ui-button" type="button">ОЧИСТИТЬ СТАТИСТИКУ</button>{% endif %}
+                {% if who_permissions.netlan_delete %}<button id="netlanDelete" class="ui-button netlan-danger" type="button">УДАЛИТЬ</button>{% endif %}
+            </div>
+            <p id="netlanTarget" class="netlan-target"></p>
+            <div id="netlanChecks" class="netlan-checks"></div>
+            <div class="netlan-filters">
+                <label>Проверка <select id="netlanCheck"></select></label>
+                <div id="netlanPeriods" class="netlan-toolbar" role="group" aria-label="Период"></div>
+            </div>
+            <dl id="netlanSummary" class="netlan-metrics"></dl>
+            <div id="netlanCharts" class="netlan-charts"></div>
+            <div class="who-view-heading"><h2 class="network-group-title">ИНЦИДЕНТЫ</h2></div>
+            <dl id="netlanIncidentTotals" class="netlan-metrics"></dl>
+            <div id="netlanIncidents" class="netlan-incidents"></div>
+            <button id="netlanMore" class="ui-button" type="button" hidden>ПОКАЗАТЬ ЕЩЁ</button>
+        </div>
+    </div>
+</section>
+
+{% if who_permissions.netlan_add or who_permissions.netlan_edit %}
+<dialog id="netlanEditor" class="device-dialog network-dialog" aria-labelledby="netlanEditorTitle">
+    <form id="netlanForm">
+        <div class="dialog-heading">
+            <h2 id="netlanEditorTitle">ДОБАВИТЬ РЕСУРС</h2>
+            <button class="ui-button dialog-close" type="button" data-netlan-close aria-label="Закрыть">×</button>
+        </div>
+        <div class="device-dialog-body">
+            <label>НАЗВАНИЕ <input name="name" maxlength="120" required autofocus></label>
+            <label>АДРЕС <input name="address" maxlength="2048" placeholder="https://example.org" required></label>
+            <fieldset class="netlan-options">
+                <legend>ПРОВЕРКИ</legend>
+                <label><input type="checkbox" name="checks" value="icmp" checked> ICMP</label>
+                <label><input type="checkbox" name="checks" value="http"> HTTP / HTTPS</label>
+                <label><input type="checkbox" name="checks" value="tcp"> TCP</label>
+                <label><input type="checkbox" name="checks" value="dns"> DNS</label>
+            </fieldset>
+            <div class="netlan-form-grid">
+                <label>ПОРТ <input name="port" type="number" min="1" max="65535" placeholder="Из адреса"></label>
+                <label>ИНТЕРВАЛ, С <input name="interval_seconds" type="number" min="5" max="86400" value="30" required></label>
+                <label>ТАЙМ-АУТ, С <input name="timeout_seconds" type="number" min="1" max="30" step="any" value="5" required></label>
+                <label>ПОРОГ ЗАДЕРЖКИ, МС <input name="latency_threshold_ms" type="number" min="0.001" max="60000" step="any" value="200"></label>
+                <label>ПОРОГ ПОТЕРЬ, % <input name="loss_threshold_percent" type="number" min="0" max="100" step="any" value="20"></label>
+            </div>
+            <label class="netlan-toggle"><input name="enabled" type="checkbox" checked> Мониторинг включён</label>
+            <div class="dialog-actions"><button class="ui-button" type="submit">СОХРАНИТЬ</button></div>
+        </div>
+    </form>
+</dialog>
+{% endif %}
+
+{% if who_permissions.netlan_delete or who_permissions.netlan_clear or who_permissions.netlan_diagnose %}
+<dialog id="netlanDialog" class="device-dialog network-dialog" aria-labelledby="netlanDialogTitle">
+    <div class="dialog-heading">
+        <h2 id="netlanDialogTitle"></h2>
+        <button class="ui-button dialog-close" type="button" data-netlan-close aria-label="Закрыть">×</button>
+    </div>
+    <div class="device-dialog-body">
+        <p id="netlanDialogText"></p>
+        <pre id="netlanTraceOutput" tabindex="0" hidden></pre>
+        <div class="dialog-actions" id="netlanConfirmation"><button class="ui-button" type="button" id="netlanConfirm">ПОДТВЕРДИТЬ</button></div>
+    </div>
+</dialog>
+{% endif %}

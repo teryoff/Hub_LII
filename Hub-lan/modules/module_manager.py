@@ -268,7 +268,7 @@ class ModuleManager:
 
     def log(self, message):
         def append(data):
-            data['entries'] = [*data.get('entries', []), {'time': time.time(), 'text': message}][-100:]
+            data['entries'] = [*data.get('entries', []), {'time': time.time(), 'text': message}][-150:]
         try:
             update_json(self.journal, append, {'entries': []})
         except (OSError, ValueError):

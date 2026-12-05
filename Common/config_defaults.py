@@ -137,6 +137,7 @@ WHOLAN_CONFIG_DEFAULT = {
     "registered_devices": [],
     "unregistered_devices": [],
     "deleted_devices": [],
+    "netlan": {"resources": []},
 }
 
 INFOLAN_CONFIG_DEFAULT = {

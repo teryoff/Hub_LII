@@ -15,7 +15,11 @@ const sharedNotesGroup = document.getElementById("sharedNotesGroup");
 const notesListStatus = document.getElementById("notesListStatus");
 const notesMenu = document.getElementById("notesMenu");
 const notesBackdrop = document.getElementById("notesBackdrop");
+const notesHomeCrumb = document.getElementById("notesHomeCrumb");
+const noteCrumb = document.getElementById("noteCrumb");
+const noteCrumbSeparator = document.getElementById("noteCrumbSeparator");
 const searchInput = document.getElementById("searchInput");
+searchInput.value = new URLSearchParams(location.search).get("q") || "";
 const searchClear = document.getElementById("searchClear");
 const newNoteBtn = document.getElementById("newNoteBtn");
 const emptyState = document.getElementById("emptyState");
@@ -71,6 +75,11 @@ function notePageUrl(id, owner) {
 }
 
 function setNoteAddress(path, replace = false) {
+    const url = new URL(path, location.origin);
+    const search = searchInput.value.trim();
+    if (search) url.searchParams.set("q", search);
+    else url.searchParams.delete("q");
+    path = url.pathname + url.search;
     if (path === location.pathname + location.search) return;
     if (replace) {
         history.replaceState({noteIndex: noteHistoryIndex}, "", path);
@@ -1265,7 +1274,16 @@ function setDirty(value) {
 }
 
 function updateEditorNoteTitle() {
-    editorNoteTitle.textContent = titleInput.value.trim() || "Без названия";
+    const title = titleInput.value.trim() || "Без названия";
+    editorNoteTitle.textContent = title;
+    setNoteCrumb(title);
+}
+
+function setNoteCrumb(title) {
+    noteCrumb.firstElementChild.textContent = title;
+    noteCrumb.title = title;
+    noteCrumb.hidden = noteCrumbSeparator.hidden = !title;
+    notesHomeCrumb.classList.toggle("breadcrumb-current", !title);
 }
 
 function showEditor(note) {
@@ -1299,6 +1317,7 @@ function hideEditor() {
     currentNote = null;
     dirty = false;
     titleInput.value = "";
+    setNoteCrumb("");
     contentInput.replaceChildren();
     emptyState.style.display = "flex";
     editorWrap.style.display = "none";
@@ -1376,13 +1395,13 @@ async function loadNotes() {
     renderNotesList();
 }
 
-async function allowNoteNavigation() {
+async function allowNoteNavigation(closing = false) {
     if (noteBusy || !confirmOverlay.hidden) return false;
     if (!dirty) return true;
     return showConfirmDialog(
         "НЕСОХРАНЁННЫЕ ИЗМЕНЕНИЯ",
-        "Открыть другую записку и отменить текущие изменения?",
-        "ОТКРЫТЬ"
+        closing ? "Закрыть записку и отменить текущие изменения?" : "Открыть другую записку и отменить текущие изменения?",
+        closing ? "ЗАКРЫТЬ" : "ОТКРЫТЬ"
     );
 }
 
@@ -1418,13 +1437,15 @@ async function openNoteFromAddress() {
     const params = new URLSearchParams(location.search);
     const id = params.get("note");
     const owner = params.get("owner");
+    searchInput.value = params.get("q") || "";
     if (id && owner && !id.includes("/")) {
         await openNote(id, owner, true);
     } else {
+        noteRequest += 1;
         missingLinkedNote = params.has("note");
         hideEditor();
-        renderNotesList();
     }
+    renderNotesList();
 }
 
 window.addEventListener("popstate", async event => {
@@ -1433,7 +1454,10 @@ window.addEventListener("popstate", async event => {
         return;
     }
     const index = event.state?.noteIndex;
-    if (!await allowNoteNavigation()) {
+    const params = new URLSearchParams(location.search);
+    const sameNote = params.get("note") === (currentNote?.id ?? null) &&
+        params.get("owner") === (currentNote?.owner_id ?? null);
+    if (!sameNote && !await allowNoteNavigation()) {
         if (Number.isInteger(index) && index !== noteHistoryIndex) {
             restoringNoteHistory = true;
             history.go(noteHistoryIndex - index);
@@ -1441,7 +1465,10 @@ window.addEventListener("popstate", async event => {
         return;
     }
     if (Number.isInteger(index)) noteHistoryIndex = index;
-    await openNoteFromAddress();
+    if (sameNote) {
+        searchInput.value = params.get("q") || "";
+        renderNotesList();
+    } else await openNoteFromAddress();
 });
 
 async function createNote() {
@@ -1548,6 +1575,16 @@ async function deleteCurrentNote() {
 }
 
 notesMenu.addEventListener("click", () => setNotesSidebar(notesBackdrop.hidden));
+notesHomeCrumb.addEventListener("click", async event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey ||
+        event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (!await allowNoteNavigation(true)) return;
+    missingLinkedNote = false;
+    hideEditor();
+    setNoteAddress("/");
+    renderNotesList();
+});
 notesBackdrop.addEventListener("click", () => setNotesSidebar(false));
 matchMedia("(max-width: 700px)").addEventListener("change", () => setNotesSidebar(false));
 
@@ -1572,13 +1609,15 @@ notesList.addEventListener(
 );
 copyNoteLinkBtn.addEventListener("click", copyNoteLink);
 
-searchInput.addEventListener(
-    "input",
-    renderNotesList
-);
+function searchNotes() {
+    const previous = new URLSearchParams(location.search).get("q");
+    setNoteAddress(location.pathname + location.search, Boolean(previous && searchInput.value.trim()));
+    renderNotesList();
+}
+searchInput.addEventListener("input", searchNotes);
 searchClear.addEventListener("click", () => {
     searchInput.value = "";
-    renderNotesList();
+    searchNotes();
     searchInput.focus();
 });
 

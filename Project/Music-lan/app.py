@@ -778,12 +778,12 @@ def api_playlist_icon():
     return response.make_conditional(request)
 
 LIBRARY_SECTIONS = {
-    'tracks': ('Любимое', ''),
-    'mix': ('Джем', ''),
-    'albums': ('Альбомы', 'albums_folder'),
-    'artists': ('Исполнители', 'artists_folder'),
-    'playlists': ('Плейлисты', 'playlists_folder'),
-    'podcasts_books': ('Подкасты и книги', ''),
+    'tracks': ('/favorites', 'Любимое', ''),
+    'mix': ('/jam', 'Джем', ''),
+    'albums': ('/albums', 'Альбомы', 'albums_folder'),
+    'artists': ('/artists', 'Исполнители', 'artists_folder'),
+    'playlists': ('/playlists', 'Плейлисты', 'playlists_folder'),
+    'podcasts_books': ('/podcasts-and-books', 'Подкасты и книги', ''),
 }
 
 
@@ -792,7 +792,7 @@ def index(library_section=None, library_folder=''):
 
     requested_folder = request.args.get('folder')
     if library_folder or requested_folder:
-        folder_key = LIBRARY_SECTIONS.get(library_section, ('', ''))[1]
+        folder_key = LIBRARY_SECTIONS.get(library_section, ('', '', ''))[2]
         if not folder_key and not (library_section == 'tracks' and requested_folder):
             abort(404)
         folder = requested_folder or '/'.join((LIBRARY_CONFIG.get(folder_key, '').strip('/'), library_folder))
@@ -809,9 +809,9 @@ def index(library_section=None, library_folder=''):
         cover=get_cover(),
         library_sections=[{'id': section, 'label': label,
                            'href': url_for('music_section_' + section)}
-                          for section, (label, _) in LIBRARY_SECTIONS.items()],
+                          for section, (_, label, _) in LIBRARY_SECTIONS.items()],
         library_routes={'roots': {section: LIBRARY_CONFIG.get(key, '')
-                                 for section, (_, key) in LIBRARY_SECTIONS.items() if key},
+                                 for section, (_, _, key) in LIBRARY_SECTIONS.items() if key},
                         'folder_labels': extra_library_labels,
                         'favorite_tracks': url_for('music_favorite_tracks'),
                         'favorite_cover': url_for('favorite_cover'),
@@ -819,17 +819,16 @@ def index(library_section=None, library_folder=''):
     )
 
 
-for _section, (_label, _folder_key) in LIBRARY_SECTIONS.items():
-    section_path = '/Микс' if _section == 'mix' else '/' + _label
-    app.add_url_rule(section_path, endpoint='music_section_' + _section,
+for _section, (_section_path, _, _folder_key) in LIBRARY_SECTIONS.items():
+    app.add_url_rule(_section_path, endpoint='music_section_' + _section,
                      view_func=index, defaults={'library_section': _section}, strict_slashes=False)
     if _folder_key:
-        app.add_url_rule('/' + _label + '/<path:library_folder>',
+        app.add_url_rule(_section_path + '/<path:library_folder>',
                          endpoint='music_folder_' + _section, view_func=index,
                          defaults={'library_section': _section}, strict_slashes=False)
-app.add_url_rule('/Поиск', endpoint='music_section_search', view_func=index,
+app.add_url_rule('/search', endpoint='music_section_search', view_func=index,
                  defaults={'library_section': 'search'}, strict_slashes=False)
-app.add_url_rule('/Любимое/Лайкнутое', endpoint='music_favorite_tracks', view_func=index,
+app.add_url_rule(LIBRARY_SECTIONS['tracks'][0] + '/liked-tracks', endpoint='music_favorite_tracks', view_func=index,
                  defaults={'library_section': 'tracks'}, strict_slashes=False)
 
 

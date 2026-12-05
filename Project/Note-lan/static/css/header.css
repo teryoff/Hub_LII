@@ -94,6 +94,10 @@ body{box-sizing:border-box;padding-top:var(--project-header-height)}
     transform:none;
 }
 
+.breadcrumb-nav > [hidden]{display:none!important}
+#noteCrumb{flex:0 1 auto;min-width:0}
+#noteCrumb > span{overflow:hidden;text-overflow:ellipsis}
+
 .breadcrumb-nav > .breadcrumb-separator,
 .error-breadcrumb > .separator{font-size:16px}
 

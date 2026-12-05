@@ -4,7 +4,7 @@ import math
 from threading import BoundedSemaphore
 import time
 
-from flask import Blueprint, Response, g, jsonify, render_template, request, send_file
+from flask import Blueprint, Response, abort, g, jsonify, render_template, request, send_file
 from service_permissions.camlan import cam_permissions_for
 from account_access_rules import action_allowed, allowed_ids, resource_allowed
 from account_auth import can_access_service, resolve_session
@@ -76,8 +76,13 @@ def create_camera_blueprint(manager) -> Blueprint:
             owners.setdefault(camera.get('archive_id') or camera['id'], set()).add(camera['id'])
         return {identity for identity, cameras in owners.items() if cameras.issubset(ids)}
 
+    @blueprint.get("/settings")
     @blueprint.get("/")
     def index():
+        if request.path == '/settings':
+            rights = cam_permissions_for(g.account)
+            if not any(rights[key] for key in ('restart', 'settings', 'add', 'hide')):
+                abort(404)
         return render_template("index.html", page_title=get_service_title("camlan", "CAMLAN"))
 
     @blueprint.get("/api/cameras")

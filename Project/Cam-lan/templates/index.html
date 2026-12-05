@@ -195,13 +195,14 @@
     </section>
 </div>
 
-<script src="/static/js/camera-viewer.js?v=20261017-camera-grid"></script>
-<script src="/static/js/camera-wall.js?v=20261024-square-wall"></script>
+<script src="/static/js/camera-navigation.js?v=37.85"></script>
+<script src="/static/js/camera-viewer.js?v=37.84"></script>
+<script src="/static/js/camera-wall.js?v=37.84"></script>
 <script src="/static/js/camera-audio.js?v=20261031-notices"></script>
 <script src="/static/js/cameras.js?v=20261105-button-titles"></script>
-{% if cam_permissions.archive|default(true) %}<script src="/static/js/recordings.js?v=20261105-button-titles"></script>{% endif %}
-<script src="/static/js/archive.js?v=20261130-access-rules"></script>
+{% if cam_permissions.archive|default(true) %}<script src="/static/js/recordings.js?v=37.84"></script>{% endif %}
+<script src="/static/js/archive.js?v=37.85"></script>
 <script id="cameraPermissions" type="application/json">{{ cam_permissions|tojson }}</script>
-{% if cam_permissions.restart or cam_permissions.settings or cam_permissions.add or cam_permissions.hide %}<script src="/static/js/camera-editor.js?v=20261128-dialog-close"></script>{% endif %}
+{% if cam_permissions.restart or cam_permissions.settings or cam_permissions.add or cam_permissions.hide %}<script src="/static/js/camera-editor.js?v=37.84"></script>{% endif %}
 </body>
 </html>

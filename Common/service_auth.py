@@ -57,7 +57,7 @@ def install_service_auth(app, service_id, *, user_endpoints=None, user_actions=(
 
     def login_url():
         destination = "/"
-        if request.endpoint == "index":
+        if request.endpoint in {"index", "cameras.index"}:
             # request.path уже декодирован. Буквальные символы #/?/% в именах медиа
             # должны остаться частью пути после перехода через вход Hub.
             destination = quote(request.path, safe="/")

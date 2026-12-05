@@ -344,7 +344,12 @@
                 const whoHeading = document.createElement('strong');
                 whoHeading.textContent = 'WHOLAN'; whoRow.append(whoHeading);
                 for (const [key, label] of [['scan','СКАНИРОВАНИЕ'],['network_add','ДОБАВЛЕНИЕ СЕТЕЙ'],['register','РЕГИСТРАЦИЯ'],
-                    ['modify','ИЗМЕНЕНИЕ'],['delete','УДАЛЕНИЕ'],['ping','PING']]) {
+                    ['modify','ИЗМЕНЕНИЕ'],['delete','УДАЛЕНИЕ'],['ping','PING'],
+                    ['netlan_view','ПРОСМОТР МОНИТОРИНГА'],['netlan_add','ДОБАВЛЕНИЕ РЕСУРСОВ'],
+                    ['netlan_edit','РЕДАКТИРОВАНИЕ РЕСУРСОВ'],['netlan_delete','УДАЛЕНИЕ РЕСУРСОВ'],
+                    ['netlan_diagnose','ДИАГНОСТИКА NETLAN'],['netlan_clear','ОЧИСТКА СТАТИСТИКИ'],
+                    ['netlan_export','ЭКСПОРТ СТАТИСТИКИ']]) {
+                    who[key] = who[key] === true;
                     const toggle = document.createElement('button');
                     toggle.type = 'button'; toggle.className = 'settings-action'; toggle.textContent = label; toggle.title = 'Разрешение: ' + (label === 'PING' ? 'проверка связи' : label.toLocaleLowerCase('ru-RU'));
                     toggle.setAttribute('aria-pressed', String(who[key]));

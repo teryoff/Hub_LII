@@ -24,7 +24,8 @@ MAX_SESSIONS = 4096
 
 
 class AccountBanned(Exception):
-    def __init__(self, ban):
+    def __init__(self, user_id, ban):
+        self.user_id = user_id
         self.ban = ban
         message = ('Аккаунт заблокирован бессрочно' if ban['expires_at_ms'] is None
                    else 'Аккаунт временно заблокирован')
@@ -59,6 +60,11 @@ def _session_stamp(user):
 def _users():
     users = load_named_config("hub_accounts", ACCOUNTS_DEFAULT).get("users")
     return users if isinstance(users, dict) else {}
+
+
+def account_ban_for(user_id):
+    user = _users().get(user_id)
+    return active_account_ban(user) if isinstance(user, dict) else None
 
 
 def _account(user_id, user):
@@ -178,7 +184,7 @@ def login_with_password(username, password, previous_token="", *, admin_only=Fal
         return None
     ban = active_account_ban(user)
     if ban:
-        raise AccountBanned(ban)
+        raise AccountBanned(user_id, ban)
     token = secrets.token_hex(32)
     saved = False
 

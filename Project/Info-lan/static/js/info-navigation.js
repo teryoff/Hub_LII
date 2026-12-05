@@ -4,6 +4,8 @@
     const clientNav=document.getElementById('infoClientNav'),clientGroup=document.getElementById('infoClientGroup');
     const toggle=document.getElementById('infoMenuToggle'),input=document.getElementById('infoSearch');
     const clear=document.getElementById('infoSearchClear'),title=document.getElementById('infoViewTitle');
+    const homeCrumb=document.getElementById('infoHomeCrumb'),searchCrumb=document.getElementById('infoSearchCrumb');
+    const searchSeparator=document.getElementById('infoSearchSeparator');
     const results=document.getElementById('infoResults'),empty=document.getElementById('infoEmpty');
     const wake=document.getElementById('wakeSection'),clients=document.getElementById('clientsSection');
     const clientGrid=document.getElementById('clientGrid'),nodes=document.getElementById('nodesStats');
@@ -27,31 +29,35 @@
         const url=new URL(location.href);
         url.searchParams.delete('view');
         url.searchParams.delete('client');
+        url.searchParams.delete('q');
         if(value==='client')url.searchParams.set('client',host);
-        else if(value!=='server')url.searchParams.set('view',value);
+        else url.searchParams.set('view',value);
         return url.pathname+url.search+url.hash;
     }
-    function select(value,host='',updateHistory=true) {
-        if(updateHistory&&(value!==view||host!==clientHost))history.pushState(null,'',viewUrl(value,host));
-        view=value;clientHost=host;clientName='';query='';input.value='';clear.hidden=true;
+    function select(value,host='',updateHistory=true,search='') {
+        if(updateHistory){
+            const url=viewUrl(value,host);
+            if(url!==location.pathname+location.search+location.hash)history.pushState(null,'',url);
+        }
+        view=value;clientHost=host;clientName='';query=search;input.value=search;clear.hidden=!search;
         results.scrollTop=0;refresh();close();
     }
     function readLocation() {
         const params=new URLSearchParams(location.search),host=params.get('client');
+        const search=(params.get('q')||'').trim();
         if(host&&!isServer(host)){
-            select('client',host,false);
+            select('client',host,false,search);
             return;
         }
         const section=params.get('view');
-        select(Object.hasOwn(labels,section)?section:'server','',false);
+        select(Object.hasOwn(labels,section)?section:'server','',false,search);
     }
-    function connectClient(link,host) {
-        link.dataset.clientHost=host;
+    function bindViewLink(link,value,host='') {
         link.addEventListener('click',event=>{
             if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
             event.preventDefault();
-            select('client',host);
-            title.focus({preventScroll:true});
+            select(value,host);
+            if(value==='client')title.focus({preventScroll:true});
         });
     }
     function syncClientLinks(container,cards,updateLink) {
@@ -61,7 +67,8 @@
             let link=existing.get(host);
             if(!link){
                 link=container===clientGrid ? tileTemplate.content.firstElementChild.cloneNode(true) : document.createElement('a');
-                connectClient(link,host);
+                link.dataset.clientHost=host;
+                bindViewLink(link,'client',host);
                 if(container===clientNav){
                     link.className='info-nav-item';
                     link.dataset.view='client';
@@ -133,10 +140,14 @@
         document.querySelectorAll('.info-group-heading').forEach(node=>node.hidden=!query);
         nav.querySelectorAll('.info-nav-item').forEach(node=>{
             const active=node.dataset.view===view;
-            node.classList.toggle('active',active);node.setAttribute('aria-pressed',String(active));
+            node.classList.toggle('active',active);
+            if(active)node.setAttribute('aria-current','page');
+            else node.removeAttribute('aria-current');
             node.querySelector('.info-nav-count').textContent=counts[node.dataset.view];
         });
         title.textContent=query?'ПОИСК':view==='client'?clientName||clientHost:labels[view];
+        searchCrumb.hidden=searchSeparator.hidden=!query;
+        homeCrumb.classList.toggle('breadcrumb-current',!query);
         for(const [id,section] of [['addWakeDevice','wake'],['downloadClient','clients']]){
             const button=document.getElementById(id);
             if(button)button.hidden=Boolean(query)||view!==section;
@@ -148,19 +159,31 @@
         empty.hidden=wakeCount+tileCount+detailCount+diskCount>0;
         if(!empty.hidden){
             const loading=query?(!ready.wake||!ready.clients):!ready[view==='wake'?'wake':view==='disks'?'disks':'clients'];
-            const text=loading?'Загрузка устройств…':query?'Ничего не найдено':view==='wake'?'Устройства WAKELAN не настроены':view==='server'?'Данные сервера пока недоступны':view==='disks'?'Диски не найдены':view==='client'?'Данные клиента пока недоступны':'Клиенты не найдены';
+            const text=loading?'Загрузка устройств…':query?'НЕЧЕГО НЕ НАЙДЕНО':view==='wake'?'Устройства WAKELAN не настроены':view==='server'?'Данные сервера пока недоступны':view==='disks'?'Диски не найдены':view==='client'?'Данные клиента пока недоступны':'Клиенты не найдены';
             empty.innerHTML=symbol(query?'search':view==='client'?'clients':view)+'<strong></strong>';
             empty.querySelector('strong').textContent=text;
         }
     }
     for(const value of ['wake','server','clients','disks']){
-        const button=document.createElement('button');button.type='button';button.className='info-nav-item';button.dataset.view=value;button.title='Открыть раздел: '+({wake:'пробуждение устройств',server:'сервер',clients:'клиенты',disks:'диски'}[value]);
-        button.innerHTML=symbol(value)+'<span class="info-nav-label"></span><span class="info-nav-count">0</span>';
-        button.querySelector('.info-nav-label').textContent=labels[value];
-        button.addEventListener('click',()=>select(value));
-        nav.append(button);
+        const link=document.createElement('a');
+        link.className='info-nav-item';
+        link.dataset.view=value;
+        link.title='Открыть раздел: '+({wake:'пробуждение устройств',server:'сервер',clients:'клиенты',disks:'диски'}[value]);
+        link.href=viewUrl(value);
+        link.innerHTML=symbol(value)+'<span class="info-nav-label"></span><span class="info-nav-count">0</span>';
+        link.querySelector('.info-nav-label').textContent=labels[value];
+        bindViewLink(link,value);
+        nav.append(link);
     }
-    input.addEventListener('input',()=>{query=input.value.trim();clear.hidden=!input.value;results.scrollTop=0;refresh();});
+    input.addEventListener('input',()=>{
+        query=input.value.trim();
+        const url=new URL(location.href), previous=url.searchParams.get('q')||'';
+        if (previous!==query) {
+            if (query) url.searchParams.set('q',query); else url.searchParams.delete('q');
+            history[previous&&query?'replaceState':'pushState'](null,'',url);
+        }
+        clear.hidden=!input.value;results.scrollTop=0;refresh();
+    });
     input.addEventListener('keydown',event=>{
         if(event.key==='Enter'){event.preventDefault();close();}
         if(event.key==='Escape'&&input.value){event.preventDefault();input.value='';input.dispatchEvent(new Event('input'));}

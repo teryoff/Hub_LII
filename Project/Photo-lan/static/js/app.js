@@ -142,6 +142,11 @@ function empty(title,icon='photo'){
     const e=document.createElement('div');e.className='empty';e.innerHTML=svg(icon)+'<strong></strong>';
     e.querySelector('strong').textContent=title;return e;
 }
+function searchEmpty(title){
+    const status=empty(title,'search');
+    status.classList.add('search-empty');
+    return status;
+}
 function renderTimeline(){
     const timeline=$('timeline');
     timeline.replaceChildren();timeline.hidden=['albums','shared','favorites','trash'].includes(state.view)||Boolean(state.query);
@@ -279,9 +284,13 @@ const svg=(name)=>`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]||ic
 function renderContent(reuseCovers){
     const library=$('library'),covers=reuseCovers?PhotoCoverQueue.rendered(library):null;
     PhotoCoverQueue.reset();
-    library.replaceChildren();if(state.query&&loading){library.append(empty('Поиск…','search'));return;}if(PhotoPrivateUI.locked())return;if(['albums','shared'].includes(state.view)&&!state.album){renderAlbums(covers);return;}const items=filtered();
+    library.replaceChildren();if(state.query&&loading){library.append(searchEmpty('Поиск…'));return;}if(PhotoPrivateUI.locked())return;if(['albums','shared'].includes(state.view)&&!state.album){renderAlbums(covers);return;}const items=filtered();
     const folders=PhotoAlbums.trashFolders(covers);
-    if(!items.length){if(!folders)library.append(empty(state.query?'Ничего не найдено':state.view==='favorites'?'Нет избранных файлов':state.view==='trash'?'Корзина пуста':'Файлов пока нет',state.view==='favorites'?'heart':'photo'));return;}
+    if(!items.length){
+        if(!folders)library.append(state.query?searchEmpty('НЕЧЕГО НЕ НАЙДЕНО'):
+            empty(state.view==='favorites'?'Нет избранных файлов':state.view==='trash'?'Корзина пуста':'Файлов пока нет',state.view==='favorites'?'heart':'photo'));
+        return;
+    }
     if(state.view==='trash'||state.view==='favorites'){const grid=document.createElement('div');grid.className='media-grid';items.forEach(p=>grid.append(createTile(p,covers)));library.append(grid);return;}
     const groups=new Map();items.forEach(p=>{if(!groups.has(p.uploadDate))groups.set(p.uploadDate,[]);groups.get(p.uploadDate).push(p);});
     groups.forEach((items,date)=>{const section=document.createElement('section');section.className='day';section.dataset.date=date;const headingRow=document.createElement('div');headingRow.className='day-heading';const h=document.createElement('h2');h.textContent=heading(date);const count=document.createElement('span');count.className='day-count';count.textContent=`${items.length} файлов`;headingRow.append(h,count);section.append(headingRow);const grid=document.createElement('div');grid.className='media-grid';items.forEach(p=>grid.append(createTile(p,covers)));section.append(grid);library.append(section);});

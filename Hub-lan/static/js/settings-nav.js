@@ -4,7 +4,7 @@
     const toggle = document.getElementById('settingsMenuToggle');
     const backdrop = document.querySelector('.hub-sidebar-backdrop');
     const mobile = matchMedia('(max-width: 700px)');
-    const links = [...nav.querySelectorAll('a[href^="#"]')];
+    const links = [...nav.querySelectorAll('a[data-settings-view]')];
     let activeLink;
 
     function setMenuOpen(open, restoreFocus = true) {
@@ -18,13 +18,14 @@
     }
 
     function showTab({focus = false} = {}) {
-        const target = links.find(link => link.hash === location.hash) || links[0];
+        const view = new URLSearchParams(location.search).get('view');
+        const target = links.find(link => link.dataset.settingsView === view) || links[0];
         if (target === activeLink && !focus) return;
         const changed = target !== activeLink;
         activeLink = target;
         let activePanel;
         for (const link of links) {
-            const panel = document.getElementById(link.hash.slice(1));
+            const panel = document.getElementById(link.dataset.settingsView);
             panel.hidden = link !== target;
             if (panel.hidden) link.removeAttribute('aria-current');
             else {
@@ -41,10 +42,10 @@
     }
 
     nav.addEventListener('click', event => {
-        const link = event.target.closest('a[href^="#"]');
-        if (!link || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const link = event.target.closest('a[data-settings-view]');
+        if (!link || event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         event.preventDefault();
-        if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+        if (location.href !== link.href) history.pushState(null, '', link.href);
         showTab({focus:true});
     });
     toggle.addEventListener('click', () => setMenuOpen(toggle.getAttribute('aria-expanded') !== 'true'));
@@ -53,7 +54,6 @@
         if (event.key === 'Escape' && main.inert) setMenuOpen(false);
     });
     mobile.addEventListener('change', () => setMenuOpen(false));
-    window.addEventListener('hashchange', () => showTab());
     window.addEventListener('popstate', () => showTab());
     showTab();
 })();

@@ -10,6 +10,7 @@ from time import monotonic
 from time import time
 
 from flask import Flask
+from flask import abort
 from flask import render_template
 from flask import request
 from flask import send_file
@@ -19,6 +20,7 @@ sys.path.append(
 )
 
 from common_config import get_service_port
+from common_config import NETLAN_CATALOG_DIR
 from service_links import install_service_links
 from who_access import install_who_access, require_who_action
 from common_config import install_flask_error_logging
@@ -29,6 +31,9 @@ from schemas.who import normalize_subnet
 from audit_logging import install_flask_action_logging, log_event, log_service_started
 from who_records import archive_device, device_key, observed_mac, restore_device, update_observed_macs
 from who_scanner import PeriodicScanner
+from netlan_api import install_netlan_api
+from netlan_monitor import NetlanMonitor
+from netlan_store import NetlanCatalog
 
 
 SERVICE_ID = "wholan"
@@ -111,6 +116,11 @@ def load_config():
 
 def update_config(callback):
     return update_named_config(SERVICE_ID, callback)
+
+
+netlan = NetlanMonitor(NetlanCatalog(NETLAN_CATALOG_DIR),
+                       lambda: load_config()['netlan']['resources'], app.logger)
+install_netlan_api(app, load_config, update_config, netlan)
 
 
 def load_devices():
@@ -447,8 +457,20 @@ def favicon():
     return send_file("static/icons/who.ico")
 
 
-@app.route("/")
+@app.get("/")
 def index():
+    view = request.args.get("view")
+    if view is not None and view not in {"registered", "unregistered", "deleted", "network", "netlan"}:
+        abort(404)
+    if view == "network":
+        subnet = request.args.get("subnet", "")
+        if not subnet or normalize_subnet(subnet) != subnet:
+            abort(404)
+    if view == "netlan":
+        require_who_action("netlan_view")
+        resource_id = request.args.get("resource")
+        if resource_id is not None and not any(row["id"] == resource_id for row in netlan.resources()):
+            abort(404)
     return render_template(
         "index.html",
         page_title=get_service_title(SERVICE_ID, "WHOLAN")
@@ -721,7 +743,9 @@ if __name__ == "__main__":
         interval=lambda: load_config()['scan_interval_seconds'],
     )
     scanner.start()
+    netlan.start()
     try:
         app.run(host="0.0.0.0", port=port, threaded=True)
     finally:
+        netlan.stop()
         scanner.stop()

@@ -3,7 +3,9 @@
     const $ = id => document.getElementById(id);
     const panel = $('settings-connections');
     const join = $('zigbee-join'), close = $('zigbee-close');
-    let admin = false, current, pairingBusy = false, pairingError = '';
+    const zigbeeNotice = 'homelan-zigbee-status';
+    const pairingNotice = 'homelan-zigbee-pairing';
+    let admin = false, current, pairingBusy = false;
 
     function editor(id, url, fill, read) {
         const form = $(id), fields = form.elements, fieldset = form.querySelector('fieldset');
@@ -21,8 +23,9 @@
                 fill(fields, settings);
                 loaded = true;
                 feedback.textContent = '';
+                ProjectNotice.clear(id);
             } catch (error) {
-                feedback.textContent = error.message;
+                ProjectNotice.error(error, {key:id, passive:true});
             } finally {
                 loading = false;
                 update();
@@ -31,13 +34,15 @@
         form.onsubmit = async event => {
             event.preventDefault();
             if (submit.disabled) return;
+            feedback.textContent = '';
             const invalid = form.querySelector(':invalid:not(form):not(fieldset)');
             if (invalid) {
-                feedback.textContent = 'Проверьте заполнение полей.';
+                ProjectNotice.error('Проверьте заполнение полей.', {key:id});
                 invalid.focus();
                 return;
             }
             const body = read(fields);
+            ProjectNotice.clear(id);
             saving = true;
             update();
             try {
@@ -51,7 +56,7 @@
                 feedback.textContent = 'Сохранено. Перезапустите HomeLAN через Hub.';
                 void refresh(true);
             } catch (error) {
-                feedback.textContent = error.message;
+                ProjectNotice.error(error, {key:id});
             } finally {
                 saving = false;
                 update();
@@ -92,23 +97,24 @@
             pending:'Ожидание ответа на добавление…', open:'Добавление открыто · '+remaining+' сек.',
             interviewing:'Опрос устройства · '+remaining+' сек.', settling:'Обмен ключами · '+remaining+' сек.',
             closing:'Закрываем добавление…', closed:'Добавление закрыто', unknown:'Статус добавления неизвестен',
-            error:'Запрос добавления не подтверждён',
         };
         $('zigbee-pairing').textContent = zigbee?.enabled ? states[pairing.status] || '' : '';
-        $('zigbee-error').textContent = pairingError || pairing.error || zigbee?.error ||
-            (zigbee?.restart_required ? 'Настройки изменены. Перезапустите HomeLAN через Hub.' : '');
+        $('zigbee-restart').textContent = zigbee?.restart_required ? 'Настройки изменены. Перезапустите HomeLAN через Hub.' : '';
+        const error = pairing.error || (pairing.status === 'error' ? 'Запрос добавления не подтверждён' : zigbee?.error);
+        if (!error) ProjectNotice.clear(zigbeeNotice);
+        else if (panel.classList.contains('is-active')) ProjectNotice.error(error, {key:zigbeeNotice, passive:true});
     }
     async function changePairing(seconds) {
         if (pairingBusy) return;
         pairingBusy = true;
-        pairingError = '';
+        ProjectNotice.clear(pairingNotice);
         renderZigbee(current);
         try {
             const {pairing} = await api('/api/zigbee/permit-join','POST',{seconds});
             if (current && pairing) current = {...current, pairing};
             await refresh(true);
         } catch(error) {
-            pairingError = error.message;
+            ProjectNotice.error(error, {key:pairingNotice});
         } finally {
             pairingBusy = false;
             renderZigbee(current);
@@ -118,7 +124,10 @@
     close.onclick = () => changePairing(0);
 
     document.addEventListener('homelan:settings-section', event => {
-        if (event.detail===panel.id) load();
+        if (event.detail===panel.id) {
+            renderZigbee(current);
+            load();
+        }
     });
     window.HomeConnections = {refresh(status) {
         const firstAccess = !admin && status.admin;

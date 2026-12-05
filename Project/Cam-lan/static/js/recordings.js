@@ -122,7 +122,9 @@
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const data = await response.json();
             ProjectNotice.clear('recordings-list');
-            render(Array.isArray(data.recordings) ? data.recordings : []);
+            const recordings = Array.isArray(data.recordings) ? data.recordings : [];
+            render(recordings);
+            document.dispatchEvent(new CustomEvent('camlan:recordings', {detail:recordings}));
         } catch (error) {
             ProjectNotice.error('Не удалось загрузить записи',{key:'recordings-list',passive:true});
             list.innerHTML = '<p class="recordings-message">ЗАПИСИ НЕДОСТУПНЫ</p>';

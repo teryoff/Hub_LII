@@ -193,6 +193,7 @@ SERVICE_TITLES_DEFAULT = {
     'drivelan_404': 'СТРАНИЦА НЕ НАЙДЕНА',
     'login': 'ВХОД В HUB',
     'hub': 'ЛОКАЛЬНЫЕ СЕРВИСЫ',
+    'hub_settings': 'HUB SETTINGS',
     'hub_404': 'СТРАНИЦА НЕ НАЙДЕНА',
     'hub_ban': 'Ban page',
     'animelan': 'АНИМЕ',

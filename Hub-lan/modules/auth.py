@@ -1,5 +1,7 @@
 """Вход через Hub с общими аккаунтами и сохраняемыми непрозрачными идентификаторами сессий."""
+from secrets import token_bytes
 from urllib.parse import urlsplit
+from itsdangerous import BadData, URLSafeSerializer
 from werkzeug.exceptions import NotFound
 
 from flask import g, jsonify, redirect, render_template, request, url_for, make_response, abort
@@ -10,7 +12,7 @@ from modules.login_throttle import LoginThrottle
 from modules.project_version import get_project_version
 from modules.login_promo import promo_images
 from modules.account_routes import install_account_routes
-from account_auth import AccountBanned, account_time_ms, verify_admin_password
+from account_auth import AccountBanned, account_ban_for, account_time_ms, verify_admin_password
 from request_csrf import install_csrf
 from modules.module_gateway import ENDPOINT as MODULE_GATEWAY
 from service_auth import login_destination, ADMIN_ONLY_SERVICES
@@ -19,6 +21,7 @@ from config_http import install_config_errors
 from service_handoffs import finish_login
 COOKIE_NAME = "lan_hub_auth"
 COOKIE_AGE = 365 * 24 * 60 * 60
+BAN_COOKIE = "lan_hub_ban"
 
 
 def next_path(value):
@@ -38,6 +41,7 @@ def install_auth(app):
     install_config_errors(app)
     throttle = LoginThrottle()
     app.extensions["login_throttle"] = throttle
+    ban_ticket = URLSafeSerializer(token_bytes(32), salt="hub-ban-page")
 
     def attempt_login(address, username, password, *, admin_only=False):
         try:
@@ -74,7 +78,7 @@ def install_auth(app):
                 return jsonify(error="Запрос с другого сайта запрещён"), 403
         if request.endpoint == MODULE_GATEWAY and request.method == 'POST':
             return None  # Шлюз сам проверяет одноразовое подтверждение формы и сессию.
-        if request.endpoint == "login":
+        if request.endpoint in {"login", "ban_page"}:
             return None
         if current_account():
             if not g.account["is_admin"]:
@@ -165,10 +169,12 @@ def install_auth(app):
                             "reason": "account_banned" if ban else "cooldown" if blocked else "invalid_credentials",
                             "retry_after": wait, "target_id": service_id}
             if ban:
-                expires_at = ban.ban["expires_at_ms"]
-                remaining_ms = None if expires_at is None else max(0, expires_at - account_time_ms())
-                return render_template("ban.html", page_title=get_service_title("hub_ban", "Ban page"),
-                                       remaining_ms=remaining_ms), 403
+                g.auth_audit["result"] = "denied"
+                response = redirect(url_for("ban_page"), code=303)
+                response.set_cookie(BAN_COOKIE, ban_ticket.dumps([ban.user_id, ban.ban["started_at_ms"]]),
+                                    path="/ban", httponly=True,
+                                    secure=request.is_secure, samesite="Strict")
+                return response
             error = "" if blocked else "Неверный логин или пароль"
             status = 429 if blocked else 401
         response = make_response(render_template("login.html", error=error, username=username,
@@ -179,6 +185,27 @@ def install_auth(app):
                                page_title=get_service_title("login", "HUB LOGIN")), status)
         if wait:
             response.headers["Retry-After"] = str(wait)
+        return response
+
+    @app.get("/ban")
+    def ban_page():
+        ticket = request.cookies.get(BAN_COOKIE)
+        if ticket:
+            try:
+                user_id, started_at = ban_ticket.loads(ticket)
+            except BadData:
+                pass
+            else:
+                ban = account_ban_for(user_id)
+                if ban and ban["started_at_ms"] == started_at:
+                    expires_at = ban["expires_at_ms"]
+                    remaining_ms = None if expires_at is None else max(0, expires_at - account_time_ms())
+                    return render_template("ban.html", page_title=get_service_title("hub_ban", "Ban page"),
+                                           remaining_ms=remaining_ms), 403
+        response = redirect(url_for("login"))
+        if ticket:
+            response.delete_cookie(BAN_COOKIE, path="/ban", httponly=True,
+                                   secure=request.is_secure, samesite="Strict")
         return response
 
     @app.post("/api/sessions/reset")

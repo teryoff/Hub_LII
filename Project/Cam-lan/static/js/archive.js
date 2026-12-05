@@ -5,10 +5,12 @@
     const day = document.getElementById('archiveDate'), seek = document.getElementById('archiveSeek');
     const clock = document.getElementById('archiveTime'), message = document.getElementById('archiveMessage');
     const liveButton = document.getElementById('archiveGoLive'), controls = document.querySelector('.archive-controls');
+    const navigation = window.CamLANNavigation;
     const fallbackUrl = '/static/icons/icon/OFFLINE.jpg';
     const canArchive = document.body.dataset.cameraArchive !== 'false';
     const canLive = document.body.dataset.cameraLive !== 'false';
     let recording = null;
+    let archiveCameras = new Map(), recordings = new Map();
     let cameras = [], current = null, clips = [], clip = null, live = true, generation = 0, loading = false;
     const hasLive = camera => canLive && camera && cameras.some(item => item.id === camera.id);
     const dateValue = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -70,15 +72,24 @@
         if (day.value !== dateValue(new Date())) { day.value = dateValue(new Date()); timeline(); }
         seek.value = seek.max;
     }
-    async function open(camera) {
+    async function open(camera, date = '', timestamp = NaN) {
         ++generation; stopVideo(); recording = null; controls.hidden = false;
         window.CamLANViewer.close(); current = camera; clips = []; seek.disabled = true; day.value = dateValue(new Date()); day.max = day.value;
+        if (canArchive && /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= day.max) day.value = date;
+        const selectedDate = date && day.value === date && canArchive;
+        if (!day.value) day.value = day.max;
         document.getElementById('archiveTitle').textContent = camera.name;
         if (!dialog.open) dialog.showModal();
-        if (hasLive(current)) goLive();
-        else { live = false; image.hidden = true; video.hidden = true; liveControl(); }
-        await timeline();
-        if (!hasLive(current) && clips.length) { seek.value = seek.min; at(Number(seek.min)); }
+        if (!selectedDate && hasLive(current)) goLive();
+        else { live = false; image.hidden = true; image.removeAttribute('src'); video.hidden = true; liveControl(); message.textContent = ''; }
+        const loadingTimeline = timeline();
+        const token = generation;
+        await loadingTimeline;
+        if (token !== generation || !dialog.open || live || !clips.length) return;
+        const start = Number(seek.min), end = Number(seek.max);
+        const position = Number.isFinite(timestamp) ? Math.min(end, Math.max(start, timestamp)) : start;
+        seek.value = position;
+        at(position);
     }
     function openRecording(item) {
         if (!item || typeof item.name !== 'string') return;
@@ -115,10 +126,16 @@
                 const name = document.createElement('span'); name.className = 'recording-name'; name.textContent = camera.name; item.title = 'Открыть эфир и архив: ' + camera.name;
                 const meta = document.createElement('span'); meta.className = 'recording-meta';
                 meta.textContent = camera.archive ? (hasLive(camera) ? 'ЭФИР · АРХИВ' : 'АРХИВ') : 'ПРЯМОЙ ЭФИР';
-                copy.append(name,meta); item.append(icon,copy); item.onclick = ()=>open(camera); list.append(item);
+                copy.append(name,meta); item.append(icon,copy); item.onclick = () => {
+                    navigation.open('archive', {camera:camera.archive_id || camera.id});
+                    open(camera);
+                };
+                list.append(item);
             }
             if (!merged.size) { const empty = document.createElement('p'); empty.className = 'empty-state'; empty.textContent = 'КАМЕРЫ НЕ НАЙДЕНЫ'; list.append(empty); }
             if (dialog.open && !recording && current) { current = merged.get(current.archive_id || current.id) || current; await timeline(); }
+            archiveCameras = merged;
+            navigation.ready('archive');
         } catch (error) {
             ProjectNotice.error('Не удалось загрузить эфир и архив',{key:'archive-list',passive:true});
             if (!list.querySelector('button')) {
@@ -130,17 +147,56 @@
         } finally { loading = false; }
     }
     seek.addEventListener('input',()=>{ clock.textContent = timeLabel(Number(seek.value)); });
-    seek.addEventListener('change',()=>at(Number(seek.value)));
-    day.addEventListener('change',async()=>{ if(recording) return; live = false; liveControl(); clips = []; image.hidden = true; image.removeAttribute('src'); stopVideo(); await timeline(); if (clips.length) { seek.value = seek.min; at(Number(seek.min)); } });
+    seek.addEventListener('change', () => {
+        if (!current) return;
+        const timestamp = Number(seek.value);
+        navigation.open('archive', {camera:current.archive_id || current.id, date:day.value, time:timestamp}, true);
+        at(timestamp);
+    });
+    day.addEventListener('change', () => {
+        if (!current || !day.value) return;
+        navigation.open('archive', {camera:current.archive_id || current.id, date:day.value}, true);
+        image.removeAttribute('src');
+        open(current, day.value);
+    });
     video.addEventListener('timeupdate',()=>{ if (!recording && !live && clip && !seek.matches(':active')) { const now = clip.start+video.currentTime; seek.value = now; clock.textContent = timeLabel(now); } });
     video.addEventListener('ended',()=>{ if (recording || !clip) return; const next = clips.find(item=>item.start >= clip.end-.1 && item.file !== clip.file); if (next) play(next,next.start); else message.textContent = 'Конец доступного архива'; });
     video.addEventListener('error',()=>{ if (video.hasAttribute('src')) ProjectNotice.report(message,recording ? 'Не удалось открыть запись' : 'Не удалось открыть фрагмент записи'); });
     image.addEventListener('error',()=>{ if (!image.src.endsWith(fallbackUrl)) image.src = fallbackUrl; });
-    liveButton.onclick = goLive;
+    liveButton.onclick = () => {
+        if (!hasLive(current)) return;
+        navigation.open('archive', {camera:current.archive_id || current.id}, true);
+        goLive();
+    };
     document.getElementById('archiveClose').onclick = ()=>dialog.close();
-    dialog.addEventListener('close',close);
+    dialog.addEventListener('close', () => {
+        if (dialog.open) return;
+        close();
+        navigation.closed('archive', 'recording');
+    });
     dialog.addEventListener('click',event=>{if (event.target === dialog) { const r=dialog.getBoundingClientRect(); if (event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom) dialog.close(); }});
-    document.addEventListener('camlan:open-recording',event=>openRecording(event.detail));
+    navigation.register('archive', params => {
+        const camera = archiveCameras.get(params.get('camera'));
+        if (!camera) return false;
+        open(camera, params.get('date') || '', parseFloat(params.get('time')));
+        return true;
+    }, () => dialog.close());
+    if (canArchive) {
+        navigation.register('recording', params => {
+            const item = recordings.get(params.get('record'));
+            if (!item || item.camera_id !== params.get('camera')) return false;
+            openRecording(item);
+            return true;
+        }, () => dialog.close());
+        document.addEventListener('camlan:recordings', event => {
+            recordings = new Map(event.detail.map(item => [item.id, item]));
+            navigation.ready('recording');
+        });
+        document.addEventListener('camlan:open-recording', event => {
+            navigation.open('recording', {camera:event.detail.camera_id, record:event.detail.id});
+            openRecording(event.detail);
+        });
+    }
     window.addEventListener('pageshow',event=>{if(event.persisted)video.muted=true;});
     document.addEventListener('visibilitychange',()=>{if (document.hidden) image.removeAttribute('src'); else {if(dialog.open && live && !recording) goLive(); refresh();}});
     refresh(); setInterval(refresh,10000);

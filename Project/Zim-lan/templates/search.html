@@ -4,28 +4,30 @@
 <span class="breadcrumb-separator">&rsaquo;</span><span class="breadcrumb-link breadcrumb-current" aria-current="page">ПОИСК{% if query %}: {{ query }}{% endif %}</span>
 {% endblock %}
 {% block content %}
-<section class="zim-panel">
+<section class="zim-panel zim-search-panel">
     <div class="section-heading"><h1>ПОИСК</h1></div>
     {% if error or (query and result.mode == 'none') %}
         {% set empty_title = 'Поиск недоступен' %}{% set empty_icon = 'search' %}
         {% include 'empty.html' %}
-    {% elif query and not error %}
+    {% elif query and result.results %}
         <p class="search-caption">{% if result.mode == 'title' %}Поиск по заголовкам{% else %}Поиск по содержимому{% endif %} · Найдено: {{ result.total }}</p>
         <div class="search-results">
         {% for entry in result.results %}
             <a href="{{ url_for('read_book', book_id=book.id, path=entry.path) }}">{{ entry.title }}</a>
-        {% else %}
-            {% set empty_title = 'Ничего не найдено' %}{% set empty_icon = 'search' %}
-            {% include 'empty.html' %}
         {% endfor %}
         </div>
+    {% elif query %}
+        {% set empty_title = 'НЕЧЕГО НЕ НАЙДЕНО' %}{% set empty_icon = 'search' %}
+        {% include 'empty.html' %}
+    {% else %}
+        {% set empty_title = 'Введите поисковый запрос' %}{% set empty_icon = 'search' %}
+        {% include 'empty.html' %}
+    {% endif %}
+    {% if query and not error and result.mode != 'none' and (page > 0 or (page+1)*20 < result.total) %}
         <nav class="pagination" aria-label="Страницы поиска">
             {% if page > 0 %}<a class="ui-button" href="{{ url_for('search', book=book.id, q=query, page=page-1) }}">НАЗАД</a>{% endif %}
             {% if (page+1)*20 < result.total %}<a class="ui-button" href="{{ url_for('search', book=book.id, q=query, page=page+1) }}">ДАЛЕЕ</a>{% endif %}
         </nav>
-    {% else %}
-        {% set empty_title = 'Введите поисковый запрос' %}{% set empty_icon = 'search' %}
-        {% include 'empty.html' %}
     {% endif %}
 </section>
 {% endblock %}

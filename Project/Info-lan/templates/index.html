@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="/static/icons/info.ico">
     <title>{{ page_title }}</title>
-    <link rel="stylesheet" href="/static/css/header.css?v=20261104-info-actions">
+    <link rel="stylesheet" href="/static/css/header.css?v=37.76">
     <link rel="stylesheet" href="/static/css/main.css?v=37.41">
     <link rel="stylesheet" href="/static/css/performance.css?v=20261201-module-processes">
     <link rel="stylesheet" href="/static/css/sidebar.css?v=37.40">
@@ -31,7 +31,9 @@
             <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
             <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
             <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
-            <a class="breadcrumb-link breadcrumb-current" href="/">INFOLAN</a>
+            <a id="infoHomeCrumb" class="breadcrumb-link breadcrumb-current" href="/">INFOLAN</a>
+            <span id="infoSearchSeparator" class="breadcrumb-separator" aria-hidden="true" hidden>&rsaquo;</span>
+            <span id="infoSearchCrumb" class="breadcrumb-current" aria-current="page" hidden>ПОИСК</span>
         </nav>
         <button title="Открыть или закрыть меню" id="infoMenuToggle" class="ui-button info-menu-toggle" type="button" aria-label="Открыть меню" aria-controls="infoSidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     </header>
@@ -145,7 +147,7 @@
     </template>
     <script src="/static/js/client-download.js?v=20261104-info-download"></script>
 <script src="/static/js/telemetry.js?v=20261201-module-processes"></script>
-<script src="/static/js/info-navigation.js?v=37.49"></script>
+<script src="/static/js/info-navigation.js?v=37.85"></script>
 <script src="/static/js/info-disks.js?v=20261118-health-stripe"></script>
 <script src="/static/js/module-processes.js?v=20261201-module-processes"></script>
 <script src="/static/js/dashboard.js?v=37.41"></script>

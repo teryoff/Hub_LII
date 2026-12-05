@@ -7,7 +7,7 @@ window.HubChristmasDefaults = {
   respectReducedMotion: true,
   snow: {
     enabled: true,
-    amount: 115,      // Плотность: 0–240, масштабируется под размер окна
+    amount: 173,      // Плотность: 0–240, масштабируется под размер окна
     speed: 0.8,       // 0.2–3
     size: 1,          // 0.4–2.5
     opacity: 0.65     // 0–1
@@ -19,13 +19,13 @@ window.HubChristmasDefaults = {
     mode: 'random',
     speed: 0.8,       // 0.2–3; резкое мигание дополнительно ограничено
     brightness: 0.8,  // 0–1
-    spacing: 48,      // Расстояние между лампами: 32–80 px
-    inset: 18         // Отступ провода от краёв окна: 12–36 px
+    spacing: 61,      // Расстояние между лампами: 32–80 px
+    inset: 25         // Отступ провода от краёв окна: 12–36 px
   },
   tinsel: {
     enabled: true,
     opacity: 0.9,     // 0–1
-    thickness: 38,    // Толщина пушистой ленты: 18–64 px
+    thickness: 50,    // Толщина пушистой ленты: 18–64 px
     density: 1.3      // Плотность ворса: 0.5–2
   }
 };

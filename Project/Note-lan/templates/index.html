@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="/static/icons/note.ico">
     <title>{{ page_title }}</title>
-    <link rel="stylesheet" href="/static/css/header.css?v=20260902-1">
-    <link rel="stylesheet" href="/static/css/main.css?v=37.45">
+    <link rel="stylesheet" href="/static/css/header.css?v=37.76">
+    <link rel="stylesheet" href="/static/css/main.css?v=37.78">
     <script src="/static/js/resilient-fetch.js"></script>
     <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
     <script src="/static/js/notice.js?v=20261106-session-notice"></script>
@@ -19,7 +19,9 @@
             <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
             <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
             <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
-            <a class="breadcrumb-link breadcrumb-current" href="/">NOTELAN</a>
+            <a id="notesHomeCrumb" class="breadcrumb-link breadcrumb-current" href="/">NOTELAN</a>
+            <span id="noteCrumbSeparator" class="breadcrumb-separator" aria-hidden="true" hidden>&rsaquo;</span>
+            <span id="noteCrumb" class="breadcrumb-current" aria-current="page" hidden><span></span></span>
         </nav>
         <button id="notesMenu" class="ui-button icon-button notes-menu" type="button" aria-label="Открыть список записок" title="Открыть список записок" aria-controls="notesPanel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     </header>
@@ -38,7 +40,10 @@
                             <div class="notes-section-heading"><h2 id="sharedNotesHeading">ОБЩИЕ ЗАПИСКИ</h2></div>
                             <div id="sharedNotes" class="note-links"></div>
                         </section>
-                        <p id="notesListStatus" class="notes-list-status" hidden>Ничего не найдено</p>
+                        <div id="notesListStatus" class="notes-list-status" role="status" hidden>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+                            <strong>НЕЧЕГО НЕ НАЙДЕНО</strong>
+                        </div>
                     </div>
                     <div class="notes-sidebar-bottom">
                         <div class="notes-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="searchInput" type="search" placeholder="Поиск по запискам" aria-label="Поиск по запискам" autocomplete="off"><button id="searchClear" type="button" title="Очистить поиск" aria-label="Очистить поиск" hidden>×</button></div>
@@ -117,6 +122,6 @@
 
     
     <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
-    <script src="/static/js/main.js?v=37.37"></script>
+    <script src="/static/js/main.js?v=37.85"></script>
 </body>
 </html>

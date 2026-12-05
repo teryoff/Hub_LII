@@ -333,7 +333,11 @@ body:has(.settings-dialog[open]) { overflow:hidden; }
 
 .catalog-card .card-controls{
     grid-template-columns:1fr;
+    grid-template-rows:repeat(2,minmax(30px,auto));
 }
+
+.catalog-settings-grid{ grid-auto-rows:1fr; }
+.catalog-card [data-catalog-refresh]{ grid-row:2; }
 
 .catalog-card .settings-action{
     width:100%;
@@ -349,7 +353,6 @@ body:has(.settings-dialog[open]) { overflow:hidden; }
     overflow-wrap:anywhere;
 }
 
-.catalog-card.offline-card .catalog-status{ color:#ff7884; }
 .settings-card-spinner{ display:none; }
 .global-action[aria-busy="true"] > :first-child { opacity:0; }
 .global-action[aria-busy="true"] .settings-card-spinner { position:absolute; display:block; font:18px/1 Consolas,monospace; }

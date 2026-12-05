@@ -1,6 +1,6 @@
 let allSites = [];
 
-let currentFilter = "all";
+let currentFilter = hubFilterFromUrl();
 
 let siteStatus = {};
 let startingSites = {};
@@ -178,29 +178,45 @@ function getCategoryFilter(category){
 
 }
 
+function hubFilterFromUrl(){
+    const category = new URLSearchParams(location.search).get("category");
+    return category ? getCategoryFilter(category) : "all";
+}
+
+function hubFilterUrl(filter){
+    const category = filter.startsWith("category:") ? filter.slice("category:".length) : "";
+    return category ? "/?" + new URLSearchParams({category}) : "/";
+}
+
+function availableHubFilter(filter){
+    return !sitesLoaded || filter === "all" || allSites.some(site => site.category_id && getCategoryFilter(site.category_id) === filter);
+}
+
 function renderHubNavigation(filter){
     const nav = document.getElementById("hubNav");
     if (!nav) return;
 
-    const categories = [...new Set(allSites.map(getSiteCategory).filter(Boolean))];
-    const filters = categories.map(getCategoryFilter);
-    const buttons = [...nav.querySelectorAll("button[data-filter]")];
-    if (buttons.length !== filters.length + 1 || filters.some((key, index) => key !== buttons[index + 1].dataset.filter)) {
-        buttons.slice(1).forEach(button => button.remove());
-        categories.forEach((category, index) => {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "hub-nav-item";
-            button.dataset.filter = filters[index];
-            button.textContent = category;
-            nav.append(button);
+    const categories = [...new Map(allSites.filter(site => site.category_id)
+        .map(site => [site.category_id, getSiteCategory(site)]))];
+    const links = [...nav.querySelectorAll("a[data-filter]")];
+    if (links.length !== categories.length + 1 || categories.some(([id, name], index) =>
+        getCategoryFilter(id) !== links[index + 1].dataset.filter || links[index + 1].textContent !== name)) {
+        links.slice(1).forEach(link => link.remove());
+        categories.forEach(([id, name]) => {
+            const link = document.createElement("a");
+            link.className = "hub-nav-item";
+            link.dataset.filter = getCategoryFilter(id);
+            link.href = hubFilterUrl(link.dataset.filter);
+            link.textContent = name;
+            nav.append(link);
         });
     }
 
-    nav.querySelectorAll("button[data-filter]").forEach(button => {
-        const active = button.dataset.filter === filter;
-        button.setAttribute("aria-pressed", String(active));
-        if (active) document.getElementById("hubViewTitle").textContent = button.textContent;
+    nav.querySelectorAll("a[data-filter]").forEach(link => {
+        const active = link.dataset.filter === filter;
+        if (active) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+        if (active) document.getElementById("hubViewTitle").textContent = link.textContent;
     });
 }
 
@@ -218,7 +234,7 @@ function setupHubNavigation(){
         toggle.setAttribute("aria-expanded", String(open));
         toggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
         main.inert = open;
-        if (open) nav.querySelector('[aria-pressed="true"]')?.focus();
+        if (open) nav.querySelector('[aria-current="page"]')?.focus();
         else if (wasOpen && mobile.matches) toggle.focus();
     }
 
@@ -229,13 +245,19 @@ function setupHubNavigation(){
     });
     mobile.addEventListener("change", () => setMenuOpen(false));
     nav.addEventListener("click", event => {
-        const button = event.target.closest("button[data-filter]");
-        if (!button) return;
-        if (button.dataset.filter !== currentFilter) {
-            renderCards(button.dataset.filter);
+        const link = event.target.closest("a[data-filter]");
+        if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (location.href !== link.href) history.pushState(null, "", link.href);
+        if (link.dataset.filter !== currentFilter) {
+            renderCards(link.dataset.filter);
             window.scrollTo(0, 0);
         }
         setMenuOpen(false);
+    });
+    window.addEventListener("popstate", () => {
+        const filter = hubFilterFromUrl();
+        renderCards(availableHubFilter(filter) ? filter : "all");
     });
 }
 
@@ -331,7 +353,7 @@ function renderCards(filter = "all") {
             filter.slice("category:".length);
 
         sites = allSites.filter(
-            site => getSiteCategory(site) === category
+            site => site.category_id === category
         );
 
     }
@@ -838,7 +860,7 @@ async function loadSites() {
         sitesLoaded = true;
         ProjectNotice.clear('hub-sites');
 
-        if (currentFilter.startsWith("category:") && !allSites.some(site => getCategoryFilter(getSiteCategory(site)) === currentFilter)) {
+        if (!availableHubFilter(currentFilter)) {
             currentFilter = "all";
         }
         renderCards(

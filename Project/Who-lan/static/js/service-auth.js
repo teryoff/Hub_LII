@@ -24,7 +24,7 @@
         }
         if (url.origin === location.origin && response.status === 401) {
             const data = await response.clone().json().catch(() => ({}));
-            if (data.login_url) location.assign(data.login_url);
+            if (data.login_url) location.reload();
         }
         if (url.origin === location.origin && response.headers.get('X-Service-Access') === 'denied') {
             location.assign('/');

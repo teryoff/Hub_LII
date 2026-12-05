@@ -9,7 +9,7 @@
     const form = editor.querySelector('form');
     const nameInput = form.elements.namedItem('name');
     const descriptionInput = form.elements.namedItem('description');
-    const editorError = form.querySelector('.settings-feedback');
+    const editorNotice = 'hub-service-editor';
     const saveButton = form.querySelector('[type=submit]');
     const closeButton = form.querySelector('.settings-dialog-close');
     const records = new Map();
@@ -94,16 +94,11 @@
     killAll.onclick = () => runBulkAction('stop');
     restartAll.onclick = () => runBulkAction('restart');
 
-    function showEditorError(text) {
-        editorError.textContent = text;
-        editorError.hidden = !text;
-    }
-
     function editCard(record) {
         editing = record;
         nameInput.value = record.site.name;
         descriptionInput.value = record.site.description || '';
-        showEditorError('');
+        ProjectNotice.clear(editorNotice);
         editor.showModal();
         nameInput.focus();
     }
@@ -118,13 +113,13 @@
         const name = nameInput.value.trim();
         const description = descriptionInput.value.trim();
         if (!name) {
-            showEditorError('Введите название сервиса');
+            ProjectNotice.error('Введите название сервиса', {key:editorNotice});
             nameInput.focus();
             return;
         }
         const record = editing;
         const {id} = record.site;
-        showEditorError('');
+        ProjectNotice.clear(editorNotice);
         saveButton.disabled = closeButton.disabled = true;
         nameInput.readOnly = descriptionInput.readOnly = true;
         try {
@@ -134,7 +129,7 @@
             });
             const result = await response.json();
             if (!response.ok) {
-                showEditorError(result.error || 'Не удалось сохранить карточку');
+                ProjectNotice.error(result.error || 'Не удалось сохранить карточку', {key:editorNotice});
                 return;
             }
             record.site = {...record.site, name:result.name, description:result.description};
@@ -143,7 +138,7 @@
             editing = null;
             refresh();
         } catch {
-            showEditorError('Не удалось сохранить карточку');
+            ProjectNotice.error('Не удалось сохранить карточку', {key:editorNotice});
         } finally {
             saveButton.disabled = closeButton.disabled = false;
             nameInput.readOnly = descriptionInput.readOnly = false;

@@ -5,6 +5,8 @@
     const root = document.getElementById('cameraWallRoot');
     const grid = document.getElementById('cameraWallGrid');
     const gallery = document.getElementById('cameraGallery');
+    const navigation = window.CamLANNavigation;
+    const canLive = document.body.dataset.cameraLive !== 'false';
     let callbacks, ids = [], nativeFullscreen = false, scrollTop = 0, active = false;
 
     function layout() {
@@ -27,7 +29,7 @@
     function update(order) {
         ids = order;
         button.disabled = !ids.length;
-        if (!dialog.open) return;
+        if (!dialog.open) { navigation.ready('wall'); return; }
         if (!ids.length) { close(); return; }
         for (const id of ids) {
             const card = callbacks.getCard(id);
@@ -35,24 +37,32 @@
         }
         layout();
     }
-    function open() {
-        if (!callbacks || !ids.length || dialog.open) return;
+    function open(native = true) {
+        if (!canLive || !callbacks || !ids.length) return false;
+        if (dialog.open) return true;
+        if (native) navigation.open('wall');
         callbacks.closeSingle();
         scrollTop = gallery.scrollTop;
         active = true;
         document.body.classList.add('camera-wall-open');
         dialog.showModal();
         update(ids);
-        if (root.requestFullscreen && !document.fullscreenElement) {
+        if (native && root.requestFullscreen && !document.fullscreenElement) {
             root.requestFullscreen().then(() => {
                 if (!dialog.open && document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
             }).catch(() => {});
         }
+        return true;
     }
-    button.onclick = open;
+    button.onclick = () => open();
     document.getElementById('closeCameraWall').onclick = close;
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
-    dialog.addEventListener('close', () => { if (!dialog.open) cleanup(); });
+    navigation.register('wall', () => open(false), close);
+    dialog.addEventListener('close', () => {
+        if (dialog.open) return;
+        cleanup();
+        navigation.closed('wall');
+    });
     document.addEventListener('fullscreenchange', () => {
         if (document.fullscreenElement === root) nativeFullscreen = true;
         else if (nativeFullscreen) { nativeFullscreen = false; close(); }

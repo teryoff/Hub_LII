@@ -12,10 +12,16 @@
     let iconLoadController = null;
     let currentDevices = [], deletedDevices = [], currentSubnets = [];
     const viewTitle = document.getElementById('whoViewTitle');
+    const whoCrumb = document.getElementById('whoCrumb');
+    const viewCrumb = document.getElementById('whoViewCrumb');
+    const viewSeparator = document.getElementById('whoViewSeparator');
+    const deviceTitles = {registered:'Учтённые',unregistered:'Неучтённые',deleted:'Удалённые'};
     const viewHeading = viewTitle.parentElement;
     const refreshButton = document.getElementById('refreshDevices');
     let deviceReadGeneration = 0;
     const navigation = window.createWhoNavigation({onChange: renderCurrentDevices});
+    const deviceView = document.getElementById('whoDevicesView');
+    const netlanView = window.createNetlan?.(navigation);
     const deviceDialog = document.getElementById("deviceDialog");
     const deviceForm = document.getElementById("deviceForm");
     const dialogTitle = document.getElementById("deviceDialogTitle");
@@ -577,7 +583,7 @@
             unregistered: 'Неучтённых устройств пока нет',
             deleted: 'Удалённых устройств нет'
         };
-        const title = query ? 'Ничего не найдено' : labels[view] || 'Устройства не найдены';
+        const title = query ? 'НЕЧЕГО НЕ НАЙДЕНО' : labels[view] || 'Устройства не найдены';
         const empty = document.createElement('div');
         empty.className = 'empty-state';
         empty.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">'
@@ -590,7 +596,14 @@
     function renderCurrentDevices(resetScroll = true) {
         const previousScroll = devicesElement.scrollTop;
         const {view,query}=navigation.current();
+        deviceView.hidden = view === 'netlan' || view.startsWith('netlan:');
         const network=view.startsWith('network:')?view.slice(8):'';
+        const label = query ? 'ПОИСК' : network ? subnetLabel(network) : deviceTitles[view];
+        viewCrumb.textContent = label || '';
+        viewCrumb.hidden = viewSeparator.hidden = deviceView.hidden || !label;
+        whoCrumb.classList.toggle('breadcrumb-current', !deviceView.hidden && !label);
+        netlanView?.setView(deviceView.hidden ? view.slice(7) : null);
+        if (deviceView.hidden) return;
         let list=query ? [...currentDevices,...deletedDevices] : view==='deleted' ? deletedDevices : currentDevices;
         if(query) {
             const words=query.toLocaleLowerCase('ru').replaceAll(':','-').split(/\s+/).filter(Boolean);
@@ -601,10 +614,9 @@
         } else if(network) list=list.filter(device=>deviceSubnet(device)===network);
         else if(view==='registered') list=list.filter(device=>!isNewDevice(device));
         else if(view==='unregistered') list=list.filter(isNewDevice);
-        const titles={registered:'УЧТЁННЫЕ',unregistered:'НЕУЧТЁННЫЕ',deleted:'УДАЛЁННЫЕ'};
         const category = !query && !network;
         const refreshFocused = document.activeElement === refreshButton;
-        viewTitle.textContent=query?'ПОИСК':network?subnetLabel(network):titles[view]||'УСТРОЙСТВА';
+        viewTitle.textContent = (label || 'Устройства').toLocaleUpperCase('ru');
         const fragment=document.createDocumentFragment();
         if(!list.length)fragment.append(createEmptyState(view,query));
         else for(const subnet of currentSubnets) {
@@ -708,13 +720,12 @@
         const dialog = document.getElementById("networkDialog");
         const form = document.getElementById("networkForm");
         const prefix = document.getElementById("networkPrefix");
-        const error = document.getElementById("networkError");
         const close = document.getElementById("closeNetworkDialog");
         const save = form.querySelector('button[type="submit"]');
 
         open.addEventListener("click", () => {
             form.reset();
-            error.hidden = true;
+            ProjectNotice.clear("network-add");
             dialog.showModal();
         });
         close.addEventListener("click", () => dialog.close());
@@ -725,7 +736,7 @@
             event.preventDefault();
             if (save.disabled) return;
             save.disabled = close.disabled = prefix.readOnly = true;
-            error.hidden = true;
+            ProjectNotice.clear("network-add");
             try {
                 const response = await fetch("/api/subnets", {
                     method: "POST",
@@ -740,9 +751,8 @@
                 navigation.selectNetwork(data.subnet);
                 ProjectNotice.show("Сеть добавлена", {key: "network-add", kind: "status"});
             } catch (failure) {
-                error.textContent = ProjectNotice.normalize(failure);
-                error.hidden = false;
                 prefix.focus();
+                ProjectNotice.error(failure, {key:"network-add"});
             } finally {
                 save.disabled = close.disabled = prefix.readOnly = false;
             }
@@ -850,6 +860,7 @@
         document.querySelectorAll(".device-icon-label").forEach(updateIconLabelMarquee);
     });
 
+    if (navigation.current().view) renderCurrentDevices();
     loadDevices();
     window.setInterval(() => { if (!document.hidden) loadDevices(); }, 30000);
 })();

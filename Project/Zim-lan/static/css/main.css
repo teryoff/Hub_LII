@@ -25,6 +25,10 @@ a { color:inherit; }
 .zim-empty { display:grid; place-content:center; justify-items:center; gap:14px; min-height:55vh; padding:0; color:#888; font:14px "Segoe UI", sans-serif; text-align:center; background:transparent; border:0; border-radius:0; }
 .zim-empty svg { width:34px; height:34px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round; color:#666; }
 .zim-empty strong { font-size:12px; color:#9d9d9d; font-weight:800; text-transform:uppercase; }
+.zim-search-panel:has(> .zim-empty) > .section-heading { margin-bottom:8px; }
+@media(max-width:700px) {
+    .zim-search-panel:has(> .zim-empty) > .section-heading { margin-bottom:12px; }
+}
 .section-heading { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
 .section-heading::after { content:""; height:1px; flex:1 1 auto; background:rgba(255,255,255,.08); }
 .section-heading h1,.section-heading h2 { flex:0 1 auto; min-width:0; margin:0; color:#fff; font-size:13px; font-weight:800; line-height:1.2; letter-spacing:0; overflow-wrap:anywhere; }

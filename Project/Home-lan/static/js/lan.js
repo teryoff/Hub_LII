@@ -6,6 +6,7 @@
     const revoke = $('lan-revoke'), confirmRevoke = $('lan-revoke-confirm');
     const feedback = $('lan-feedback'), results = $('lan-results');
     const panel = $('settings-connections');
+    const notice = 'homelan-lan';
     let admin = false, available = false, busy = false, loading = false;
     let defaultPort, expectedId, existing = null;
 
@@ -21,9 +22,10 @@
         try {
             const {settings} = await api('/api/lan/settings');
             defaultPort = settings.device_http_port;
+            ProjectNotice.clear(notice);
             if (!existing) fields.port.value = defaultPort;
         } catch(error) {
-            feedback.textContent = error.message;
+            ProjectNotice.error(error, {key:notice, passive:true});
         } finally {
             loading = false;
             update();
@@ -76,7 +78,8 @@
             }
             feedback.textContent = devices.length ? 'Выберите устройство или укажите адрес вручную.' : 'Устройства не найдены. Укажите адрес вручную.';
         } catch (error) {
-            feedback.textContent = error.message;
+            feedback.textContent = '';
+            ProjectNotice.error(error, {key:notice});
         } finally {
             busy = false;
             update();
@@ -88,7 +91,7 @@
         if (save.disabled) return;
         const invalid = form.querySelector('input:invalid');
         if (invalid) {
-            feedback.textContent = 'Проверьте IP, порт и ключ устройства.';
+            ProjectNotice.error('Проверьте IP, порт и ключ устройства.', {key:notice});
             invalid.focus();
             return;
         }
@@ -103,7 +106,7 @@
             feedback.textContent = device ? 'Подключение сохранено.' : 'Устройство добавлено.';
             void refresh(true);
         } catch(error) {
-            feedback.textContent = error.message;
+            ProjectNotice.error(error, {key:notice});
         } finally {
             busy = false;
             update();
@@ -119,7 +122,7 @@
             feedback.textContent = 'Подключение отозвано.';
             void refresh(true);
         } catch(error) {
-            feedback.textContent = error.message;
+            ProjectNotice.error(error, {key:notice});
         } finally {
             busy = false;
             update();

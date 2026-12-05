@@ -2,8 +2,12 @@
 window.PhotoNavigation=(()=>{
     let restoring=false,hub='';
     function url(view='photos',album='',file='',query=''){
-        const path=album?'/albums/'+encodeURIComponent(album):view==='photos'?'/':'/'+view;
-        const params=new URLSearchParams();if(file)params.set('file',file);if(query&&!window.PhotoPrivate?.known(album)&&!state.searchPrivate)params.set('q',query);if(album&&view!=='albums')params.set('section',view);
+        const path=album?'/albums/'+encodeURIComponent(album):'/';
+        const params=new URLSearchParams();
+        if(!album)params.set('view',view);
+        if(file)params.set('file',file);
+        if(query&&!window.PhotoPrivate?.known(album)&&!state.searchPrivate)params.set('q',query);
+        if(album&&view!=='albums')params.set('section',view);
         return path+(params.size?'?'+params:'');
     }
     function write(file='',replace=false){
@@ -31,12 +35,15 @@ window.PhotoNavigation=(()=>{
         try{
             if(document.getElementById('viewer').open)closeViewer();
             const parts=location.pathname.split('/').filter(Boolean),params=new URLSearchParams(location.search);
-            state.view=parts[0]==='albums'&&parts[1]?'albums':views[parts[0]]?parts[0]:'photos';state.album=parts[0]==='albums'&&parts[1]?decodeURIComponent(parts[1]):'';
+            const focus=params.get('file')||'';
+            state.album=parts[0]==='albums'&&parts[1]?decodeURIComponent(parts[1]):'';
+            const section=state.album?'albums':params.get('view');
+            state.view=Object.hasOwn(views,section)?section:'photos';
             if(state.album&&['photos','favorites','recent','trash'].includes(params.get('section')))state.view=params.get('section');
             state.query=(params.get('q')||'').trim();state.searchOrigin=null;state.searchPrivate=false;
             if(state.query){if(state.album||state.view!=='photos')state.searchOrigin={view:state.view,album:state.album};state.view='photos';state.album='';}
             state.selecting=false;state.selected.clear();document.getElementById('searchInput').value=state.query;
-            const focus=params.get('file')||'';await refresh(false,focus);
+            await refresh(false,focus);
             if(PhotoPrivate.known(state.album)){state.query='';document.getElementById('searchInput').value='';if(!PhotoPrivate.unlocked(state.album)&&!await PhotoPrivateUI.unlock(state.album))return;if(focus)await refresh(false,focus);}
             if(focus){if(photos.some(p=>p.id===focus))openViewer(focus);else failure(new Error('Файл недоступен или удалён'));}
         }finally{restoring=false;}

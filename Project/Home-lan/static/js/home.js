@@ -233,7 +233,9 @@
             (activeRoom?.name || 'Без комнаты').toLocaleUpperCase('ru-RU');
         $('room-settings').hidden = !rights.admin || !activeRoom || Boolean(query);
         $('home-empty').hidden = devices.length > 0;
-        window.HomeSettingsNavigation.empty($('home-empty'),query ? 'Устройства не найдены' : 'Устройств пока нет',query ? 'search' : 'all');
+        const empty = $('home-empty');
+        empty.classList.toggle('is-search',Boolean(query));
+        window.HomeSettingsNavigation.empty(empty,query ? 'НЕЧЕГО НЕ НАЙДЕНО' : 'Устройств пока нет',query ? 'search' : 'all');
         $('home-devices').replaceChildren(); controls = [];
         for (const device of devices) {
             const card = element('article', 'device-card'); card.dataset.device = device.id;

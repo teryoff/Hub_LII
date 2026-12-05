@@ -22,7 +22,7 @@ const mobile = matchMedia("(max-width: 700px)");
 const spinnerFrames = ["⠙", "⠸", "⠴", "⠦", "⠇", "⠋"];
 const menu = $("fileActions");
 const menuButtons = [...menu.querySelectorAll("button")];
-let roots = [], pins = [], defaultRoot = "", folder = null, entries = [];
+let roots = [], pins = [], folder = null, entries = [];
 let readOnly = false, savingPins = false, loading = false;
 let folderReady = false, matchingCount = 0;
 let listRenderRevision = 0;
@@ -89,7 +89,7 @@ function renderSidebar() {
             if (pin.isDir) await navigate(root, pin.path);
             else {
                 setSidebar(false);
-                await preview.open(root, {name:pin.name, path:pin.path, kind:pin.kind, extension:pin.extension});
+                await openPreview(root, {name:pin.name, path:pin.path, kind:pin.kind, extension:pin.extension});
             }
         }));
         const remove = button("pin-remove", "×", () => run(() => togglePin(pin)));
@@ -220,8 +220,9 @@ async function downloadPreviewFile(root, entry) {
     }
 }
 
-function showEmpty(text) {
+function showEmpty(text, search = false) {
     $("driveEmptyText").textContent = text;
+    $("driveEmpty").classList.toggle("is-search", search);
     $("driveEmpty").hidden = !text;
     $("driveFilePanel").hidden = Boolean(text);
 }
@@ -288,7 +289,7 @@ function renderEntries() {
     const query = $("driveSearch").value.trim().toLocaleLowerCase("ru");
     const root = folder.root;
     const matches = query ? entries.filter(entry => entry.name.toLocaleLowerCase("ru").includes(query)) : entries;
-    showEmpty(matches.length ? "" : query ? "НИЧЕГО НЕ НАЙДЕНО" : "ПАПКА ПУСТА");
+    showEmpty(matches.length ? "" : query ? "НЕЧЕГО НЕ НАЙДЕНО" : "ПАПКА ПУСТА", Boolean(query));
     matchingCount = matches.length;
     renderDiskCount(root);
     if (!matches.length) return;
@@ -341,7 +342,7 @@ async function renderSearch(term) {
         if (!done) throw new Error("Поиск прервался");
         const notice = reason === "limit" ? "Показаны первые 200 совпадений. Уточните запрос." :
             reason === "timeout" ? "Поиск остановлен по времени. Результаты могут быть неполными." : "";
-        if (!list.childElementCount) showEmpty(notice || "НИЧЕГО НЕ НАЙДЕНО");
+        if (!list.childElementCount) showEmpty(notice || "НЕЧЕГО НЕ НАЙДЕНО", !notice);
         else if (notice) {
             $("driveSearchStatus").textContent = notice;
             $("driveSearchStatus").hidden = false;
@@ -372,12 +373,11 @@ function filterFiles(immediate = false) {
     }, 300);
 }
 
-function folderUrl(root, path) {
-    const url = new URL(location.href);
-    url.searchParams.delete("view");
+function folderUrl(root, path, file = "") {
+    const url = new URL("/", location.origin);
     url.searchParams.set("root", root.id);
-    if (path) url.searchParams.set("path", path);
-    else url.searchParams.delete("path");
+    if (path || file) url.searchParams.set("path", path);
+    if (file) url.searchParams.set("file", file);
     return url;
 }
 
@@ -438,7 +438,6 @@ async function loadRoots() {
     roots.forEach(root => root.countRequest?.abort());
     roots = data.roots;
     readOnly = data.read_only;
-    defaultRoot = data.default_root;
     const locationRoot = roots.find(root => root.id === folder?.root.id);
     if (locationRoot) {
         folder.root = locationRoot;
@@ -446,25 +445,33 @@ async function loadRoots() {
         renderTools();
         roots.forEach(loadDiskCount);
     } else {
-        const opening = navigateFromUrl("replace");
+        const opening = navigateFromUrl();
         roots.forEach(loadDiskCount);
         await opening;
     }
 }
 
-async function navigateFromUrl(mode) {
+async function navigateFromUrl() {
+    const address = location.href;
     const query = new URLSearchParams(location.search);
-    if (query.get("view") === "disks") {
-        showDiskOverview();
+    const root = roots.find(root => root.id === query.get("root"));
+    const search = query.get("q") || "";
+    if (!root) {
+        showDiskOverview(search);
         return;
     }
-    const requested = roots.find(root => root.id === query.get("root"));
-    const root = requested || roots.find(root => root.id === defaultRoot) || roots[0];
-    if (root) await navigate(root, requested ? normalizePath(query.get("path")) : "", mode);
-    else showDiskOverview();
+    const path = normalizePath(query.get("path"));
+    const file = query.get("file");
+    preview.close(false);
+    $("driveSearch").value = search;
+    await navigate(root, path, null, true);
+    if (!file || address !== location.href || !folderReady || !sameFolder(folder, {root, path})) return;
+    const entry = entries.find(item => !item.is_dir && item.name === file);
+    if (entry) await preview.open(root, entry);
+    else report(new Error("Файл не найден"));
 }
 
-function showDiskOverview() {
+function showDiskOverview(search = "") {
     setSidebar(false);
     closeMenu();
     preview.close(false);
@@ -474,17 +481,44 @@ function showDiskOverview() {
     loading = folderReady = false;
     folder = null;
     entries = [];
-    $("driveSearch").value = "";
+    $("driveSearch").value = search;
     resetFileRows();
     main.scrollTop = 0;
     showEmpty(roots.length ? "ВЫБЕРИТЕ ДИСК" : "НЕТ ДОСТУПНЫХ ДИСКОВ");
     renderSidebar();
     renderPath();
     renderTools();
+    if (search) void filterFiles(true);
+}
+
+function openPreview(root, entry) {
+    const parts = entry.path.split("/");
+    parts.pop();
+    const path = parts.join("/");
+    const url = folderUrl(root, path, entry.name);
+    const search = $("driveSearch").value.trim();
+    if (search && sameFolder(folder, {root, path})) url.searchParams.set("q", search);
+    if (location.href !== url.href) {
+        if ($("drivePreview").hidden) history.pushState({drivePreview:true}, "", url);
+        else history.replaceState(history.state, "", url);
+    }
+    return preview.open(root, entry);
+}
+
+function closePreview() {
+    if (!preview.close()) return false;
+    if (history.state?.drivePreview) history.back();
+    else {
+        const url = new URL(location.href);
+        url.searchParams.delete("file");
+        if (!url.searchParams.get("path")) url.searchParams.delete("path");
+        history.replaceState(null, "", url);
+    }
+    return true;
 }
 
 function openEntry(root, entry) {
-    return entry.is_dir ? navigate(root, entry.path) : preview.open(root, entry);
+    return entry.is_dir ? navigate(root, entry.path) : openPreview(root, entry);
 }
 
 function closeMenu() {
@@ -627,7 +661,19 @@ $("driveHome").addEventListener("click", event => {
     if (location.href !== url) history.pushState(null, "", url);
     showDiskOverview();
 });
-$("driveSearch").oninput = () => filterFiles();
+function searchFromInput(immediate = false) {
+    const url = new URL(location.href);
+    const previous = url.searchParams.get("q") || "";
+    const search = $("driveSearch").value.trim();
+    if (search !== previous) {
+        if (search) url.searchParams.set("q", search);
+        else url.searchParams.delete("q");
+        const replace = url.searchParams.has("file") || Boolean(previous && search);
+        history[replace ? "replaceState" : "pushState"](history.state, "", url);
+    }
+    return filterFiles(immediate);
+}
+$("driveSearch").oninput = () => searchFromInput();
 $("driveSearchForm").onsubmit = event => {
     event.preventDefault();
     if (!folder?.path && searchTimer) void filterFiles(true);
@@ -636,7 +682,7 @@ $("driveSearchForm").onsubmit = event => {
 $("driveSearchClear").onclick = () => {
     const search = $("driveSearch");
     search.value = "";
-    void filterFiles(true);
+    void searchFromInput(true);
     search.focus();
 };
 const folderActions = $("folderActions");
@@ -662,11 +708,11 @@ $("uploadInput").onchange = () => {
 $("uploadInput").oncancel = () => { uploadTarget = null; };
 $("sidebarToggle").onclick = () => setSidebar(!sidebar.classList.contains("open"), true);
 $("sidebarBackdrop").onclick = () => setSidebar(false, true);
-$("closePreview").onclick = () => preview.close();
+$("closePreview").onclick = closePreview;
 main.addEventListener("scroll", closeMenu);
 mobile.addEventListener("change", () => setSidebar(false));
 window.addEventListener("resize", closeMenu);
-window.addEventListener("popstate", () => run(() => navigateFromUrl(null)));
+window.addEventListener("popstate", () => run(navigateFromUrl));
 document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || event.defaultPrevented || document.fullscreenElement ||
         $("drivePreview").querySelector("video")?.webkitDisplayingFullscreen ||
@@ -674,7 +720,7 @@ document.addEventListener("keydown", event => {
     if (sidebar.classList.contains("open")) {
         setSidebar(false, true);
         event.preventDefault();
-    } else if (preview.close()) event.preventDefault();
+    } else if (closePreview()) event.preventDefault();
 });
 
 setSidebar(false);

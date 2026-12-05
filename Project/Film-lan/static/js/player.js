@@ -340,9 +340,12 @@ function renderSidebarChrome() {
     return header;
 }
 
-function setEmptyState(text) {
+function setEmptyState(text, search = false) {
     if (!emptyState) return;
-    emptyState.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg><strong></strong>';
+    emptyState.classList.toggle("is-search", search);
+    const icon = search ? '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>'
+        : '<path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>';
+    emptyState.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg><strong></strong>';
     emptyState.querySelector("strong").textContent = text;
     emptyState.hidden = false;
     episodes.hidden = true;
@@ -1113,7 +1116,7 @@ async function loadSearch(query, restoreState = null, replaceHistory = false, ap
         searchOffset = offset + (data.episode_items || []).length;
         searchHasMore = Boolean(data.has_more) && searchOffset > offset;
         if (episodes.children.length) showEpisodeFeed();
-        else setEmptyState("Ничего не найдено");
+        else setEmptyState("НЕЧЕГО НЕ НАЙДЕНО", true);
         if (!append) requestAnimationFrame(() => { playerArea.scrollTop = Number(restoreState?.scrollTop) || 0; });
     } catch (error) {
         if (requestId !== browseRequestId || pageId !== pageRequestId || query !== searchQuery) return;

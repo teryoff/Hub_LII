@@ -7,6 +7,7 @@
     const result = get('updateResult');
     const resultText = get('updateResultText');
     const groups = [...panel.querySelectorAll('[data-update-kind]')];
+    const checkNotice = 'hub-update-check';
     const labels = {
         checked: 'Проверка завершена', installed: 'Обновление установлено', failed: 'Обновление прервано',
         rolled_back: 'Восстановлена предыдущая версия', rollback_failed: 'Требуется ручное восстановление',
@@ -65,9 +66,12 @@
             }));
         }
         get('updateJournal').hidden = data.entries.length === 0;
+        const checkError = data.source_error || (data.result === 'check_failed' ? 'Не удалось проверить репозиторий' : '');
+        if (checkError) ProjectNotice.error(checkError, {key:checkNotice, passive:true});
+        else ProjectNotice.clear(checkNotice);
         const progress = data.job === 'install' ? 'Установка и проверка запуска' : 'Проверка GitHub';
-        showResult(data.source_error || (data.busy ? progress :
-            labels[data.result] || (data.worker_ready ? '' : 'Системный процесс обновления недоступен')), !data.source_error && data.busy);
+        showResult(checkError ? '' : (data.busy ? progress :
+            labels[data.result] || (data.worker_ready ? '' : 'Системный процесс обновления недоступен')), !checkError && data.busy);
     }
 
     async function read(response) {
@@ -100,12 +104,19 @@
     async function request(url, data) {
         submitting = true;
         check.disabled = install.disabled = true;
-        if (url === '/api/update/check') showResult('Проверка GitHub', true);
+        const checking = url === '/api/update/check';
+        if (checking) {
+            ProjectNotice.clear(checkNotice);
+            showResult('Проверка GitHub', true);
+        }
         try {
             const headers = data ? {'Content-Type': 'application/json'} : {};
             await read(await fetch(url, {method: 'POST', headers, body: data ? JSON.stringify(data) : null}));
         } catch (error) {
-            showResult(error.message);
+            if (checking) {
+                showResult('');
+                ProjectNotice.error(error.message, {key:checkNotice});
+            } else showResult(error.message);
             schedule(3500);
             return;
         } finally {

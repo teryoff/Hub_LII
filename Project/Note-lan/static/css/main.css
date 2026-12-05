@@ -262,7 +262,9 @@ button{-webkit-user-select:none;user-select:none}
 
 .note-card:focus-visible{outline:1px solid rgba(255,255,255,.3);outline-offset:-2px}
 .note-dot{width:6px;height:6px;flex:none;margin:0 6px;border-radius:50%;background:#777}
-.notes-list-status{padding:14px 6px;color:var(--muted);text-align:center;font-size:11px}
+.notes-list-status:not([hidden]){display:grid;place-content:center;justify-items:center;gap:14px;min-height:96px;color:#9d9d9d;text-align:center}
+.notes-list-status strong{font-size:12px;font-weight:800}
+.notes-list-status svg{width:34px;height:34px;color:#666;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
 .document-actions .share-button[aria-pressed="true"]{color:#4bb886;border-color:#4bb886}
 .editor-actions[hidden]{display:none}
 #contentInput[contenteditable="false"]{caret-color:transparent}

@@ -44,9 +44,15 @@
         return decodeURIComponent(window.location.pathname.slice(1));
     }
 
+    function feedFromUrl() {
+        likedOnly = new URLSearchParams(location.search).get("view") === "favorites";
+        videos = likedOnly ? allVideos.filter(file => likes.has(file)) : allVideos.slice();
+    }
+
     function writePage(file, replace = false) {
-        const url = "/" + encodeURIComponent(file);
-        const method = replace || pageFile() === file ? "replaceState" : "pushState";
+        const url = "/" + encodeURIComponent(file) + (likedOnly ? "?view=favorites" : "");
+        if (url === location.pathname + location.search) return;
+        const method = replace ? "replaceState" : "pushState";
         history[method]({...history.state, ttPage: file}, "", url);
     }
 
@@ -56,18 +62,17 @@
         clearTimeout(navigationUnlockTimer);
         navigationLocked = false;
         feedShell.classList.remove("is-moving-next", "is-moving-previous");
-        const file = pageFile() || window.localStorage.getItem(LAST_VIDEO_KEY);
-        if (file && !videos.includes(file) && allVideos.includes(file)) {
-            likedOnly = false;
-            videos = allVideos.slice();
-        }
+        feedFromUrl();
+        const requestedFile = pageFile();
+        const file = requestedFile || window.localStorage.getItem(LAST_VIDEO_KEY);
         const index = videos.indexOf(file);
-        if (index < 0) {
+        if (requestedFile && index < 0 && !likedOnly) {
             stopCurrentMedia();
             setStatus("TIKTOK NOT FOUND");
+            updateLikeButtons();
             return;
         }
-        currentIndex = index;
+        currentIndex = Math.max(0, index);
         playCurrent({replaceHistory: true});
     }
 
@@ -263,6 +268,7 @@
             stopCurrentMedia();
             setStatus(likedOnly ? "NO LIKED TIKTOKS" : "NO TIKTOKS");
             updateLikeButtons();
+            writePage("", replaceHistory);
             return;
         }
 
@@ -385,7 +391,10 @@
         const index = videos.indexOf(activeFile);
         currentIndex = Math.max(0, index);
         if (index < 0) playCurrent();
-        else updateLikeButtons();
+        else {
+            updateLikeButtons();
+            writePage(activeFile);
+        }
     }
 
     async function toggleLikeCurrent() {
@@ -446,11 +455,11 @@
             allVideos = shuffle(Array.isArray(data.videos) ? data.videos.slice() : []);
             likes = new Set(Array.isArray(likesData.likes) ? likesData.likes : []);
             dislikes = new Set(Array.isArray(likesData.blacklist) ? likesData.blacklist : []);
-            videos = allVideos.slice();
+            feedFromUrl();
             const requestedFile = pageFile();
             const lastVideo = requestedFile || window.localStorage.getItem(LAST_VIDEO_KEY);
             const savedIndex = lastVideo ? videos.indexOf(lastVideo) : -1;
-            if (requestedFile && savedIndex < 0) {
+            if (requestedFile && savedIndex < 0 && !likedOnly) {
                 setStatus("TIKTOK NOT FOUND");
                 return;
             }

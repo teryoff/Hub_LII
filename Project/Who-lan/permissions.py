@@ -1,5 +1,8 @@
 """Права конкретного аккаунта на поиск и управление устройствами WhoLAN."""
-ACTIONS = ('scan', 'network_add', 'register', 'modify', 'delete', 'ping')
+NETLAN_ACTIONS = ('netlan_view', 'netlan_add', 'netlan_edit', 'netlan_delete',
+                  'netlan_diagnose', 'netlan_clear', 'netlan_export')
+LEGACY_REQUIRED = {'scan', 'register', 'modify', 'delete', 'ping'}
+ACTIONS = ('scan', 'network_add', 'register', 'modify', 'delete', 'ping', *NETLAN_ACTIONS)
 
 
 def normalize_who_permissions(value):
@@ -8,7 +11,7 @@ def normalize_who_permissions(value):
 
 
 def validate_who_permissions(value):
-    if (not isinstance(value, dict) or not set(ACTIONS) - {'network_add'} <= value.keys() <= set(ACTIONS)
+    if (not isinstance(value, dict) or not LEGACY_REQUIRED <= value.keys() <= set(ACTIONS)
             or any(type(item) is not bool for item in value.values())):
         raise ValueError('Некорректные права WhoLAN')
     return dict(value)

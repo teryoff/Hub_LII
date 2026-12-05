@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 from config_errors import JsonStructureError
 from .fields import Field, obj, text, boolean, array, complete, integer
+from .netlan import MAX_RESOURCES, RESOURCE, check_port
 
 def valid_ip(value):
     try: IPv4Address(value); return True
@@ -39,10 +40,17 @@ DOCUMENT = obj({
     'registered_devices':array(DEVICE, default=[]),
     'unregistered_devices':array(DEVICE, default=[]),
     'deleted_devices':array(DEVICE, default=[]),
+    'netlan': obj({'resources': array(RESOURCE, default=[], max_items=MAX_RESOURCES,
+                                      unique=lambda value: value['id'])}, default={}),
 })
 
 def prepare(value, path=Path('wholan.json')):
     data=complete(value,DOCUMENT,path)
+    for resource in data['netlan']['resources']:
+        try:
+            check_port(resource)
+        except ValueError as error:
+            raise JsonStructureError(f'Invalid config: {path.name} field netlan.resources: {error}') from None
     data['subnets'] = list(dict.fromkeys(map(normalize_subnet, data['subnets'])))
     devices=data['registered_devices']+data['unregistered_devices']
     by_ip={}

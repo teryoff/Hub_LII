@@ -2,6 +2,7 @@
     'use strict';
     const {api}=window.HomeLANUI, $=id=>document.getElementById(id);
     const list=$('alerts-list'),create=$('alerts-create'),feedback=$('alerts-feedback');
+    const panel=$('settings-alerts');
     const levels=[['info','Информация'],['warning','Предупреждение'],['danger','Опасность'],['critical','Критично']];
     let loaded=false,admin=false,loading=false;
     const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls||'';if(text)n.textContent=text;return n;};
@@ -26,15 +27,20 @@
         root.append(el('h3','',server.name),el('p','home-hint alerts-address',server.host+':'+server.port));
         const status=el('p','connection-status',server.installed?(server.enabled?'Отправка включена':'Отправка выключена'):'Не установлен');root.append(status);
         const actions=el('div','connection-actions');root.append(actions);
+        const notice='homelan-alerts-'+server.id;
         let busy=false,spinner=null,timer=null;
         async function run(work){
             if(busy)return;busy=true;root.dataset.state='busy';
+            const previousStatus=status.textContent;
             const controls=[...root.querySelectorAll('button,input')],states=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true);
             const frames=['⠙','⠸','⠴','⠦','⠇','⠋'];let frame=0;
             spinner=el('span','alerts-progress',frames[0]);status.replaceChildren(spinner,document.createTextNode(' Выполняется'));
             timer=setInterval(()=>{spinner.textContent=frames[frame=(frame+1)%frames.length];},130);
             try{await work();root.dataset.state='ready';}
-            catch(error){status.textContent=error.message;root.dataset.state='error';}
+            catch(error){
+                status.textContent=previousStatus;root.dataset.state='error';
+                ProjectNotice.error(server.name+' — '+error.message,{key:notice});
+            }
             finally{clearInterval(timer);spinner?.remove();busy=false;controls.forEach((c,i)=>c.disabled=states[i]);}
         }
         const checkVersion=button(actions,'ПРОВЕРИТЬ',()=>run(async()=>{
@@ -48,6 +54,7 @@
         enabled.disabled=!server.installed;
         const test=button(actions,'ТЕСТ',()=>run(async()=>{
             const {job}=await api('/api/alerts/servers/'+server.id+'/test','POST',{});
+            if(job.status==='failed')throw new Error(job.message);
             status.textContent=job.message;
         }));
         test.disabled=!server.installed;
@@ -88,7 +95,7 @@
         form.onsubmit=event=>{
             event.preventDefault();
             if(busy)return;
-            if(!fingerprint||!check.checked){status.textContent='Получите и подтвердите SSH-ключ';return;}
+            if(!fingerprint||!check.checked){ProjectNotice.error('Получите и подтвердите SSH-ключ',{key:notice});return;}
             const removing=mode==='remove';
             const body={ssh_port:Number(port.value),username:user.value,password:password.value,fingerprint};password.value='';
             run(async()=>{
@@ -100,11 +107,10 @@
                     await new Promise(resolve=>setTimeout(resolve,1000));
                     job=(await api('/api/alerts/install-jobs/'+encodeURIComponent(job.id))).job;
                 }
-                status.textContent=job.message;
-                if(job.status==='done')await refreshList();
+                if(job.status==='done'){status.textContent=job.message;await refreshList();}
                 else {
                     const message=job.status==='running'?'Истекло время ожидания операции с VPS':job.message;
-                    if(removing){await refreshList();feedback.textContent=message;}
+                    if(removing)await refreshList();
                     throw new Error(message);
                 }
             });
@@ -142,6 +148,6 @@
         document.querySelector('[data-settings-section="settings-alerts"]').hidden=!admin;
         $('alerts-add').disabled=!admin;
         if(!admin){loaded=false;list.replaceChildren();create.reset();create.hidden=true;}
-        else if(!loaded&&!loading)refreshList();
+        else if(!loaded&&!loading&&panel.classList.contains('is-active'))refreshList();
     }};
 })();

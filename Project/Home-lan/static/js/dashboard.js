@@ -14,7 +14,6 @@
         contact:['Двери и окна','door'], occupancy:['Движение','motion'],
         water_leak:['Протечка','water'], smoke:['Дым','air']
     };
-    const storageKey = 'homelan-room:' + account.id;
     const leakStorageKey = 'homelan-leak-ack:' + account.id;
     const houseRoom = '$house';
     const scenariosRoom = '$scenarios';
@@ -37,7 +36,7 @@
         canControl:(device, cap) => !!device && cap.writable && !cap.event_only && allowed(device, cap),
         send:(deviceId, capabilityId, value) => sendValue(deviceId, capabilityId, value)
     });
-    try { selected = localStorage.getItem(storageKey); } catch (_) {}
+    selected = roomFromUrl();
     try {
         const entries = JSON.parse(localStorage.getItem(leakStorageKey) || '[]');
         for (const [key, time] of entries) if (typeof key === 'string' && Number.isFinite(time)) leakAcks.set(key, time);
@@ -128,6 +127,16 @@
         const root = node('div', 'empty'); root.append(icon('home'), node('strong', '', title));
         return root;
     }
+    function roomFromUrl() {
+        const params = new URLSearchParams(location.search);
+        if (params.get('view') === 'scenarios') return scenariosRoom;
+        return params.get('room') ?? houseRoom;
+    }
+    function roomUrl(id) {
+        if (id === houseRoom) return '/';
+        const params = id === scenariosRoom ? {view:'scenarios'} : {room:id};
+        return '/?' + new URLSearchParams(params);
+    }
     function mountRooms() {
         rooms = snapshot.rooms.map(room => ({id:room.id, name:room.name}));
         if (snapshot.devices.some(d => !d.room_id)) rooms.push({id:'', name:'Без комнаты'});
@@ -136,7 +145,7 @@
         const dock = $('room-tabs'), scrollLeft = dock.scrollLeft; dock.replaceChildren();
         rooms.forEach(room => {
             const roomIcon = room.id === houseRoom ? 'home' : room.id === scenariosRoom ? 'scenarios' : null;
-            const button = node('button', 'room-tab'); button.type = 'button';
+            const button = node('a', 'room-tab'); button.href = roomUrl(room.id);
             button.dataset.room = room.id;
             if (roomIcon) {
                 button.classList.add('room-icon-tab');
@@ -149,10 +158,12 @@
             }
             button.classList.toggle('active', room.id === selected);
             if (room.id === selected) button.setAttribute('aria-current', 'page');
-            button.addEventListener('click', () => {
+            button.addEventListener('click', event => {
+                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
                 if (dragged) return;
+                if (location.href !== button.href) history.pushState(null, '', button.href);
                 selected = room.id;
-                try { localStorage.setItem(storageKey, selected); } catch (_) {}
                 signature = ''; render();
                 $('room-tabs').querySelector('[aria-current]')?.scrollIntoView({block:'nearest', inline:'center', behavior:'smooth'});
                 window.scrollTo({top:0, behavior:'smooth'});
@@ -848,12 +859,17 @@
         if (rooms.length < 2 || dragged) return false;
         const current = rooms.findIndex(room => room.id === selected);
         const next = (current + direction + rooms.length) % rooms.length;
-        const button = dock.querySelectorAll('button')[next];
+        const button = dock.querySelectorAll('.room-tab')[next];
         if (!button) return false;
         button.click();
         if (keepFocus) dock.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
         return true;
     }
+    window.addEventListener('popstate', () => {
+        selected = roomFromUrl();
+        signature = '';
+        render();
+    });
     document.addEventListener('keydown', event => {
         if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.repeat ||
             event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.isComposing) return;

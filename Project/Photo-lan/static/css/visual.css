@@ -21,6 +21,8 @@
 }
 .toolbar{min-height:32px;gap:12px;margin-bottom:12px;padding-bottom:0}
 .toolbar h1{line-height:normal}
+.search-empty{margin-block-start:-4px}
+@media(max-width:768px){.search-empty{margin-block-start:-2px}}
 .toolbar-actions{min-width:0;flex-wrap:wrap;justify-content:flex-end}
 .toolbar-actions .ui-button{min-height:28px}
 @media(hover:hover) and (pointer:fine){
@@ -34,6 +36,7 @@
 .album-choice{min-width:0;gap:8px}
 .album-choice>span:not(.check){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:700px){
+ .search-empty{margin-block-start:2px}
  .album-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
  .photo-nav-heading{min-height:34px}
  .toolbar{display:grid;grid-template-columns:minmax(0,max-content) minmax(12px,1fr) auto auto;grid-template-rows:minmax(34px,auto);gap:8px}
@@ -153,12 +156,12 @@ button:focus-visible,a:focus-visible{outline:none}
  .audio-player>#audioArtist{bottom:68px}
  .viewer .filmstrip{display:none!important}
  .viewer-toolbar{height:auto;min-height:58px;padding:12px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
- .viewer-title{flex:1 0 calc(100% - 42px);width:calc(100% - 42px);max-width:calc(100% - 42px);margin-right:42px}
+ .viewer-title{flex:0 0 100%}
  .viewer-title strong{max-width:none;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.35}
  .viewer-title span{white-space:normal;overflow-wrap:anywhere}
- .viewer-actions{display:flex;margin-left:0;gap:8px}
+ .viewer-actions{display:flex;flex:0 0 100%;margin-left:0;gap:8px}
  .viewer .viewer-actions .icon-button{display:inline-flex}
- .viewer .viewer-actions .viewer-close{position:absolute;top:12px;right:10px;width:30px;min-width:30px;height:30px;min-height:30px;margin:0}
+ .viewer .viewer-actions .viewer-close{width:30px;min-width:30px;height:30px;min-height:30px;margin-left:auto}
  .viewer .viewer-back{display:none}
  .media-controls{left:8px;right:8px;bottom:24px;padding:2px 0;gap:8px;min-height:28px}
  #mediaTime{font-size:10px;min-width:86px}

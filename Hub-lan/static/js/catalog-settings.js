@@ -15,10 +15,12 @@
     for (const card of document.querySelectorAll('[data-catalog]')) {
         const service = card.dataset.catalog;
         const music = service === 'musiclan';
-        const endpoint = music ? '/api/music/catalog' : `/api/video/${service}/catalog`;
         const scan = card.querySelector('[data-catalog-scan]');
+        const endpoint = !scan ? `/api/catalogs/${service}/size`
+            : music ? '/api/music/catalog' : `/api/video/${service}/catalog`;
         const refresh = card.querySelector('[data-catalog-refresh]');
         const status = card.querySelector('[role="status"]');
+        const title = card.querySelector('.card-title').textContent.trim();
         let timer;
         let busy = false;
         let running = false;
@@ -31,43 +33,52 @@
             if (status.textContent !== text) status.textContent = text;
         }
 
-        async function update(method = 'GET') {
+        function showError(message, passive) {
+            show('error', '');
+            ProjectNotice.error(`${title} · ${message}`, {key:status.id, passive});
+        }
+
+        async function update(method = 'GET', passive = true) {
             if (busy) return;
             clearTimeout(timer);
             busy = true;
-            scan.disabled = refresh.disabled = true;
+            refresh.disabled = true;
+            if (scan) scan.disabled = true;
             try {
                 const response = await fetch(endpoint, {method, cache:'no-store', signal:AbortSignal.timeout(8000)});
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.error || 'Не удалось получить состояние каталога');
-                running = data.status === 'running';
+                running = Boolean(scan && data.status === 'running');
+                if (data.status !== 'error') ProjectNotice.clear(status.id);
                 if (running) {
                     show('running', 'Сканирование каталога');
                 } else if (data.status === 'error') {
-                    show('error', music
-                        ? 'ОШИБКА СКАНИРОВАНИЯ · ПОДРОБНОСТИ В ЛОГАХ MUSICLAN'
-                        : 'ОШИБКА СКАНИРОВАНИЯ · ПРЕЖНИЙ КАТАЛОГ СОХРАНЁН · ПОДРОБНОСТИ В ЛОГАХ');
-                } else {
+                    showError(music
+                        ? 'Ошибка сканирования. Подробности в логах MusicLAN.'
+                        : 'Ошибка сканирования. Прежний каталог сохранён. Подробности в логах.', passive);
+                } else if (scan) {
                     const items = music ? `ТРЕКОВ: ${Number(data.tracks) || 0}` : `ВИДЕО: ${Number(data.videos) || 0}`;
                     show('ready', `${items} · ПАПОК: ${Number(data.folders) || 0} · РАЗМЕР: ${formatCatalogSize(data.catalog_size_bytes)}`);
+                } else {
+                    show('ready', `РАЗМЕР: ${formatCatalogSize(data.catalog_size_bytes)}`);
                 }
             } catch (error) {
                 if (!running) {
-                    show('error', 'НЕТ ДАННЫХ О КАТАЛОГЕ');
-                    ProjectNotice.error(error.message, {key:status.id});
+                    const reason = ProjectNotice.normalize(error);
+                    showError(reason ? `Нет данных о каталоге. ${reason}` : 'Нет данных о каталоге.', passive);
                 }
                 // POST может выполниться, даже если ответ потерялся. Перед повтором проверяем состояние.
                 if (method === 'POST' && !running) timer = setTimeout(update, 1500);
             } finally {
                 if (running) timer = setTimeout(update, 1500);
                 busy = false;
-                scan.disabled = running;
+                if (scan) scan.disabled = running;
                 refresh.disabled = false;
             }
         }
 
-        scan.onclick = () => update('POST');
-        refresh.onclick = () => update();
+        if (scan) scan.onclick = () => update('POST', false);
+        refresh.onclick = () => update('GET', false);
         window.addEventListener('pagehide', () => clearTimeout(timer));
         window.addEventListener('pageshow', event => { if (event.persisted) update(); });
         update();

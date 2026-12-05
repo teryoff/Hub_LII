@@ -5,7 +5,7 @@ from threading import BoundedSemaphore, Event, Thread
 import time
 
 sys.path.append(str(Path(__file__).resolve().parents[2]/'Common'))
-from flask import Flask, g, jsonify, render_template, request, send_file, Response
+from flask import Flask, g, jsonify, render_template, request, send_file, Response, abort
 from werkzeug.exceptions import HTTPException
 from common_config import get_service_port, get_service_title, install_flask_error_logging
 from service_auth import install_service_auth
@@ -78,14 +78,10 @@ def create_app(store=None):
         log_event(SERVICE_ID,action,f'album={album} photo={photo}',request.remote_addr or 'LOCAL')
 
     @app.get('/')
-    @app.get('/photos')
-    @app.get('/albums')
     @app.get('/albums/<album_id>')
-    @app.get('/shared')
-    @app.get('/favorites')
-    @app.get('/recent')
-    @app.get('/trash')
     def index(album_id=None):
+        if album_id is None and request.args.get('view','photos') not in {'photos','albums','shared','favorites','recent','trash'}:
+            abort(404)
         return render_template('index.html',page_title=get_service_title(SERVICE_ID,'ФОТОГРАФИИ'),
                                can_download=action_allowed(g.account, 'photo_download'),
                                cover_limit=store.config()['max_cover_upload_mb'],

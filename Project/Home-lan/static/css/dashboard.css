@@ -138,7 +138,7 @@ img.device-icon { object-fit:contain; border-radius:5px; }
 .scenario-device .device-name { margin-top:auto; padding-top:24px; }
 .scenario-device .device-state { white-space:normal; text-align:right; }
 .room-dock { position:fixed; z-index:10; bottom:max(25px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); padding:6px; display:flex; align-items:center; gap:5px; border:1px solid rgba(255,255,255,.17); border-radius:25px; background:rgba(24,32,39,.65); backdrop-filter:blur(35px) saturate(140%); box-shadow:0 12px 38px rgba(0,0,0,.2); max-width:calc(100% - 28px); }
-.room-tab { display:block; border:0; background:none; padding:12px 19px; border-radius:20px; white-space:nowrap; font-size:12px; font-weight:550; color:rgba(255,255,255,.65); transition:color .2s,background .2s; flex:none; }
+.room-tab { display:block; border:0; background:none; padding:12px 19px; border-radius:20px; white-space:nowrap; text-decoration:none; font-size:12px; font-weight:550; color:rgba(255,255,255,.65); transition:color .2s,background .2s; flex:none; }
 .room-tab.room-icon-tab { --room-icon-size:14px; display:grid; place-items:center; width:calc(3 * var(--room-icon-size)); padding-inline:0; }
 .room-icon-tab svg { width:var(--room-icon-size); height:var(--room-icon-size); }
 .room-tab.active { background:rgba(255,255,255,.14); box-shadow:inset 0 1px 0 rgba(255,255,255,.07); color:white; }

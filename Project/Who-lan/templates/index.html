@@ -6,12 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="/static/icons/who.ico">
     <title>{{ page_title }}</title>
-    <link rel="stylesheet" href="/static/css/header.css?v=20261104-who-polish">
+    <link rel="stylesheet" href="/static/css/header.css?v=37.75">
     <link rel="stylesheet" href="/static/css/main.css?v=37.32">
-    <link rel="stylesheet" href="/static/css/who-sidebar.css?v=37.44">
+    <link rel="stylesheet" href="/static/css/who-sidebar.css?v=37.61">
+    {% if who_permissions.netlan_view %}
+    <link rel="stylesheet" href="/static/css/netlan.css?v=37.75">
+    {% endif %}
     <script src="/static/js/resilient-fetch.js"></script>
     
-    <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
+    <script src="/static/js/service-auth.js?v=37.61"></script>
     <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
     <script src="/static/js/notice.js?v=20261106-session-notice"></script>
 </head>
@@ -22,7 +25,15 @@
             <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
             <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
             <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
-            <a class="breadcrumb-link breadcrumb-current" href="/">WHOLAN</a>
+            <a id="whoCrumb" class="breadcrumb-link breadcrumb-current" href="/">WHOLAN</a>
+            <span id="whoViewSeparator" class="breadcrumb-separator" aria-hidden="true" hidden>&rsaquo;</span>
+            <span id="whoViewCrumb" class="breadcrumb-current" aria-current="page" hidden></span>
+            {% if who_permissions.netlan_view %}
+            <span class="breadcrumb-separator" data-netlan-crumb aria-hidden="true" hidden>&rsaquo;</span>
+            <a id="netlanOverviewCrumb" class="breadcrumb-link" data-netlan-crumb href="/?view=netlan" hidden>Ресурсы</a>
+            <span class="breadcrumb-separator" data-netlan-resource-crumb aria-hidden="true" hidden>&rsaquo;</span>
+            <span id="netlanResourceCrumb" class="breadcrumb-current" data-netlan-resource-crumb aria-current="page" hidden><span></span></span>
+            {% endif %}
         </nav>
         <button title="Открыть или закрыть меню" id="whoMenuToggle" class="ui-button who-menu-toggle" type="button" aria-label="Открыть меню" aria-controls="whoSidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     </header>
@@ -38,11 +49,20 @@
                 {% endif %}
             </div>
             <nav id="networkNav" class="who-nav-list" aria-label="Подсети"></nav>
+            {% if who_permissions.netlan_view %}
+            <div class="who-nav-heading who-nav-section">
+                <h2>МОНИТОРИНГ</h2>
+                {% if who_permissions.netlan_add %}
+                <button id="netlanAdd" class="ui-button who-add-network" type="button" aria-label="Добавить ресурс" title="Добавить ресурс">+</button>
+                {% endif %}
+            </div>
+            <nav id="netlanNav" class="who-nav-list" aria-label="Мониторинг"></nav>
+            {% endif %}
             <div class="who-sidebar-bottom">
                 <label class="who-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="whoSearch" type="search" placeholder="Поиск устройств" aria-label="Поиск устройств" maxlength="200"><button title="Очистить поиск" id="whoSearchClear" type="button" aria-label="Очистить поиск" hidden>×</button></label>
             </div>
         </aside>
-        <section class="devices-section">
+        <section id="whoDevicesView" class="devices-section">
             <div class="who-view-heading">
                 <h1 id="whoViewTitle">УСТРОЙСТВА</h1>
                 {% if who_permissions.scan %}
@@ -56,6 +76,7 @@
                 <div class="empty-state"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><strong>Загрузка устройств…</strong></div>
             </div>
         </section>
+        {% if who_permissions.netlan_view %}{% include 'netlan.html' %}{% endif %}
 
     </main>
     <div id="whoSidebarBackdrop" class="who-sidebar-backdrop"></div>
@@ -70,7 +91,6 @@
                 <label>ПОДСЕТЬ /24
                     <input id="networkPrefix" name="subnet" placeholder="192.168.69" maxlength="32" autocomplete="off" required autofocus>
                 </label>
-                <div id="networkError" class="dialog-error" role="alert" hidden></div>
                 <div class="dialog-actions"><button class="ui-button" type="submit">ДОБАВИТЬ</button></div>
             </div>
         </form>
@@ -143,7 +163,11 @@
         </section>
     </div>
 
-    <script src="/static/js/who-navigation.js?v=37.35"></script>
-    <script src="/static/js/main.js?v=37.35"></script>
+    {% if who_permissions.netlan_view %}
+    <script src="/static/js/netlan-charts.js?v=37.60"></script>
+    <script src="/static/js/netlan.js?v=37.75"></script>
+    {% endif %}
+    <script src="/static/js/who-navigation.js?v=37.80"></script>
+    <script src="/static/js/main.js?v=37.77"></script>
 </body>
 </html>

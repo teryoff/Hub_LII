@@ -198,6 +198,8 @@ button:focus-visible, .file-actions button:focus-visible { outline: 1px solid #9
 button.file-more { font-size: 15px; }
 .drive-empty, .preview-message { display: grid; justify-items: center; gap: 14px; color: var(--soft); text-align: center; }
 .drive-empty { flex: 1 1 auto; min-height: 120px; place-content: center; padding: 24px; }
+.drive-empty.is-search { flex:none; min-height:55vh; margin-block-start:-4px; padding:0; }
+@media(max-width:700px) { .drive-empty.is-search { margin-block-start:0; } }
 :is(.drive-empty, .preview-message) svg { width: 34px; height: 34px; color: #666; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 :is(.drive-empty, .preview-message) strong { font-size: 12px; font-weight: 800; overflow-wrap: anywhere; }
 .file-actions {
@@ -234,6 +236,8 @@ button.file-more { font-size: 15px; }
     button.file-more:hover:not(:disabled) { transform: none; }
 }
 
+.drive-empty:not(.is-search) > .drive-empty-search,
+.drive-empty.is-search > svg:not(.drive-empty-search) { display:none; }
 .drive-main:has(> .drive-preview:not([hidden])) > :is(.file-panel, .drive-empty) { display: none; }
 .drive-main:has(> .drive-preview:not([hidden])) :is(#folderActions, #uploadFiles) { display: none; }
 .drive-preview {

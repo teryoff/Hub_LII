@@ -12,6 +12,7 @@ import tempfile
 import time
 from pathlib import Path
 from typing import Any
+from uuid import NAMESPACE_URL, uuid4, uuid5
 from config_errors import JsonStructureError, ConfigReadError
 from log_storage import append_limited_log
 from schemas.registry import apply_document, apply_section
@@ -30,6 +31,7 @@ LOG_FILE = CONFIG_DIR / "log.txt"
 SETTINGS_FILE = CONFIG_DIR / "settings.json"
 DRIVELAN_CONFIG_FILE = CONFIG_DIR / "drivelan.json"
 WHOLAN_CONFIG_FILE = CONFIG_DIR / "wholan.json"
+NETLAN_CATALOG_DIR = CONFIG_DIR / "netlan_catalog"
 INFOLAN_CONFIG_FILE = CONFIG_DIR / "infolan.json"
 INFOLAN_CATALOG_DIR = CONFIG_DIR / "infolan_catalog"
 INFOLAN_DISK_HEALTH_FILE = INFOLAN_CATALOG_DIR / "infolan_disk_health.json"
@@ -634,6 +636,10 @@ def _site_category(site: dict[str, Any]) -> str:
     return str(site.get("category") or "").strip()
 
 
+def _initial_category_id(name: str) -> str:
+    return uuid5(NAMESPACE_URL, "HUB_LII/category/" + name).hex
+
+
 def update_site_category(name: str, *, site_id: str | None = None) -> dict[str, Any]:
     if site_id is None or name != "":
         name = _category_name(name)
@@ -646,6 +652,7 @@ def update_site_category(name: str, *, site_id: str | None = None) -> dict[str, 
             if name in known:
                 raise ValueError("Категория уже существует")
             categories.append(name)
+            data.setdefault("category_ids", {})[name] = uuid4().hex
             return
         site = next((site for site in sites if site["id"] == site_id and site.get("enabled", True)), None)
         if site is None:
@@ -680,6 +687,10 @@ def edit_site_category(previous: str, name: str | None = None) -> dict[str, Any]
             return
         if name is not None and (name in categories or any(_site_category(site) == name for site in sites)):
             raise ValueError("Категория уже существует")
+        ids = data.setdefault("category_ids", {})
+        category_id = ids.pop(previous, _initial_category_id(previous))
+        if name is not None:
+            ids[name] = category_id
         if previous in categories:
             index = categories.index(previous)
             if name is None:
@@ -695,7 +706,7 @@ def edit_site_category(previous: str, name: str | None = None) -> dict[str, Any]
     return update_sites_data(update)
 
 
-def load_sites() -> list[dict[str, Any]]:
+def load_sites(*, include_category_ids: bool = False) -> list[dict[str, Any]]:
     data = load_sites_data()
     validation = validate_sites(sites_data=data, check_locations=False)
     if not validation["ok"]:
@@ -703,6 +714,12 @@ def load_sites() -> list[dict[str, Any]]:
             "Invalid sites.json: " + "; ".join(validation["errors"])
         )
     sites = data["sites"]
+    if include_category_ids:
+        ids = data.get("category_ids", {})
+        for site in sites:
+            category = _site_category(site)
+            if category:
+                site["category_id"] = ids.get(category, _initial_category_id(category))
     return sites
 
 
@@ -782,6 +799,11 @@ def validate_sites(
         names = [_category_name(name) for name in categories]
         if names != categories or len(set(names)) != len(names):
             raise RuntimeError("sites.json field 'categories' must contain unique, trimmed names")
+        ids = sites_data.get("category_ids", {})
+        if (not isinstance(ids, dict)
+                or any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{32}", value) for value in ids.values())
+                or len(set(ids.values())) != len(ids)):
+            raise RuntimeError("sites.json field 'category_ids' must contain unique category IDs")
     except Exception as error:
         result["ok"] = False
         result["errors"].append(str(error))

@@ -58,6 +58,7 @@ from common_config import install_flask_error_logging
 from audit_logging import log_event, log_service_started
 from modules.auth import COOKIE_NAME, install_auth
 from modules.login_status import install_login_status
+from modules.catalog_info import DIRECTORY_CATALOGS, install_directory_catalog_routes
 from modules.music_catalog import install_music_catalog_routes
 from modules.video_catalog import install_video_catalog_routes
 from modules.board import install_board_routes
@@ -157,12 +158,12 @@ def prepare_site_for_api(site, local_ip):
 def public_site_fields(site):
     if g.account["is_admin"]:
         return site
-    keys = {"id", "name", "title", "description", "category", "icon", "icon_url", "host", "port", "url"}
+    keys = {"id", "name", "title", "description", "category", "category_id", "icon", "icon_url", "host", "port", "url"}
     return {key: value for key, value in site.items() if key in keys}
 
 
-def visible_sites():
-    sites = load_sites()
+def visible_sites(*, include_category_ids=False):
+    sites = load_sites(include_category_ids=include_category_ids)
     if g.account["is_admin"]:
         return sites
     allowed = g.account["allowed_services"]
@@ -357,6 +358,7 @@ except Exception as _theme_error:
 # Конец подключения необязательной темы.
 install_auth(app)
 install_login_status(app, load_sites, is_site_running)
+install_directory_catalog_routes(app)
 install_music_catalog_routes(app)
 install_video_catalog_routes(app)
 install_board_routes(app)
@@ -419,7 +421,7 @@ def index():
 @app.route("/api/sites")
 def api_sites():
 
-    sites = visible_sites()
+    sites = visible_sites(include_category_ids=True)
 
     local_ip = get_server_ip()
 
@@ -1142,9 +1144,10 @@ def page_not_found(error):
 
 @app.route("/settings")
 def settings_page():
-
     return render_template(
-        "settings.html"
+        "settings.html",
+        page_title=get_service_title(f"{SERVICE_ID}_settings", "HUB SETTINGS"),
+        directory_catalogs=[(key, title, icon, False) for key, (title, icon, _) in DIRECTORY_CATALOGS.items()],
     )
 
 def delayed_autostart_sites():

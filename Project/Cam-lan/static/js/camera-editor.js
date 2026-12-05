@@ -9,6 +9,7 @@
     const confirmOverlay = document.getElementById("cameraConfirmOverlay");
     const confirmText = document.getElementById("cameraConfirmText");
     const rights = JSON.parse(document.getElementById('cameraPermissions').textContent);
+    const navigation = window.CamLANNavigation;
     let config = null;
     let confirmResolver = null;
     const detection = document.getElementById('ipCameraDetection');
@@ -182,12 +183,19 @@
 
     function closeEditor() {
         overlay.hidden = true;
+        if (!confirmOverlay.hidden) closeConfirmation(false);
         document.body.style.overflow = "";
         formSection.hidden = true;
+        navigation.closed('settings');
     }
 
-    document.addEventListener("camlan:open-settings", () => openEditor(false));
-    document.getElementById("openCameraSettings").addEventListener("click", () => openEditor(false));
+    function showEditor() {
+        navigation.open('settings');
+        openEditor();
+    }
+    navigation.register('settings', () => { openEditor(); return true; }, closeEditor);
+    document.addEventListener("camlan:open-settings", showEditor);
+    document.getElementById("openCameraSettings").addEventListener("click", showEditor);
     document.getElementById("closeCameraEditor").addEventListener("click", closeEditor);
     document.getElementById("newIpCamera").addEventListener("click", () => showForm());
     document.getElementById("cancelIpCamera").addEventListener("click", () => { formSection.hidden = true; });

@@ -103,7 +103,7 @@
     function saveState(){
         window.MusicLibraryBreadcrumbs.render({
             section:rememberedState.section,
-            label:rememberedState.section==='search'?'Поиск':sectionLabel(rememberedState.section),
+            label:rememberedState.section==='search'?'ПОИСК':sectionLabel(rememberedState.section),
             folder:normalizePath(rememberedState.previewFolder),
             folderLabel:rememberedState.previewFolder === FAVORITE_TRACKS_FOLDER ? FAVORITE_TRACKS_LABEL : routes.folder_labels?.[rememberedState.previewFolder] || '',
             root:normalizePath(routes.roots[rememberedState.section]),
@@ -352,11 +352,15 @@
         status.className = `music-library-status ${className || ""}`.trim();
         const title = document.createElement('strong');
 
-        status.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M12 7h4"/></svg>';
         const loading = className === 'is-loading';
+        const noResults = className === 'is-no-results' || (activeSection === 'search' && !loading && className !== 'is-unavailable');
+        status.classList.toggle('is-search-empty', noResults);
+        const icon = noResults ? '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>'
+            : '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M12 7h4"/>';
+        status.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">' + icon + '</svg>';
         title.textContent = loading ? (message.includes('СКАНИРОВАНИЕ') ? 'Сканирование музыки' : 'Загрузка музыки')
             : className === 'is-unavailable' ? 'Музыка недоступна'
-            : className === 'is-no-results' || activeSection === 'search' ? 'Ничего не найдено' : 'Музыки пока нет';
+            : noResults ? 'НЕЧЕГО НЕ НАЙДЕНО' : 'Музыки пока нет';
         status.append(title);
         return status;
     }
@@ -1146,7 +1150,7 @@
                 statusTarget.replaceChildren();
             }
 
-            title.textContent = String(payload.title || "MUSICLAN");
+            title.textContent = section === 'search' ? 'ПОИСК' : String(payload.title || "MUSICLAN");
             activeScope = payload.scope || null;
             const items = Array.isArray(payload.items) ? payload.items : [];
             content.classList.toggle("is-track-list",!folderPreviewOpen && isTrackListSection(section));
@@ -1309,7 +1313,7 @@
         rememberedState = {section:'search',query:searchQuery};
         saveState();
         setPanelView();
-        title.textContent = 'Поиск';
+        title.textContent = 'ПОИСК';
         panel.scrollTop = 0;
         navigation.forEach(button => button.classList.remove('is-active'));
         loadPage(true);

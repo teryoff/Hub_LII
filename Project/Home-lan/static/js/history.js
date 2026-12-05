@@ -4,6 +4,7 @@
     const section = $('device-history'), filter = $('history-device');
     const feedback = $('history-feedback'), list = $('history-events'), empty = $('history-empty');
     const more = $('history-more'), reload = $('history-reload');
+    const notice = 'homelan-device-history';
     const statuses = {online:'На связи', offline:'Не в сети', stale:'Показания устарели',
         unknown:'Состояние неизвестно', unavailable:'Адаптер не подключён', disabled:'Отключено'};
     const valueText = value => typeof value === 'boolean' ? (value ? 'Вкл' : 'Выкл')
@@ -25,6 +26,7 @@
             more.hidden = true;
         }
         more.disabled = reload.disabled = true;
+        ProjectNotice.clear(notice);
         feedback.textContent = 'Загрузка…';
         const query = new URLSearchParams({device_id:filter.value, limit:50});
         if (before) query.set('before', before);
@@ -44,11 +46,14 @@
             before = data.next_before;
             more.hidden = !before;
             empty.hidden = list.childElementCount > 0 || Boolean(data.error);
-            feedback.textContent = data.error || '';
+            if (data.error) ProjectNotice.error(data.error, {key:notice});
         } catch (error) {
-            if (token === sequence) feedback.textContent = error.message;
+            if (token === sequence) ProjectNotice.error(error, {key:notice});
         } finally {
-            if (token === sequence) more.disabled = reload.disabled = false;
+            if (token === sequence) {
+                feedback.textContent = '';
+                more.disabled = reload.disabled = false;
+            }
         }
     }
     section.addEventListener('toggle', () => {

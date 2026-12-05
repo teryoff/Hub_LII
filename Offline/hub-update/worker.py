@@ -185,6 +185,8 @@ class Worker:
                 recovery = get(db, 'transaction')
             if recovery:
                 self.rollback(recovery)
+            elif job['type'] == 'check':
+                self.complete('check_failed', 'Не удалось проверить репозиторий')
             else:
                 self.complete('failed', 'Обновление остановлено до замены файлов')
         return False

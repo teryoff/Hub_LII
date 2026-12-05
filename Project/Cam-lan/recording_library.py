@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from hashlib import sha256
 from pathlib import Path
 import re
 
@@ -38,7 +39,7 @@ def list_recordings(*, camera_ids=None) -> list[dict[str, object]]:
         return []
 
     camera_names = [
-        (_safe_camera_name(camera.get("name")), str(camera.get("name") or "CAMERA"))
+        (_safe_camera_name(camera.get("name")), camera['id'])
         for camera in config.get("ip_cameras", [])
         if isinstance(camera, dict)
     ]
@@ -62,13 +63,14 @@ def list_recordings(*, camera_ids=None) -> list[dict[str, object]]:
         except OSError:
             continue
         stem = path.stem
-        camera_name = by_id.get(camera_id) or next(
-            (name for prefix, name in camera_names if stem == prefix or stem.startswith(prefix + "_")),
-            "OTHER",
-        )
+        legacy_camera = next((identity for prefix, identity in camera_names
+                              if stem == prefix or stem.startswith(prefix + "_")), None)
+        camera_name = by_id.get(camera_id) or by_id.get(legacy_camera) or "OTHER"
         recordings.append({
+            "id": sha256(path.name.encode('utf-8')).hexdigest(),
             "name": path.name,
             "camera": camera_name,
+            "camera_id": camera_id or legacy_camera or "other",
             "size": stat.st_size,
             "modified": datetime.fromtimestamp(stat.st_mtime).isoformat(timespec="seconds"),
         })

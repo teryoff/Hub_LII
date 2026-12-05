@@ -51,7 +51,7 @@
     <aside id="hubSidebar" class="hub-sidebar">
         <div class="hub-heading"><h2>HUB</h2></div>
         <nav id="hubNav" class="hub-nav" aria-label="Категории сервисов">
-            <button class="hub-nav-item" type="button" data-filter="all" aria-pressed="true">Все сервисы</button>
+            <a class="hub-nav-item" href="/" data-filter="all" aria-current="page">Все сервисы</a>
         </nav>
         {% if g.account.is_admin or not g.account.logout_disabled %}
         <div class="hub-sidebar-footer">
@@ -83,7 +83,7 @@
     </main>
 </div>
     <script src="{{ url_for('static', filename='js/card-icons.js') }}?v=37.16"></script>
-    <script src="{{ url_for('static', filename='js/app.js', v='37.47') }}"></script>
+    <script src="{{ url_for('static', filename='js/app.js', v='37.85') }}"></script>
 
 </body>
 

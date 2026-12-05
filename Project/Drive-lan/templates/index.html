@@ -8,7 +8,7 @@
     <link rel="icon" href="/static/icons/drive.ico">
     <link rel="stylesheet" href="/static/css/header.css?v=20261016-breadcrumb">
     <link rel="stylesheet" href="/static/css/drive-controls.css?v=37.31">
-    <link rel="stylesheet" href="/static/css/main.css?v=37.30">
+    <link rel="stylesheet" href="/static/css/main.css?v=37.78">
     <link rel="stylesheet" href="/static/css/drive-audio-player.css?v=37.29">
     <link rel="stylesheet" href="/static/css/drive-video-player.css?v=37.39">
     <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
@@ -23,7 +23,7 @@
         <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
         <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
         <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
-        <a id="driveHome" class="breadcrumb-link breadcrumb-current" href="/?view=disks" aria-current="page">DRIVELAN</a>
+        <a id="driveHome" class="breadcrumb-link breadcrumb-current" href="/" aria-current="page">DRIVELAN</a>
     </nav>
     <button id="sidebarToggle" class="ui-button ui-button-icon sidebar-toggle" type="button" title="Открыть или закрыть меню" aria-label="Меню проводника" aria-controls="driveSidebar" aria-expanded="false">
         <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -77,6 +77,7 @@
         </section>
         <div id="driveEmpty" class="drive-empty" role="status">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M12 7h4"/></svg>
+            <svg class="drive-empty-search" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
             <strong id="driveEmptyText">ЗАГРУЗКА ДИСКОВ</strong>
         </div>
         <section id="drivePreview" class="drive-preview" aria-labelledby="previewTitle" hidden>
@@ -228,6 +229,6 @@
     </button>
 </template>
 
-<script type="module" src="/static/js/app.js?v=37.46"></script>
+<script type="module" src="/static/js/app.js?v=37.85"></script>
 </body>
 </html>

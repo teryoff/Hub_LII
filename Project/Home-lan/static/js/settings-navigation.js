@@ -65,21 +65,20 @@
             main.scrollTo({top:0, behavior:'auto'});
             document.dispatchEvent(new CustomEvent('homelan:settings-section', {detail:id}));
         }
-        if (options.history !== false && location.hash !== '#' + id) history.pushState(null,'','#' + id);
+        const url = link?.href || new URL('?view=devices', location.href).href;
+        if (options.history !== false && location.href !== url) history.pushState(null,'',url);
         if (options.close !== false) close();
         return true;
     }
     function showDevices(options = {}) { showSection('settings-devices', options); }
-    function fromHash() {
-        let id = location.hash.slice(1) || 'settings-devices';
-        if (id === 'updates-section') {
-            id = 'settings-components';
-            history.replaceState(history.state, '', '#' + id);
-        }
+    function fromLocation() {
+        const view = new URLSearchParams(location.search).get('view') || 'devices';
+        const id = 'settings-' + view;
         if (!showSection(id,{history:false,close:false})) showDevices({history:false,close:false});
     }
     links.forEach(link => {
         link.addEventListener('click', event => {
+            if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
             showSection(link.dataset.settingsSection);
         });
@@ -92,7 +91,7 @@
     clear.onclick = () => { search.value = ''; changed(); search.focus(); };
     $('settings-search').onsubmit = event => { event.preventDefault(); showDevices(); };
     function clearSearch() { search.value = ''; clear.hidden = true; }
-    window.addEventListener('hashchange',fromHash);
+    window.addEventListener('popstate',fromLocation);
     window.HomeSettingsNavigation = {icon, empty, close, showSection, showDevices, clearSearch, syncSelection};
-    fromHash();
+    fromLocation();
 })();
