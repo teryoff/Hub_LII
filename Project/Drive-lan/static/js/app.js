@@ -269,7 +269,7 @@ function createFileRow(root, entry, showLocation) {
     return {row, icon};
 }
 
-async function appendRows(list, revision, items, rootFor, showLocation = false) {
+async function appendRows(list, revision, items, rootFor, showLocation = false, beforeFirstRow) {
     for (const [index, entry] of items.entries()) {
         if (revision !== listRenderRevision) return;
         const root = rootFor(entry);
@@ -277,6 +277,8 @@ async function appendRows(list, revision, items, rootFor, showLocation = false) 
         const {row, icon} = createFileRow(root, entry, showLocation);
         await icon.decode().catch(() => icon.remove());
         if (revision !== listRenderRevision) return;
+        beforeFirstRow?.();
+        beforeFirstRow = null;
         list.append(row);
         if (index + 1 < items.length) await new Promise(resolve => requestAnimationFrame(resolve));
     }
@@ -284,17 +286,26 @@ async function appendRows(list, revision, items, rootFor, showLocation = false) 
 
 function renderEntries() {
     closeMenu();
-    const list = resetFileRows();
-    const revision = listRenderRevision;
     const query = $("driveSearch").value.trim().toLocaleLowerCase("ru");
+    const list = query ? $("driveFiles") : resetFileRows();
+    const revision = query ? ++listRenderRevision : listRenderRevision;
     const root = folder.root;
     const matches = query ? entries.filter(entry => entry.name.toLocaleLowerCase("ru").includes(query)) : entries;
-    showEmpty(matches.length ? "" : query ? "НЕЧЕГО НЕ НАЙДЕНО" : "ПАПКА ПУСТА", Boolean(query));
     matchingCount = matches.length;
     renderDiskCount(root);
-    if (!matches.length) return;
+    if (!matches.length) {
+        if (query) resetFileRows();
+        showEmpty(query ? "НЕЧЕГО НЕ НАЙДЕНО" : "ПАПКА ПУСТА", Boolean(query));
+        return;
+    }
+    const showEntries = () => {
+        list.replaceChildren();
+        $("driveSearchStatus").hidden = true;
+        showEmpty("");
+    };
+    if (!query) showEntries();
     list.setAttribute("aria-busy", "true");
-    void appendRows(list, revision, matches, () => root).finally(() => {
+    void appendRows(list, revision, matches, () => root, false, query ? showEntries : undefined).finally(() => {
         if (revision === listRenderRevision) list.removeAttribute("aria-busy");
     });
 }
@@ -322,6 +333,14 @@ async function renderSearch(term) {
     const {signal} = controller;
     searchRequest = controller;
     const rootById = new Map(roots.map(root => [root.id, root]));
+    let showingResults = false;
+    const showResults = () => {
+        if (showingResults) return;
+        showingResults = true;
+        list.replaceChildren();
+        $("driveSearchStatus").hidden = true;
+        showEmpty("");
+    };
     let done = false;
     let reason = "";
     try {
@@ -329,8 +348,7 @@ async function renderSearch(term) {
             if (signal.aborted || revision !== listRenderRevision) return;
             if (batch.error) throw new Error(batch.error);
             if (batch.entries?.length) {
-                showEmpty("");
-                await appendRows(list, revision, batch.entries, entry => rootById.get(entry.root_id), true);
+                await appendRows(list, revision, batch.entries, entry => rootById.get(entry.root_id), true, showResults);
             }
             if (batch.done) {
                 done = true;
@@ -342,7 +360,10 @@ async function renderSearch(term) {
         if (!done) throw new Error("Поиск прервался");
         const notice = reason === "limit" ? "Показаны первые 200 совпадений. Уточните запрос." :
             reason === "timeout" ? "Поиск остановлен по времени. Результаты могут быть неполными." : "";
-        if (!list.childElementCount) showEmpty(notice || "НЕЧЕГО НЕ НАЙДЕНО", !notice);
+        if (!showingResults) {
+            list.replaceChildren();
+            showEmpty(notice || "НЕЧЕГО НЕ НАЙДЕНО", !notice);
+        }
         else if (notice) {
             $("driveSearchStatus").textContent = notice;
             $("driveSearchStatus").hidden = false;
@@ -362,9 +383,12 @@ function filterFiles(immediate = false) {
     const term = $("driveSearch").value.trim();
     if (folder && (folder.path || !term)) return renderEntries();
     closeMenu();
-    const list = resetFileRows();
-    if (!term) return showEmpty(roots.length ? "ВЫБЕРИТЕ ДИСК" : "НЕТ ДОСТУПНЫХ ДИСКОВ");
-    showEmpty(folder ? "ПОИСК НА ДИСКЕ" : "ПОИСК НА ВСЕХ ДИСКАХ");
+    if (!term) {
+        resetFileRows();
+        return showEmpty(roots.length ? "ВЫБЕРИТЕ ДИСК" : "НЕТ ДОСТУПНЫХ ДИСКОВ");
+    }
+    listRenderRevision++;
+    const list = $("driveFiles");
     list.setAttribute("aria-busy", "true");
     if (immediate) return renderSearch(term);
     searchTimer = setTimeout(() => {
@@ -400,9 +424,10 @@ async function navigate(root, path, mode = "push", keepSearch = false) {
     entries = [];
     loading = true;
     if (!keepSearch) $("driveSearch").value = "";
-    resetFileRows();
+    if ($("driveSearch").value.trim()) listRenderRevision++;
+    else resetFileRows();
     if (!keepSearch) document.querySelector(".drive-main").scrollTop = 0;
-    showEmpty("ЗАГРУЗКА ПАПКИ");
+    if (!$("driveSearch").value.trim()) showEmpty("ЗАГРУЗКА ПАПКИ");
     renderSidebar();
     renderPath();
     renderTools();
@@ -482,9 +507,10 @@ function showDiskOverview(search = "") {
     folder = null;
     entries = [];
     $("driveSearch").value = search;
-    resetFileRows();
+    if (search) listRenderRevision++;
+    else resetFileRows();
     main.scrollTop = 0;
-    showEmpty(roots.length ? "ВЫБЕРИТЕ ДИСК" : "НЕТ ДОСТУПНЫХ ДИСКОВ");
+    if (!search) showEmpty(roots.length ? "ВЫБЕРИТЕ ДИСК" : "НЕТ ДОСТУПНЫХ ДИСКОВ");
     renderSidebar();
     renderPath();
     renderTools();

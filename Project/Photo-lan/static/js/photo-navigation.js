@@ -43,6 +43,7 @@ window.PhotoNavigation=(()=>{
             state.query=(params.get('q')||'').trim();state.searchOrigin=null;state.searchPrivate=false;
             if(state.query){if(state.album||state.view!=='photos')state.searchOrigin={view:state.view,album:state.album};state.view='photos';state.album='';}
             state.selecting=false;state.selected.clear();document.getElementById('searchInput').value=state.query;
+            if(state.query){loading=true;render();}
             await refresh(false,focus);
             if(PhotoPrivate.known(state.album)){state.query='';document.getElementById('searchInput').value='';if(!PhotoPrivate.unlocked(state.album)&&!await PhotoPrivateUI.unlock(state.album))return;if(focus)await refresh(false,focus);}
             if(focus){if(photos.some(p=>p.id===focus))openViewer(focus);else failure(new Error('Файл недоступен или удалён'));}

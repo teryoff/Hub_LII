@@ -38,6 +38,7 @@ const tracks = [];
             started = false;
             panel.removeAttribute('aria-busy');
             status.textContent = 'Музыка недоступна';
+            status.parentElement.hidden = false;
             ProjectNotice.error('Не удалось загрузить медиатеку', {
                 key:'music-startup', actions:[{label:'Повторить', run:start}]
             });
@@ -56,6 +57,7 @@ const tracks = [];
             for (const button of document.querySelectorAll('[data-catalog-control]')) button.disabled = false;
         } catch {
             status.textContent = 'Музыка недоступна';
+            status.parentElement.hidden = false;
             ProjectNotice.error('Не удалось загрузить плеер', {
                 key:'music-startup', actions:[{label:'Обновить страницу', run:() => location.reload()}]
             });

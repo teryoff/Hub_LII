@@ -156,9 +156,9 @@
         const selectedDevice=query ? null : clientCards.find(card=>!card.hidden);
         window.dispatchEvent(new CustomEvent('info:device-view',{detail:selectedDevice}));
         actions.hidden=![...actions.children].some(button=>!button.hidden);
-        empty.hidden=wakeCount+tileCount+detailCount+diskCount>0;
+        const loading=query?(!ready.wake||!ready.clients):!ready[view==='wake'?'wake':view==='disks'?'disks':'clients'];
+        empty.hidden=wakeCount+tileCount+detailCount+diskCount>0||Boolean(query&&loading);
         if(!empty.hidden){
-            const loading=query?(!ready.wake||!ready.clients):!ready[view==='wake'?'wake':view==='disks'?'disks':'clients'];
             const text=loading?'Загрузка устройств…':query?'НЕЧЕГО НЕ НАЙДЕНО':view==='wake'?'Устройства WAKELAN не настроены':view==='server'?'Данные сервера пока недоступны':view==='disks'?'Диски не найдены':view==='client'?'Данные клиента пока недоступны':'Клиенты не найдены';
             empty.innerHTML=symbol(query?'search':view==='client'?'clients':view)+'<strong></strong>';
             empty.querySelector('strong').textContent=text;

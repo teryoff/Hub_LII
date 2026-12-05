@@ -56,7 +56,7 @@
     <section id="musicLibraryPanel" class="music-library-panel" aria-labelledby="musicLibraryTitle" aria-busy="true">
         <header class="music-library-panel-head"><h2 id="musicLibraryTitle">Любимое</h2></header>
         <div id="musicLibraryContent" class="music-library-content">
-            <div class="music-library-status is-loading">
+            <div class="music-library-status is-loading" {% if request is defined and request.path == library_routes.search and request.args.get('q', '').strip() %}hidden{% endif %}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M12 7h4"/></svg>
                 <strong id="musicStartupStatus" role="status">Загрузка музыки</strong>
             </div>
@@ -159,10 +159,10 @@ window.MusicLibraryRoutes = {{ library_routes|tojson }};
 <script defer src="/static/js/{{ script }}.js?v={{ '20261203-sidebar' if script == 'desktop-player' else '20261127-buffered-cover' if script == 'artwork' else '20261117-cover-hold' if script == 'mobile-player-sheet' else '20261127-buffered-cover' if script == 'track-card' else '20261108-sequential-tracks' if script == 'track-rows' else '20261108-favorite-folders' if script == 'library-breadcrumbs' else '20261130-spectrum-flip' if script == 'cover-spectrum' else '20261130-connect-repeat' if script == 'mobile-session' else '20261130-connect-popover' if script == 'player-popovers' else '20261127-artist-mix' if script == 'playback-queue' else '20261130-mobile-volume' }}"></script>
 {% endfor %}
 <script defer src="/static/js/music-mix.js?v=20261128-jam-four-rows"></script>
-<script defer src="/static/js/music-startup.js?v=20261119-shell-first" data-player-scripts="
+<script defer src="/static/js/music-startup.js?v=37.86" data-player-scripts="
     /static/js/player.js?v=37.39
     /static/js/like-icon.js?v=20261130-connect-likes
-    /static/js/desktop-library.js?v=37.78
+    /static/js/desktop-library.js?v=37.87
     /static/js/music-connect.js?v=20261130-mobile-volume"></script>
 </body>
 </html>

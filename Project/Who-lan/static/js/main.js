@@ -11,6 +11,7 @@
     let restoringDevice = false;
     let iconLoadController = null;
     let currentDevices = [], deletedDevices = [], currentSubnets = [];
+    let devicesLoaded = false;
     const viewTitle = document.getElementById('whoViewTitle');
     const whoCrumb = document.getElementById('whoCrumb');
     const viewCrumb = document.getElementById('whoViewCrumb');
@@ -618,7 +619,7 @@
         const refreshFocused = document.activeElement === refreshButton;
         viewTitle.textContent = (label || 'Устройства').toLocaleUpperCase('ru');
         const fragment=document.createDocumentFragment();
-        if(!list.length)fragment.append(createEmptyState(view,query));
+        if(!list.length && (!query || devicesLoaded))fragment.append(createEmptyState(view,query));
         else for(const subnet of currentSubnets) {
             const matches=list.filter(device=>deviceSubnet(device)===subnet);
             if(matches.length)fragment.append(createNetworkGroup(subnet,matches,Boolean(query)||!network,Boolean(query)||Boolean(network)));
@@ -635,6 +636,7 @@
 
     function renderDevices(devices, configuredSubnets, deleted = []) {
         const list = Array.isArray(devices) ? devices : [];
+        devicesLoaded = true;
         currentDevices=list;
         deletedDevices=(Array.isArray(deleted)?deleted:[]).map(device=>({...device,deleted:true}));
         currentSubnets=orderedSubnets([...list,...deletedDevices],configuredSubnets);
@@ -860,7 +862,7 @@
         document.querySelectorAll(".device-icon-label").forEach(updateIconLabelMarquee);
     });
 
-    if (navigation.current().view) renderCurrentDevices();
+    if (navigation.current().view || navigation.current().query) renderCurrentDevices();
     loadDevices();
     window.setInterval(() => { if (!document.hidden) loadDevices(); }, 30000);
 })();

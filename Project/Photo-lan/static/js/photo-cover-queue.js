@@ -19,7 +19,7 @@ window.PhotoCoverQueue=(()=>{
     function pump(){
         if(active)return;
         queue=queue.filter(job=>{
-            if(!job.element.isConnected){forget(job);return false;}
+            if(job.element&&!job.element.isConnected){forget(job);return false;}
             return true;
         });
         const viewing=document.getElementById('viewer')?.open;
@@ -30,8 +30,9 @@ window.PhotoCoverQueue=(()=>{
             const finish=failed=>{
                 if(active?.image!==image)return;
                 image.onload=image.onerror=null;
-                forget(job);
-                if(job.element.isConnected){
+                if(job.resolve)job.resolve(failed?null:image);
+                else forget(job);
+                if(job.element?.isConnected){
                     if(!failed)paint(job.element,job.url,image);
                     if(job.scope==='library')job.element.classList.remove('is-loading');
                     if(failed)ProjectNotice.error('Не удалось загрузить превью',{key:'photo-thumbnail',passive:true});
@@ -63,10 +64,20 @@ window.PhotoCoverQueue=(()=>{
     function reset(scope='library'){
         const matches=job=>scope===null||job.scope===scope;
         for(const job of jobs.values())if(matches(job))forget(job);
+        for(const job of queue)if(matches(job))job.resolve?.(null);
         queue=queue.filter(job=>!matches(job));
-        if(active&&matches(active.job)){active.image.onload=active.image.onerror=null;active.image.removeAttribute('src');active=null;}
+        if(active&&matches(active.job)){
+            active.image.onload=active.image.onerror=null;active.image.removeAttribute('src');
+            active.job.resolve?.(null);active=null;
+        }
         pump();
     }
+    function prepare(url){
+        return new Promise(resolve=>{
+            queue.unshift({url,scope:'library',visible:true,resolve});
+            pump();
+        });
+    }
     addEventListener('pagehide',()=>reset(null));
-    return {observe,rendered,reset};
+    return {observe,rendered,reset,prepare};
 })();

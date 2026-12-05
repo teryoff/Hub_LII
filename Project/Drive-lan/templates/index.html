@@ -75,7 +75,7 @@
             <div id="driveFiles" class="file-list"></div>
             <p id="driveSearchStatus" class="file-search-status" role="status" hidden></p>
         </section>
-        <div id="driveEmpty" class="drive-empty" role="status">
+        <div id="driveEmpty" class="drive-empty" role="status" {% if request is defined and request.args.get('q', '').strip() %}hidden{% endif %}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M12 7h4"/></svg>
             <svg class="drive-empty-search" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
             <strong id="driveEmptyText">ЗАГРУЗКА ДИСКОВ</strong>
@@ -229,6 +229,6 @@
     </button>
 </template>
 
-<script type="module" src="/static/js/app.js?v=37.85"></script>
+<script type="module" src="/static/js/app.js?v=37.87"></script>
 </body>
 </html>

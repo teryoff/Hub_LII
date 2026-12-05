@@ -1108,10 +1108,11 @@
         const favoritesRoot = section === 'tracks' && !folderPreviewOpen;
         const favoriteList = isFavoriteTracksView() ? content.querySelector('.music-library-album-tracks') : null;
         const statusTarget = favoriteList || content;
+        const searching = section === 'search' || Boolean(favoriteList && favoriteTrackQuery);
         if(reset){
             offset = 0;
             hasMore = true;
-            showStatus("ЗАГРУЗКА...","is-loading",statusTarget);
+            if(!searching) showStatus("ЗАГРУЗКА...","is-loading",statusTarget);
         }
 
         const url = new URL(section === 'search' ? '/api/library-search' : `/api/library/${section}`,window.location.origin);
@@ -1134,7 +1135,7 @@
             const scanState = payload.catalog_scan || {};
             if(scanState.status === "running"){
                 hasMore = false;
-                showStatus("СКАНИРОВАНИЕ МУЗЫКИ...","is-loading",statusTarget);
+                if(!searching) showStatus("СКАНИРОВАНИЕ МУЗЫКИ...","is-loading",statusTarget);
                 scheduleCatalogRetry(section,token);
                 return;
             }

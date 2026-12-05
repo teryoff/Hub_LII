@@ -378,7 +378,7 @@ const cardPreviewObserver = new IntersectionObserver(entries => {
 function loadNextCardPreview() {
     if (activeCardPreview) return;
 
-    const job = Array.from(cardPreviews.values()).find(entry => entry.visible && entry.card.isConnected);
+    const job = Array.from(cardPreviews.values()).find(entry => entry.ready || (entry.visible && entry.card.isConnected));
     if (!job) return;
     activeCardPreview = job;
     const {card, wrap, image, url, folder} = job;
@@ -391,6 +391,7 @@ function loadNextCardPreview() {
         else showMediaIcon(wrap, folder);
         card.classList.remove("is-loading-preview");
         activeCardPreview = null;
+        job.ready?.();
         loadNextCardPreview();
     }
 
@@ -401,7 +402,7 @@ function loadNextCardPreview() {
 
 function clearCardPreviews(container) {
     for (const [card, job] of cardPreviews) {
-        if (!container.contains(card)) continue;
+        if (!container.contains(card) && !(container === episodes && job.ready)) continue;
         cardPreviewObserver.unobserve(card);
         cardPreviews.delete(card);
         if (activeCardPreview === job) {
@@ -409,6 +410,7 @@ function clearCardPreviews(container) {
             job.image.removeAttribute("src");
             activeCardPreview = null;
         }
+        job.ready?.();
     }
 }
 
@@ -974,7 +976,7 @@ async function loadFolders() {
     const data = await response.json();
     window.VideoErrorNotice.clear("catalog");
     if (data.catalog?.status === 'running' && !data.folders.length) {
-        setEmptyState('Подготовка библиотеки');
+        if (!new URLSearchParams(location.search).get("q")?.trim()) setEmptyState('Подготовка библиотеки');
         clearTimeout(catalogTimer);
         catalogTimer = setTimeout(() => loadFolders().catch(showCatalogError), 1500);
         return;
@@ -1007,7 +1009,7 @@ async function loadFolders() {
         sidebarFolders.appendChild(button);
     });
 
-    if (folders.length === 0) {
+    if (folders.length === 0 && !new URLSearchParams(location.search).get("q")?.trim()) {
         setEmptyState("Разделы не найдены");
         return;
     }
@@ -1046,7 +1048,8 @@ async function loadSearch(query, restoreState = null, replaceHistory = false, ap
     if (!append) {
         savePlaybackState(true);
         if (!previousQuery) searchOrigin = currentFolder;
-        episodePreviews.reset();
+        clearCardPreviews(episodes);
+        episodePreviews.stop();
         video.pause();
         video.removeAttribute("src");
         audioTrackControl.reset();
@@ -1063,8 +1066,6 @@ async function loadSearch(query, restoreState = null, replaceHistory = false, ap
         catalogSearch.setQuery(query);
         clearCardPreviews(watchQueue);
         watchQueue.replaceChildren();
-        clearCardPreviews(episodes);
-        episodes.replaceChildren();
         closeWatchView({pause: false, navigate: false});
         hidePlayerNotice();
         syncControls();
@@ -1083,7 +1084,6 @@ async function loadSearch(query, restoreState = null, replaceHistory = false, ap
         breadcrumbNav.append(separator, crumb);
         scrollBreadcrumbToCurrent();
         document.querySelectorAll("#sidebar .folder.active").forEach(button => button.classList.remove("active"));
-        setEmptyState("Ищем видео");
         window.VideoPageNavigation.go(playbackState(), replaceHistory || Boolean(previousQuery));
         savePlaybackState(true);
     }
@@ -1097,7 +1097,9 @@ async function loadSearch(query, restoreState = null, replaceHistory = false, ap
         const data = await response.json();
         if (requestId !== browseRequestId || pageId !== pageRequestId || query !== searchQuery) return;
         window.VideoErrorNotice.clear("catalog");
-        for (const item of data.episode_items || []) {
+        const items = data.episode_items || [];
+        const cards = document.createDocumentFragment();
+        for (const item of items) {
             const button = createEpisodeCard({
                 titleText: item.title || cleanName(item.name),
                 metaText: item.folder,
@@ -1107,13 +1109,29 @@ async function loadSearch(query, restoreState = null, replaceHistory = false, ap
                 showBadge: true,
                 className: "episode-button search-result"
             });
-            episodePreviews.bind(button, item);
             button.addEventListener("click", () => {
                 loadEpisodes(item.folder, {folder: item.folder, file: item.name, mode: "watch", autoplay: true}).catch(showCatalogError);
             });
-            episodes.append(button);
+            cards.append(button);
         }
-        searchOffset = offset + (data.episode_items || []).length;
+        if (!append) {
+            const first = cardPreviews.get(cards.firstElementChild);
+            if (first) {
+                await new Promise(resolve => {
+                    first.ready = resolve;
+                    loadNextCardPreview();
+                });
+                if (requestId !== browseRequestId || pageId !== pageRequestId || query !== searchQuery) {
+                    clearCardPreviews(cards);
+                    return;
+                }
+            }
+            episodePreviews.reset();
+        }
+        [...cards.children].forEach((button, index) => episodePreviews.bind(button, items[index]));
+        if (append) episodes.append(cards);
+        else episodes.replaceChildren(cards);
+        searchOffset = offset + items.length;
         searchHasMore = Boolean(data.has_more) && searchOffset > offset;
         if (episodes.children.length) showEpisodeFeed();
         else setEmptyState("НЕЧЕГО НЕ НАЙДЕНО", true);
@@ -1121,7 +1139,6 @@ async function loadSearch(query, restoreState = null, replaceHistory = false, ap
     } catch (error) {
         if (requestId !== browseRequestId || pageId !== pageRequestId || query !== searchQuery) return;
         searchHasMore = false;
-        if (!append) setEmptyState("Поиск файлов");
         throw error;
     } finally {
         if (requestId === browseRequestId) searchLoading = false;
@@ -1460,7 +1477,8 @@ window.addEventListener("popstate", () => {
 
 setCurrentTitle("СЕРИИ");
 renderBreadcrumb();
-setEmptyState("Выберите раздел");
+if (new URLSearchParams(location.search).get("q")?.trim()) showEpisodeFeed();
+else setEmptyState("Выберите раздел");
 applyNativeVolume();
 updateVideoProgressUi();
 loadFolders().catch(showCatalogError);

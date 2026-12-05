@@ -73,7 +73,9 @@
                 {% endif %}
             </div>
             <div id="devices" aria-live="polite">
+                {% if request is not defined or not request.args.get('q', '').strip() %}
                 <div class="empty-state"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><strong>Загрузка устройств…</strong></div>
+                {% endif %}
             </div>
         </section>
         {% if who_permissions.netlan_view %}{% include 'netlan.html' %}{% endif %}
@@ -168,6 +170,6 @@
     <script src="/static/js/netlan.js?v=37.75"></script>
     {% endif %}
     <script src="/static/js/who-navigation.js?v=37.80"></script>
-    <script src="/static/js/main.js?v=37.77"></script>
+    <script src="/static/js/main.js?v=37.86"></script>
 </body>
 </html>
