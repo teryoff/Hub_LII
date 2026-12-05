@@ -5,6 +5,7 @@ HUB_LII — набор из 17 локальных веб-сервисов для
 
 Документация по сервисам и настройкам собрана в [справочнике HUB_LII](HUB_LII.txt).
 
+## Безопасность и сетевой доступ
 ![Безопасность и сетевой доступ](Offline/!Screenshots/security.webp)
 HUB_LII предназначен для работы в доверенной локальной сети. Не открывайте порты сервисов напрямую в интернет. Для удалённого доступа используйте VPN, например Amnezia.
 
@@ -12,6 +13,7 @@ HUB_LII предназначен для работы в доверенной л�
 
 Публичные компоненты, такие как HomeLAN Alerts, настраиваются согласно отдельной документации.
 
+## Ответственность за сторонние модули
 ![Ответственность за сторонние модули](Offline/!Screenshots/responsibility.webp)
 HUB_LII предоставляет инфраструктуру установки, запуска и обновления сторонних модулей. Модули работают с правами системного пользователя HUB_LII без дополнительной изоляции.
 
@@ -31,9 +33,55 @@ HUB_LII разрешено использовать и изменять в ли�
 
 ## Подготовка и запуск
 
-- Установите Python 3.12 или новее с поддержкой `venv` на Linux.
-- Установите зависимости: `sh Offline/install_linux.sh`
-- Задайте пароль администратора: `sh Offline/reset_password/reset_password.sh`
-- Запустите HUB_LII: `sh start.sh`
+Для работы HUB_LII требуется Linux, Python 3.12 или новее с поддержкой `venv` и Git.
 
-Для первой подготовки требуется интернет. Зависимости сохраняются локально, конфигурация создаётся автоматически.
+**1. Создайте отдельного системного пользователя:**
+
+```bash
+sudo useradd --system --user-group --create-home --home-dir /home/hub --shell /usr/sbin/nologin hub
+```
+
+**2. Скачайте HUB_LII:**
+
+```bash
+sudo -u hub git clone https://github.com/teryoff/Hub_LII.git /home/hub/HUB_LII
+cd /home/hub/HUB_LII
+```
+
+**3. Установите зависимости и задайте пароль администратора:**
+
+```bash
+sudo -u hub -H sh Offline/install_linux.sh
+sudo -u hub -H sh Offline/reset_password/reset_password.sh
+```
+
+**4. Настройте системную службу:**
+
+```bash
+sudo tee /etc/systemd/system/hub.service > /dev/null <<'EOF'
+[Unit]
+Description=HUB_LII
+After=network.target
+
+[Service]
+Type=simple
+User=hub
+Group=hub
+WorkingDirectory=/home/hub/HUB_LII
+ExecStart=/bin/sh /home/hub/HUB_LII/start.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+```
+
+**5. Включите автоматический запуск:**
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now hub.service
+```
+
+Для первой подготовки требуется интернет. Зависимости сохраняются локально, конфигурация создаётся автоматически. HUB_LII работает от отдельного системного пользователя без постоянных прав root.
