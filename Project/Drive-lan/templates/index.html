@@ -8,7 +8,7 @@
     <link rel="icon" href="/static/icons/drive.ico">
     <link rel="stylesheet" href="/static/css/header.css?v=20261016-breadcrumb">
     <link rel="stylesheet" href="/static/css/drive-controls.css?v=37.31">
-    <link rel="stylesheet" href="/static/css/main.css?v=37.96">
+    <link rel="stylesheet" href="/static/css/main.css?v=38.25">
     <link rel="stylesheet" href="/static/css/drive-audio-player.css?v=37.95">
     <link rel="stylesheet" href="/static/css/drive-video-player.css?v=37.39">
     <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
@@ -65,11 +65,7 @@
                     <span class="drive-tool-spinner" aria-hidden="true"></span>
                 </button>
                 <input id="uploadInput" type="file" multiple hidden>
-                <button id="downloadPreview" class="ui-button" type="button" title="Скачать файл" aria-label="Скачать файл" hidden>
-                    <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>
-                    <span class="drive-tool-spinner" aria-hidden="true"></span>
-                </button>
-                <button id="folderActions" class="ui-button ui-button-icon" type="button" title="Действия в папке" aria-label="Действия в папке" aria-haspopup="true" aria-expanded="false" aria-controls="fileActions" popovertarget="fileActions" hidden>⋯</button>
+                <button id="folderActions" class="ui-button ui-button-icon" type="button" title="Создать файл или папку" aria-label="Создать файл или папку" aria-haspopup="true" aria-expanded="false" aria-controls="fileActions" popovertarget="fileActions" hidden>+</button>
             </div>
         </div>
         <section id="driveFilePanel" class="file-panel" aria-label="Файлы и папки" hidden>
@@ -95,8 +91,19 @@
                     <h2 id="previewTitle" tabindex="-1"></h2>
                     <p id="previewMeta"></p>
                 </div>
-                <button id="openPreviewOriginal" type="button" class="ui-button" hidden>ОТКРЫТЬ ОРИГИНАЛ</button>
-                <button id="closePreview" type="button" class="ui-button ui-button-icon" aria-label="Закрыть предпросмотр" title="Закрыть предпросмотр">&times;</button>
+                <div class="preview-tools">
+                    <button id="openPreviewOriginal" type="button" class="ui-button" hidden>ОТКРЫТЬ ОРИГИНАЛ</button>
+                    <button id="downloadPreview" class="ui-button" type="button" title="Скачать файл" aria-label="Скачать файл" hidden>
+                        <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>
+                        <span class="drive-tool-spinner" aria-hidden="true"></span>
+                    </button>
+                    <template id="previewSaveTemplate">
+                        <button class="ui-button ui-button-icon preview-save" type="button" title="Сохранить файл" aria-label="Сохранить файл">
+                            <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v13H3V3h2Zm2 0v6h9V3M7 21v-7h10v7"/></svg>
+                        </button>
+                    </template>
+                    <button id="closePreview" type="button" class="ui-button ui-button-icon" aria-label="Закрыть предпросмотр" title="Закрыть предпросмотр">&times;</button>
+                </div>
             </div>
             <div class="preview-body">
                 <div id="previewContent" class="preview-content"></div>
@@ -106,15 +113,27 @@
     </main>
 </div>
 
-<menu id="fileActions" class="file-actions" popover="auto" aria-label="Действия с файлом">
-    <li><button type="button" data-action="open">ОТКРЫТЬ</button></li>
-    <li><button type="button" data-action="download">СКАЧАТЬ</button></li>
-    <li><button type="button" data-action="pin">ЗАКРЕПИТЬ</button></li>
+<menu id="fileActions" class="file-actions" popover="auto" aria-label="Создать файл или папку">
     <li><button type="button" data-action="new-folder">+ ПАПКА</button></li>
     <li><button type="button" data-action="new-file">+ ФАЙЛ</button></li>
-    <li><button type="button" data-action="rename">ПЕРЕИМЕНОВАТЬ</button></li>
-    <li><button type="button" data-action="delete" class="danger-action">УДАЛИТЬ</button></li>
 </menu>
+
+<template id="fileRowActions">
+    <div class="file-row-actions">
+        <button type="button" class="ui-button ui-button-icon" data-action="download">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>
+        </button>
+        <button type="button" class="ui-button ui-button-icon" data-action="pin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-3 1-3 4v4l-3 1-6-6 1-3h4l4-3 1-3ZM9 15l-6 6"/></svg>
+        </button>
+        <button type="button" class="ui-button ui-button-icon" data-action="rename">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1L21 7a2.8 2.8 0 0 0-4-4L5 15l-1 5Z"/></svg>
+        </button>
+        <button type="button" class="ui-button ui-button-icon" data-action="delete">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+        </button>
+    </div>
+</template>
 
 <dialog id="driveDialog" class="drive-dialog" aria-labelledby="driveDialogTitle">
     <form method="dialog" novalidate>
@@ -238,6 +257,6 @@
     </button>
 </template>
 
-<script type="module" src="/static/js/app.js?v=37.96"></script>
+<script type="module" src="/static/js/app.js?v=38.24"></script>
 </body>
 </html>

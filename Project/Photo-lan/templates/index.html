@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><title>{{ page_title }}</title>
 <link rel="stylesheet" href="/static/css/main.css?v=37.89"><link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
 <link rel="icon" href="/favicon.ico?v=20261103-photo" type="image/x-icon">
-<link rel="stylesheet" href="/static/css/visual.css?v=38.17">
+<link rel="stylesheet" href="/static/css/visual.css?v=38.20">
 <link rel="stylesheet" href="/static/css/duplicates.css?v=20261118-fonts">
 <script src="/static/js/resilient-fetch.js"></script><script src="/static/js/service-auth.js?v=20261106-notice-ui"></script><script src="/static/js/notice.js?v=20261106-session-notice"></script>
 <script defer src="/static/js/photo-clipboard.js?v=20261102"></script>
@@ -27,7 +27,7 @@
     <button title="Открыть настройки альбома" aria-label="Открыть настройки альбома" class="ui-button icon-button" id="albumSettings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-5 0v6"/></svg></button>
     <button title="Установить выбранный файл обложкой альбома" class="ui-button" id="selectionCover" hidden>НА ОБЛОЖКУ</button>
 </div>
-<button title="Очистить корзину" class="ui-button danger" id="trashClear" hidden>ОЧИСТИТЬ</button><button title="Добавить файлы" aria-label="Добавить файлы" class="ui-button upload" id="uploadButton"{% if can_upload is defined and not can_upload %} hidden{% endif %}></button></div></div>
+<button title="Очистить корзину" aria-label="Очистить корзину" class="ui-button danger icon-button" id="trashClear" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button><button title="Добавить файлы" aria-label="Добавить файлы" class="ui-button upload" id="uploadButton"{% if can_upload is defined and not can_upload %} hidden{% endif %}></button></div></div>
 <div class="collection-area"><div class="library-content" id="library" tabindex="-1"></div><aside class="timeline" id="timeline" aria-label="По датам"></aside></div></main></div>
 <input id="coverInput" type="file" accept="{{ image_accept }}" hidden><input id="uploadInput" type="file" multiple accept="{{ media_accept }}" hidden><div class="drop-zone" id="dropZone" hidden></div>
 <dialog class="viewer" id="viewer" aria-labelledby="viewerName">

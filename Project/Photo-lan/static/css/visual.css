@@ -31,8 +31,8 @@
 }
 .toolbar-album-actions,.toolbar-selection{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
 .toolbar-album-actions:not(:has(> :not([hidden]))){display:none}
-.toolbar-album-actions .icon-button{width:28px;min-width:28px;height:28px;padding:0}
-.toolbar-album-actions .icon-button svg{width:14px;height:14px}
+.toolbar-album-actions .icon-button,.toolbar #trashClear{width:28px;min-width:28px;height:28px;padding:0}
+.toolbar-album-actions .icon-button svg,.toolbar #trashClear svg{width:14px;height:14px}
 .toolbar-selection strong{font-size:12px;font-weight:700;white-space:nowrap}
 .modal-actions:has(> :only-child){grid-template-columns:minmax(0,1fr)}
 .album-choices{grid-template-columns:repeat(4,minmax(0,1fr))}

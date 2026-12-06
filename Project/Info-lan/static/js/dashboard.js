@@ -294,8 +294,12 @@
                         <span class="wake-meta-label">MAC ADDRESS</span><span class="wake-meta-value">${escapeHtml(device.mac || "N/A")}</span>
                     </div>
                     <div class="wake-device-actions">
-                        ${permissions.wake ? `<button title="Разбудить устройство" class="wake-btn" data-wake="${escapeHtml(device.name || "")}">РАЗБУДИТЬ</button>` : ""}
-                        ${permissions.wakeDelete ? `<button title="Удалить выбранное" class="ui-button danger-button" data-delete-wake="${escapeHtml(device.name)}" data-name="${escapeHtml(device.name)}" type="button">УДАЛИТЬ</button>` : ''}
+                        ${permissions.wake ? `<button type="button" title="Разбудить устройство" aria-label="Разбудить устройство" class="ui-button info-icon-action" data-wake="${escapeHtml(device.name || "")}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 5.8a9 9 0 1 0 11.4 0"/></svg>
+                        </button>` : ""}
+                        ${permissions.wakeDelete ? `<button type="button" title="Удалить из WakeLAN" aria-label="Удалить из WakeLAN" class="ui-button info-icon-action danger-button" data-delete-wake="${escapeHtml(device.name)}" data-name="${escapeHtml(device.name)}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+                        </button>` : ''}
                     </div>
                 </article>`).join("")
                 : '';
@@ -311,20 +315,14 @@
         const name = button.dataset.wake;
         if (!name || button.disabled) return;
         button.disabled = true;
-        button.classList.add("is-sending");
-        button.textContent = "ОТПРАВКА...";
         try {
             await sendWakeRequest(`/api/wake/${encodeURIComponent(name)}`);
-            button.textContent = "ПАКЕТ ОТПРАВЛЕН";
+            ProjectNotice.show("Пакет пробуждения отправлен", {key:"wake-command", kind:"status"});
         } catch (error) {
             ProjectNotice.error(error,{key:'wake-command'});
-            button.textContent = "РАЗБУДИТЬ";
+        } finally {
+            window.setTimeout(() => { button.disabled = false; }, 1800);
         }
-        window.setTimeout(() => {
-            button.disabled = false;
-            button.classList.remove("is-sending");
-            button.textContent = "РАЗБУДИТЬ";
-        }, 1800);
     }
 
     async function sendWakeRequest(url) {

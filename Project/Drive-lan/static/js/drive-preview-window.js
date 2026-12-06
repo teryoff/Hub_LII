@@ -1,6 +1,6 @@
 import { endpoint, fileUrl, requestJson } from "./drive-api.js";
 import { createDriveAudioPlayer } from "./drive-audio-player.js?v=37.95";
-import { createTextEditor } from "./drive-text-editor.js?v=20261203-save-label";
+import { createTextEditor } from "./drive-text-editor.js?v=38.24";
 import { mountDriveVideo } from "./drive-video-player.js?v=37.39";
 import { createElement, formatBytes, formatDate, typeLabel } from "./drive-utils.js";
 
@@ -21,9 +21,10 @@ function assetButton(label, action) {
     return button;
 }
 
-export function createPreview({panel, folderTitle, title, subtitle, content, footer, statusTemplate, downloadButton, openOriginal, canDownload, onDownload}) {
+export function createPreview({panel, folderTitle, title, subtitle, content, footer, statusTemplate, downloadButton, openOriginal, saveTemplate, canDownload, onDownload}) {
     const workspace = panel.parentElement;
     let request = null, player = null;
+    let saveButton = null;
     let returnFocus = null, folderScroll = 0;
     function clear() {
         request?.abort();
@@ -34,6 +35,8 @@ export function createPreview({panel, folderTitle, title, subtitle, content, foo
         content.replaceChildren();
         footer.replaceChildren();
         footer.hidden = true;
+        saveButton?.remove();
+        saveButton = null;
         downloadButton.hidden = true;
         downloadButton.onclick = null;
         openOriginal.hidden = true;
@@ -115,8 +118,9 @@ export function createPreview({panel, folderTitle, title, subtitle, content, foo
                 content.append(frameFor(data));
             } else if (data.kind === "text" || data.kind === "html") {
                 const frame = data.kind === "html" ? frameFor(data) : null;
+                saveButton = saveTemplate.content.firstElementChild.cloneNode(true);
                 const editor = createTextEditor({
-                    root, data, onStatus,
+                    root, data, saveButton, onStatus,
                     onSaved(result) {
                         Object.assign(entry, result.entry);
                         if (signal.aborted) return;
@@ -124,7 +128,6 @@ export function createPreview({panel, folderTitle, title, subtitle, content, foo
                         if (frame) frame.src = data.file_url + "&_=" + Date.now();
                     },
                 });
-                editor.saveButton.classList.add("ui-button");
                 if (frame) {
                     const mode = assetButton("КОД", () => {
                         const showCode = !frame.hidden;
@@ -135,11 +138,11 @@ export function createPreview({panel, folderTitle, title, subtitle, content, foo
                     });
                     editor.setVisible(false);
                     content.append(frame);
-                    footer.prepend(mode);
+                    footer.append(mode);
+                    footer.hidden = false;
                 } else content.classList.add("has-text-editor");
                 content.append(editor.element);
-                footer.prepend(editor.bracketBar, editor.saveButton);
-                footer.hidden = ![...footer.children].some(child => !child.hidden);
+                saveTemplate.after(saveButton);
             }
         } catch (error) {
             if (signal.aborted) return;

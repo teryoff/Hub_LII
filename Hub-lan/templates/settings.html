@@ -25,7 +25,7 @@
     >
     <link
             rel="stylesheet"
-            href="{{ url_for('static', filename='css/settings.css', v='38.13') }}"
+            href="{{ url_for('static', filename='css/settings.css', v='38.18') }}"
     >
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
@@ -115,8 +115,8 @@
             </div>
 
             <div class="settings-actions">
-                <button title="Сохранить настройки Hub" id="save-settings" class="settings-action primary" type="button">
-                    SAVE
+                <button title="Сохранить настройки Hub" aria-label="Сохранить настройки Hub" id="save-settings" class="settings-action primary" type="button">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v13H3V3h2Zm2 0v6h9V3M7 21v-7h10v7"/></svg>
                 </button>
                 <button title="Создать резервную копию конфигурации" id="backup-config" class="settings-action" type="button">BACKUP CONFIG</button>
             </div>

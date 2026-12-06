@@ -212,7 +212,8 @@ body:has(.settings-dialog[open]) { overflow:hidden; }
 .backup-archive-actions { display:flex; flex:0 0 auto; gap:8px; }
 .backup-archive-actions .settings-action { flex:none; width:30px; min-width:0; height:30px; padding:0; }
 .backup-archive-actions .backup-download { width:44px; }
-.backup-archive-actions svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.backup-archive-actions svg, #save-settings svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+#save-settings { flex:none; width:30px; min-width:30px; height:30px; padding:0; }
 .backup-download[aria-busy="true"] { opacity:1; }
 @media(max-width:600px) {
     .backup-archive-row { flex-direction:column; align-items:stretch; }

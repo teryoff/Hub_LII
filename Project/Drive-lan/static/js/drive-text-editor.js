@@ -6,19 +6,14 @@ function errorText(error) {
     return error instanceof Error ? error.message : "Не удалось сохранить файл";
 }
 
-export function createTextEditor({ root, data, onStatus, onSaved }) {
+export function createTextEditor({ root, data, saveButton, onStatus, onSaved }) {
     const shell = createElement("div", "text-editor-shell");
     const editorBody = createElement("div", "text-editor-body");
-    const bracketBar = createElement("div", "text-editor-brackets");
-    bracketBar.setAttribute("role", "group");
-    bracketBar.setAttribute("aria-label", "Вставить парные символы");
     const editor = document.createElement("textarea");
     const codeMode = isCodeEntry(data.entry);
     const codeStage = codeMode ? createElement("div", "text-editor-code-stage") : null;
     const highlight = codeMode ? createElement("pre", "text-editor-highlight") : null;
     const highlightCodeElement = codeMode ? document.createElement("code") : null;
-    const saveButton = createElement("button", "", "СОХРАНИТЬ");
-    saveButton.title = "Сохранить файл";
     const editable = data.editable === true && data.truncated !== true;
     let original = String(data.text || "");
     let saving = false;
@@ -35,7 +30,6 @@ export function createTextEditor({ root, data, onStatus, onSaved }) {
     editor.setAttribute("aria-label", `Редактор ${data.entry.name}`);
     saveButton.hidden = !editable;
     saveButton.disabled = true;
-    bracketBar.hidden = !editable;
 
     if (codeMode) {
         editor.classList.add("syntax-input");
@@ -49,44 +43,6 @@ export function createTextEditor({ root, data, onStatus, onSaved }) {
             : "РЕДАКТИРОВАНИЕ ЭТОГО ТЕКСТА НЕДОСТУПНО";
         shell.append(createElement("div", "text-editor-notice", message));
     }
-    const pairs = [
-        ["()", "(", ")"],
-        ["[]", "[", "]"],
-        ["{}", "{", "}"],
-        ["<>", "<", ">"],
-        ['""', '"', '"'],
-        ["''", "'", "'"],
-        ["``", "`", "`"],
-    ];
-
-    function insertPair(opening, closing) {
-        if (!editable) {
-            return;
-        }
-        const start = editor.selectionStart;
-        const end = editor.selectionEnd;
-        const selected = editor.value.slice(start, end);
-        pushUndo(snapshot());
-        redoStack.length = 0;
-        historyLocked = true;
-        editor.setRangeText(`${opening}${selected}${closing}`, start, end, "end");
-        historyLocked = false;
-        const nextStart = start + opening.length;
-        const nextEnd = selected ? nextStart + selected.length : nextStart;
-        editor.setSelectionRange(nextStart, nextEnd);
-        editor.dispatchEvent(new Event("input", { bubbles: true }));
-        editor.focus({ preventScroll: true });
-    }
-
-    pairs.forEach(([label, opening, closing]) => {
-        const button = createElement("button", "ui-button text-editor-bracket", label);
-        button.type = "button";
-        button.title = `Вставить ${label}`;
-        button.addEventListener("pointerdown", (event) => event.preventDefault());
-        button.addEventListener("click", () => insertPair(opening, closing));
-        bracketBar.append(button);
-    });
-
     editorBody.append(codeStage || editor);
     shell.append(editorBody);
 
@@ -152,6 +108,7 @@ export function createTextEditor({ root, data, onStatus, onSaved }) {
         if (!editable || saving || editor.value === original) {
             return;
         }
+        const text = editor.value;
         saving = true;
         updateDirtyState();
         onStatus("СОХРАНЕНИЕ...");
@@ -163,11 +120,11 @@ export function createTextEditor({ root, data, onStatus, onSaved }) {
                 body: JSON.stringify({
                     root: root.id,
                     path: data.entry.path,
-                    text: editor.value,
+                    text,
                     encoding: data.encoding,
                 }),
             });
-            original = editor.value;
+            original = text;
             Object.assign(data.entry, result.entry || {});
             data.encoding = result.encoding || data.encoding;
             onSaved?.(result);
@@ -221,13 +178,8 @@ export function createTextEditor({ root, data, onStatus, onSaved }) {
 
     return {
         element: shell,
-        editor,
-        bracketBar,
-        saveButton,
-        save,
         setVisible(visible) {
             shell.hidden = !visible;
-            bracketBar.hidden = !visible || !editable;
             saveButton.hidden = !visible || !editable;
             if (visible) {
                 requestAnimationFrame(() => editor.focus({ preventScroll: true }));

@@ -60,8 +60,7 @@ button {
     display: none !important;
 }
 
-.ui-button,
-.wake-btn {
+.ui-button {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -87,8 +86,7 @@ button {
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .ui-button:hover:not(:disabled),
-    .wake-btn:hover:not(:disabled) {
+    .ui-button:hover:not(:disabled) {
         color: #fff;
         background: linear-gradient(45deg, rgba(38, 38, 38, .5) .89%, rgba(68, 68, 68, .66) 98.99%);
         border-color: rgba(255, 255, 255, .14);
@@ -97,20 +95,16 @@ button {
     }
 }
 
-.ui-button:active:not(:disabled),
-.wake-btn:active:not(:disabled) {
+.ui-button:active:not(:disabled) {
     transform: translateY(0) scale(.97);
 }
 
 .ui-button:focus,
-.ui-button:focus-visible,
-.wake-btn:focus,
-.wake-btn:focus-visible {
+.ui-button:focus-visible {
     outline: none;
 }
 
-.ui-button:disabled,
-.wake-btn:disabled {
+.ui-button:disabled {
     cursor: wait;
     opacity: .55;
     transform: none;
@@ -241,14 +235,9 @@ button {
 }
 .wake-meta-label { color:#8f8f8f; font-size:10px; font-weight:700; }
 .wake-meta-value { overflow:hidden; color:#d8d8d8; font:12px Consolas, monospace; text-overflow:ellipsis; white-space:nowrap; }
-.wake-device-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:auto; padding-top:16px; }
-.wake-device-actions:has(> :only-child) { grid-template-columns:1fr; }
-.wake-device-actions:empty { display:none; }
-.wake-device-actions button { width:100%; min-width:0; padding:0 5px; }
-
-.wake-btn.is-sending {
-    color: #fff;
-}
+.wake-device-actions { display:flex; justify-content:flex-end; gap:6px; margin-top:auto; padding-top:16px; }
+.wake-device-actions:not(:has(> button)) { display:none; }
+.wake-device-actions .ui-button { width:30px; min-width:30px; height:30px; padding:0; }
 
 .client-card {
     padding: 18px;

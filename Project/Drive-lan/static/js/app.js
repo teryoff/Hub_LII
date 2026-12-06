@@ -1,7 +1,7 @@
 import { downloadUrl, endpoint, requestJson } from "./drive-api.js";
 import { createDriveDialogs } from "./drive-dialogs.js?v=20261201-explorer";
 import { fileIcon } from "./drive-icons.js?v=20261201-explorer";
-import { createPreview } from "./drive-preview-window.js?v=37.95";
+import { createPreview } from "./drive-preview-window.js?v=38.24";
 import { saveDriveDownload } from "./drive-download.js";
 import { searchDrive } from "./drive-search.js";
 import { createElement, formatBytes, formatDate, normalizePath, typeLabel } from "./drive-utils.js?v=20261201-file-details";
@@ -12,6 +12,7 @@ const canDownload = document.body.dataset.canDownload === "true";
 const preview = createPreview({
     panel: $("drivePreview"), folderTitle: $("driveFolderTitle"), title: $("previewTitle"), subtitle: $("previewMeta"),
     downloadButton: $("downloadPreview"), openOriginal: $("openPreviewOriginal"),
+    saveTemplate: $("previewSaveTemplate"),
     content: $("previewContent"), footer: $("previewFooter"), statusTemplate: $("drivePreviewStatus"), canDownload,
     onDownload: (root, entry) => run(() => downloadPreviewFile(root, entry)),
 });
@@ -25,14 +26,16 @@ const spaceUnits = ["Б", "КБ", "МБ", "ГБ", "ТБ"];
 const mobile = matchMedia("(max-width: 700px)");
 const spinnerFrames = ["⠙", "⠸", "⠴", "⠦", "⠇", "⠋"];
 const menu = $("fileActions");
-const menuButtons = [...menu.querySelectorAll("button")];
+const folderActions = $("folderActions");
+const rowActionsTemplate = $("fileRowActions");
+const rowPinTargets = new WeakMap();
 let roots = [], pins = [], folder = null, entries = [];
 let readOnly = false, savingPins = false, loading = false;
 let folderReady = false;
 let spaceRoot = null, spaceRequest = null;
 let listRenderRevision = 0;
 let searchRequest = null, searchTimer = 0;
-let listRequest = null, menuEntry = null, menuTrigger = null, uploadTarget = null;
+let listRequest = null, uploadTarget = null;
 
 const can = (root, action) => !readOnly && root?.permissions?.[action] === true;
 const sameFolder = (a, b) => a && b && a.root.id === b.root.id && a.path === b.path;
@@ -297,6 +300,44 @@ function pinFor(root, entry) {
         extension:entry.extension, isDir:entry.is_dir};
 }
 
+function updatePinButton(control) {
+    const target = rowPinTargets.get(control);
+    const pinned = pins.some(pin => samePin(pin, target));
+    control.setAttribute("aria-pressed", String(pinned));
+    control.title = `${pinned ? "Открепить" : "Закрепить"} «${target.name}»`;
+}
+
+function renderPins() {
+    renderSidebar();
+    for (const control of main.querySelectorAll('.file-row-actions [data-action="pin"]')) {
+        updatePinButton(control);
+    }
+}
+
+function createRowActions(root, entry) {
+    const actions = rowActionsTemplate.content.firstElementChild.cloneNode(true);
+    const target = {root, entry};
+    const pin = pinFor(root, entry);
+    const definitions = {
+        download: ["Скачать", canDownload, () => location.assign(downloadUrl(root.id, entry.path))],
+        pin: ["Закрепить", true, () => togglePin(pin)],
+        rename: ["Переименовать", can(root, "modify"), () => rename(target)],
+        delete: ["Удалить", can(root, "delete"), () => remove(target)],
+    };
+    for (const control of [...actions.children]) {
+        const [label, allowed, action] = definitions[control.dataset.action];
+        if (!allowed) {
+            control.remove();
+            continue;
+        }
+        control.title = `${label} «${entry.name}»`;
+        control.setAttribute("aria-label", control.title);
+        control.addEventListener("click", () => void run(action));
+    }
+    rowPinTargets.set(actions.querySelector('[data-action="pin"]'), pin);
+    return actions;
+}
+
 function createFileRow(root, entry, showLocation) {
     const row = createElement("div", "file-row");
     const open = button("file-name", "", () => run(() => openEntry(root, entry)));
@@ -317,20 +358,7 @@ function createFileRow(root, entry, showLocation) {
     const modified = createElement("span", "file-date", formatDate(entry.modified));
     const size = createElement("span", "file-size", entry.is_dir ? "" : formatBytes(entry.size));
     const created = createElement("span", "file-created", formatDate(entry.created));
-    const more = button("ui-button ui-button-icon file-more", "⋯", event => {
-        event.preventDefault();
-        openMenu(root, entry, more);
-    });
-    more.popoverTargetElement = menu;
-    more.title = "Действия · " + entry.name;
-    more.setAttribute("aria-label", more.title);
-    more.setAttribute("aria-haspopup", "true");
-    more.setAttribute("aria-expanded", "false");
-    row.addEventListener("contextmenu", event => {
-        event.preventDefault();
-        openMenu(root, entry, more, event);
-    });
-    row.append(open, modified, type, size, created, more);
+    row.append(open, modified, type, size, created, createRowActions(root, entry));
     return {row, icon};
 }
 
@@ -344,6 +372,7 @@ async function appendRows(list, revision, items, rootFor, showLocation = false, 
         if (revision !== listRenderRevision) return;
         beforeFirstRow?.();
         beforeFirstRow = null;
+        updatePinButton(row.querySelector('[data-action="pin"]'));
         list.append(row);
         if (index + 1 < items.length) await new Promise(resolve => requestAnimationFrame(resolve));
     }
@@ -625,32 +654,20 @@ function closeMenu() {
     if (menu.matches(":popover-open")) menu.hidePopover();
 }
 
-function openMenu(root, entry, trigger, point) {
-    if (!point && menu.matches(":popover-open") && menuTrigger === trigger) {
+function openMenu(point) {
+    if (!point && menu.matches(":popover-open")) {
         closeMenu();
         return;
     }
-    menuTrigger?.setAttribute("aria-expanded", "false");
-    menuTrigger = trigger;
-    menuEntry = {root, entry};
-    menu.setAttribute("aria-label", entry ? "Действия с файлом" : "Действия в папке");
-    for (const control of menuButtons) {
-        const action = control.dataset.action;
-        const creation = action === "new-folder" || action === "new-file";
-        control.parentElement.hidden = creation ? Boolean(entry) || !folderReady || !can(folder?.root, "modify") :
-            !entry || (action === "download" && !canDownload) ||
-            (action === "rename" && !can(root, "modify")) || (action === "delete" && !can(root, "delete"));
-        if (action === "pin" && entry) control.textContent = pins.some(pin => samePin(pin, pinFor(root, entry))) ? "ОТКРЕПИТЬ" : "ЗАКРЕПИТЬ";
-    }
-    if (!menu.matches(":popover-open")) menu.showPopover({source:trigger});
-    trigger.setAttribute("aria-expanded", "true");
-    const anchor = trigger.getBoundingClientRect();
+    if (!menu.matches(":popover-open")) menu.showPopover({source:folderActions});
+    folderActions.setAttribute("aria-expanded", "true");
+    const anchor = folderActions.getBoundingClientRect();
     const maxTop = innerHeight - menu.offsetHeight - 8;
     const top = anchor.bottom + 5 > maxTop && anchor.top - 5 > innerHeight - anchor.bottom
         ? anchor.top - menu.offsetHeight - 5 : anchor.bottom + 5;
     menu.style.left = Math.max(8, Math.min(point?.clientX ?? anchor.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8)) + "px";
     menu.style.top = Math.max(8, Math.min(point?.clientY ?? top, maxTop)) + "px";
-    menu.querySelector("li:not([hidden]) > button")?.focus({preventScroll:true});
+    menu.querySelector("button")?.focus({preventScroll:true});
 }
 
 function refreshIfCurrent(target, changedRoot = target?.root, changedPath = target?.path) {
@@ -719,7 +736,7 @@ async function togglePin(pin) {
         const updated = existing ? pins.filter(item => !samePin(item, pin)) : [...pins, pin];
         const data = await post("/api/taskbar-pins", {pins:updated}, "PUT");
         pins = data.pins;
-        renderSidebar();
+        renderPins();
     } finally {
         savingPins = false;
     }
@@ -728,28 +745,17 @@ async function togglePin(pin) {
 async function loadPins() {
     const data = await requestJson("/api/taskbar-pins");
     pins = data.pins;
-    renderSidebar();
+    renderPins();
 }
 
 menu.addEventListener("beforetoggle", event => {
-    if (event.newState === "closed") menuTrigger?.setAttribute("aria-expanded", "false");
+    if (event.newState === "closed") folderActions.setAttribute("aria-expanded", "false");
 });
 menu.addEventListener("click", event => {
     const action = event.target.closest("[data-action]")?.dataset.action;
-    if (!action || !menuEntry) return;
-    const target = menuEntry;
+    if (action !== "new-folder" && action !== "new-file") return;
     closeMenu();
-    run(() => {
-        if (!target.entry) {
-            if (action === "new-folder" || action === "new-file") return createItem(action === "new-folder");
-            return;
-        }
-        if (action === "open") return openEntry(target.root, target.entry);
-        if (action === "download" && canDownload) return location.assign(downloadUrl(target.root.id, target.entry.path));
-        if (action === "pin") return togglePin(pinFor(target.root, target.entry));
-        if (action === "rename") return rename(target);
-        if (action === "delete") return remove(target);
-    });
+    void run(() => createItem(action === "new-folder"));
 });
 const refreshButton = $("refreshFolder");
 refreshButton.onclick = () => run(() => withToolSpinner(refreshButton, () => {
@@ -790,15 +796,15 @@ $("driveSearchClear").onclick = () => {
     void searchFromInput(true);
     search.focus();
 };
-const folderActions = $("folderActions");
 folderActions.onclick = event => {
     event.preventDefault();
-    openMenu(folder.root, null, folderActions);
+    openMenu();
 };
 main.addEventListener("contextmenu", event => {
-    if (event.defaultPrevented || !$("drivePreview").hidden || folderActions.disabled || folderActions.hidden) return;
+    if (event.defaultPrevented || event.target.closest(".file-row") || !$("drivePreview").hidden ||
+        folderActions.disabled || folderActions.hidden) return;
     event.preventDefault();
-    openMenu(folder.root, null, folderActions, event);
+    openMenu(event);
 });
 $("uploadFiles").onclick = () => {
     uploadTarget = folder;
