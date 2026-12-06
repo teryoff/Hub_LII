@@ -1,20 +1,20 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><title>{{ page_title }}</title>
 <link rel="stylesheet" href="/static/css/main.css?v=37.89"><link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
 <link rel="icon" href="/favicon.ico?v=20261103-photo" type="image/x-icon">
-<link rel="stylesheet" href="/static/css/visual.css?v=38.2">
+<link rel="stylesheet" href="/static/css/visual.css?v=38.17">
 <link rel="stylesheet" href="/static/css/duplicates.css?v=20261118-fonts">
 <script src="/static/js/resilient-fetch.js"></script><script src="/static/js/service-auth.js?v=20261106-notice-ui"></script><script src="/static/js/notice.js?v=20261106-session-notice"></script>
 <script defer src="/static/js/photo-clipboard.js?v=20261102"></script>
 <script defer src="/static/js/photo-filmstrip.js?v=20261103"></script>
 <script defer src="/static/js/photo-parallax.js?v=20261104"></script>
 <script defer src="/static/js/photo-album-order.js?v=20261103"></script>
-<script defer src="/static/js/photo-upload-indicator.js?v=20261103-130ms"></script>
-<script defer src="/static/js/photo-media.js?v=20261103-dead-cleanup"></script><script defer src="/static/js/private-media.js?v=20261119-audio-placeholder-path"></script><script defer src="/static/js/private-client.js?v=20261103-album-trash"></script><script defer src="/static/js/private-ui.js?v=38.2"></script>
+<script defer src="/static/js/photo-transfer-indicator.js?v=38.6"></script>
+<script defer src="/static/js/photo-media.js?v=20261103-dead-cleanup"></script><script defer src="/static/js/private-media.js?v=20261119-audio-placeholder-path"></script><script defer src="/static/js/private-client.js?v=20261103-album-trash"></script><script defer src="/static/js/private-ui.js?v=38.17"></script>
 <script defer src="/static/js/photo-video.js?v=20261101-offdom"></script><script defer src="/static/js/photo-audio.js?v=20261103-dead-cleanup"></script><script defer src="/static/js/photo-art.js?v=20261127-sequential-cards"></script><script defer src="/static/js/photo-navigation.js?v=37.89"></script><script defer src="/static/js/photo-controls.js?v=20261103-compact-seek"></script><script defer src="/static/js/photo-zoom.js?v=20261103-sort-natural-size"></script><script defer src="/static/js/photo-gestures.js?v=20261103-pan-pinch"></script>
 <script defer src="/static/js/photo-duplicates.js?v=20261104"></script>
 <script defer src="/static/js/photo-cover-queue.js?v=37.87"></script>
 {% if can_download is defined and not can_download %}<style>#viewerDownload{display:none!important}</style>{% endif %}
-<script defer src="/static/js/photo-albums.js?v=38.2"></script><script defer src="/static/js/app.js?v=38.2"></script></head><body data-service="photolan" data-cover-limit="{{ cover_limit }}" data-account-id="{{ g.account.user_id }}" data-photo-upload="{{ can_upload|default(true)|tojson }}" data-photo-create-album="{{ can_create_album|default(true)|tojson }}" data-photo-view-shared="{{ can_view_shared|default(true)|tojson }}" data-photo-rights='{{ photo_rights|default({})|tojson }}'>
+<script defer src="/static/js/photo-albums.js?v=38.2"></script><script defer src="/static/js/app.js?v=38.17"></script></head><body data-service="photolan" data-cover-limit="{{ cover_limit }}" data-account-id="{{ g.account.user_id }}" data-photo-upload="{{ can_upload|default(true)|tojson }}" data-photo-create-album="{{ can_create_album|default(true)|tojson }}" data-photo-view-shared="{{ can_view_shared|default(true)|tojson }}" data-photo-rights='{{ photo_rights|default({})|tojson }}'>
 <header class="project-header"><button title="Открыть меню" class="ui-button icon-button mobile-menu" aria-label="Открыть меню" id="menuToggle"></button><nav id="breadcrumbNav" class="breadcrumb-nav" aria-label="Навигация"><span>Hub_LII</span><span class="sep">›</span><a href="{{ hub_url() }}" id="hubLink">Hub</a><span class="sep">›</span><a href="/" id="homeLink" class="current">PHOTOLAN</a><span id="crumbExtra" hidden></span></nav></header>
 <div class="sidebar-scrim" id="sidebarScrim"></div><div class="shell"><aside class="sidebar" id="sidebar"><div class="photo-nav-heading"><h2>МЕДИАТЕКА</h2></div><nav class="nav-list" id="mainNav" aria-label="Медиатека"></nav><div class="photo-nav-heading photo-nav-albums"><h2>АЛЬБОМЫ</h2><button class="ui-button" id="sidebarCreate" title="Создать альбом" aria-label="Создать альбом"{% if can_create_album is defined and not can_create_album %} hidden{% endif %}>+</button></div><nav class="nav-list album-nav" id="albumNav" aria-label="Альбомы"></nav>
 <div class="photo-nav-heading photo-nav-albums" id="foreignAlbumsHeading" hidden><h2>ЧУЖИЕ</h2></div><nav class="nav-list album-nav" id="foreignAlbumNav" aria-label="Чужие альбомы" hidden></nav>
@@ -22,8 +22,12 @@
 <label class="search"><span id="searchIcon"></span><input id="searchInput" type="search" placeholder="Поиск файлов" aria-label="Поиск файлов"><button title="Очистить поиск" class="search-clear" id="searchClear" type="button" aria-label="Очистить поиск" hidden>×</button></label>
 </div></aside>
 <main class="main"><div class="toolbar"><div class="toolbar-label"><h1 id="viewTitle">МЕДИАТЕКА</h1><span id="viewTotal" hidden></span></div><div class="toolbar-line"></div><div class="toolbar-actions">
-<div class="toolbar-selection" id="selectionBar" hidden><strong id="selectionCount"></strong><button title="Выбрать альбом для перемещения или добавить в избранное" class="ui-button" id="selectionAlbum">В АЛЬБОМ</button><button title="Отправить выбранное в корзину" class="ui-button danger" id="selectionDelete">УДАЛИТЬ</button><button title="Удалить выбранное навсегда" class="ui-button danger" id="selectionPurge" hidden>УДАЛИТЬ НАВСЕГДА</button><button title="Установить выбранный файл обложкой альбома" class="ui-button" id="selectionCover" hidden>НА ОБЛОЖКУ</button></div>
-<button title="Открыть настройки альбома" class="ui-button" id="albumSettings" hidden>НАСТРОЙКИ</button><button title="Очистить корзину" class="ui-button danger" id="trashClear" hidden>ОЧИСТИТЬ</button><button title="Добавить файлы" class="ui-button upload" id="uploadButton"{% if can_upload is defined and not can_upload %} hidden{% endif %}></button></div></div>
+<div class="toolbar-album-actions">
+    <div class="toolbar-selection" id="selectionBar" hidden><strong id="selectionCount"></strong><button title="Выбрать альбом для перемещения или добавить в избранное" class="ui-button" id="selectionAlbum">В АЛЬБОМ</button><button title="Отправить выбранное в корзину" class="ui-button danger icon-button" id="selectionDelete"></button><button title="Удалить выбранное навсегда" class="ui-button danger" id="selectionPurge" hidden>УДАЛИТЬ НАВСЕГДА</button></div>
+    <button title="Открыть настройки альбома" aria-label="Открыть настройки альбома" class="ui-button icon-button" id="albumSettings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-5 0v6"/></svg></button>
+    <button title="Установить выбранный файл обложкой альбома" class="ui-button" id="selectionCover" hidden>НА ОБЛОЖКУ</button>
+</div>
+<button title="Очистить корзину" class="ui-button danger" id="trashClear" hidden>ОЧИСТИТЬ</button><button title="Добавить файлы" aria-label="Добавить файлы" class="ui-button upload" id="uploadButton"{% if can_upload is defined and not can_upload %} hidden{% endif %}></button></div></div>
 <div class="collection-area"><div class="library-content" id="library" tabindex="-1"></div><aside class="timeline" id="timeline" aria-label="По датам"></aside></div></main></div>
 <input id="coverInput" type="file" accept="{{ image_accept }}" hidden><input id="uploadInput" type="file" multiple accept="{{ media_accept }}" hidden><div class="drop-zone" id="dropZone" hidden></div>
 <dialog class="viewer" id="viewer" aria-labelledby="viewerName">

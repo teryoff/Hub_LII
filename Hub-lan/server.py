@@ -67,7 +67,7 @@ from modules.journals import install_journal_routes
 from modules.updates import install_update_routes, update_in_progress
 from modules.start_guard import serialize_starts, serialize_lifecycle
 from modules.autostart import AutostartSupervisor
-from modules.config_backup import create_backup
+from modules.config_backup import BACKUP_CATALOGS, create_backup, install_backup_archive_routes
 from modules.module_manager import ModuleManager, install_module_routes, module_icon_url
 from modules.module_gateway import ENDPOINT as MODULE_GATEWAY, gateway_restart_environment, install_module_gateway
 
@@ -359,6 +359,7 @@ except Exception as _theme_error:
 install_auth(app)
 install_login_status(app, load_sites, is_site_running)
 install_directory_catalog_routes(app)
+install_backup_archive_routes(app, BACKUP_DIR)
 install_music_catalog_routes(app)
 install_video_catalog_routes(app)
 install_board_routes(app)
@@ -389,8 +390,9 @@ install_module_routes(app, module_manager)
 install_module_gateway(app, is_site_running, COOKIE_NAME)
 
 
-def create_config_backup():
-    target = create_backup(CONFIG_DIR, BACKUP_DIR, modules_config=BASE_DIR / 'Modules_config',
+def create_config_backup(*, catalogs=None, include_modules=True):
+    modules_config = BASE_DIR / 'Modules_config' if include_modules else None
+    target = create_backup(CONFIG_DIR, BACKUP_DIR, catalogs=catalogs, modules_config=modules_config,
                            backup_limit=load_settings()['backup_limit'])
 
     write_log(
@@ -650,7 +652,16 @@ def api_settings():
 )
 def api_backup_create():
 
-    path = create_config_backup()
+    selection = {}
+    if request.is_json or request.get_data():
+        data = request.get_json(silent=True)
+        if (not isinstance(data, dict) or set(data) != {'catalogs', 'modules_config'}
+                or type(data['modules_config']) is not bool or not isinstance(data['catalogs'], list)
+                or len(data['catalogs']) > len(BACKUP_CATALOGS)
+                or not all(isinstance(name, str) and name in BACKUP_CATALOGS for name in data['catalogs'])):
+            return jsonify(success=False, message='Некорректный состав резервной копии'), 400
+        selection = {'catalogs': data['catalogs'], 'include_modules': data['modules_config']}
+    path = create_config_backup(**selection)
 
     return jsonify({
 
@@ -1148,6 +1159,7 @@ def settings_page():
         "settings.html",
         page_title=get_service_title(f"{SERVICE_ID}_settings", "HUB SETTINGS"),
         directory_catalogs=[(key, title, icon, False) for key, (title, icon, _) in DIRECTORY_CATALOGS.items()],
+        backup_catalogs=BACKUP_CATALOGS,
     )
 
 def delayed_autostart_sites():

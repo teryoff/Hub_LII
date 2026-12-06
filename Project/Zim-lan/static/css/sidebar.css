@@ -8,7 +8,8 @@
 .section-heading.sidebar-heading { position:static; margin-bottom:12px; background:transparent; }
 .section-heading { min-height:32px; flex-shrink:0; }
 .ui-button { -webkit-tap-highlight-color:transparent; }
-.reader-heading .reader-expand { min-height:28px; }
+.reader-heading .reader-expand { width:28px; min-width:28px; height:28px; min-height:28px; padding:0; }
+.reader-expand svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
 @media (hover:hover) and (pointer:fine) {
     .reader-heading .reader-expand:hover:not(:active),
     .zim-menu-toggle.ui-button:hover:not(:active,:disabled) { transform:none; }

@@ -12,16 +12,29 @@ from time import monotonic
 from uuid import uuid4
 import zipfile
 
+from flask import abort, g, jsonify, send_file
+
 from common_config import SETTINGS_DEFAULT, json_file_lock
 from audit_logging import log_event
 from home_documents import CONFIG_NAMES
 from home_network_backup import DIRECTORY, PREVIOUS, refresh, snapshot_lock, verify
 from service_folders import SERVICES as STORAGE_FOLDERS
+from .catalog_info import DIRECTORY_CATALOGS
 
 
+BACKUP_CATALOGS = {
+    'musiclan_catalog': 'MusicLAN',
+    'animelan_catalog': 'AnimeLAN',
+    'filmlan_catalog': 'FilmLAN',
+    'youtubelan_catalog': 'YouTubeLAN',
+    **{folder: title for title, _, folder in DIRECTORY_CATALOGS.values()},
+    'homelan_history': 'HomeLAN · история и состояние',
+}
+HOME_HISTORY = Path('homelan_history')
+HOME_STATE = HOME_HISTORY / 'homelan_state.json'
 HOME_FILES = {
     *(Path(name + '.json') for name in CONFIG_NAMES),
-    Path('homelan_history/homelan_state.json'),
+    HOME_STATE,
     Path('.homelan-transaction.json'),
 }
 SQLITE_SUFFIXES = {'.sqlite', '.sqlite3', '.db'}
@@ -60,13 +73,14 @@ def raise_walk_error(error):
     raise error
 
 
-def config_entries(config_dir, backup_dir):
+def config_entries(config_dir, backup_dir, excluded_catalogs):
     for current, directories, filenames in os.walk(config_dir, followlinks=False, onerror=raise_walk_error):
         current = Path(current)
         at_root = current == config_dir
         directories[:] = [
             name for name in sorted(directories)
             if (current / name).relative_to(config_dir) not in EXCLUDED_FOLDERS
+            and not (at_root and name in excluded_catalogs)
             and not (at_root and name.startswith(('.homelan-network-building-', '.log-trim-')))
             and current / name != backup_dir
             and not is_reparse_point(current / name)
@@ -124,13 +138,16 @@ def write_group(archive, config_dir, files):
             archive.write(path, relative)
 
 
-def write_config(archive, config_dir, backup_dir, staging):
+def write_config(archive, config_dir, backup_dir, staging, excluded_catalogs):
     # Включаем связанные документы и манифест сети HomeLAN из одного согласованного снимка.
     with json_file_lock(config_dir / 'homelan-documents'), snapshot_lock(config_dir):
-        history = config_dir / 'homelan_history'
-        if (history.exists() or history.is_symlink()) and is_reparse_point(history):
-            raise OSError('HomeLAN history directory must be local')
-        write_group(archive, config_dir, HOME_FILES)
+        if HOME_HISTORY.name in excluded_catalogs:
+            write_group(archive, config_dir, HOME_FILES - {HOME_STATE})
+        else:
+            history = config_dir / HOME_HISTORY
+            if (history.exists() or history.is_symlink()) and is_reparse_point(history):
+                raise OSError('HomeLAN history directory must be local')
+            write_group(archive, config_dir, HOME_FILES)
         network = config_dir / DIRECTORY
         if network.exists():
             manifest = verify(network)
@@ -141,7 +158,7 @@ def write_config(archive, config_dir, backup_dir, staging):
             for path in paths:
                 archive.write(path, path.relative_to(config_dir))
 
-    write_entries(archive, config_dir, config_entries(config_dir, backup_dir), staging)
+    write_entries(archive, config_dir, config_entries(config_dir, backup_dir, excluded_catalogs), staging)
 
 
 def module_config_entries(root):
@@ -181,27 +198,100 @@ def write_entries(archive, config_dir, entries, staging, prefix=Path()):
             archive.write(path, archive_name)
 
 
+def backup_file(path):
+    match = BACKUP_NAME.fullmatch(path.name)
+    if not match:
+        return None
+    try:
+        stamp = datetime.strptime(match[1], BACKUP_STAMP)
+        attributes = path.lstat()
+    except (FileNotFoundError, ValueError):
+        return None
+    if stat.S_ISREG(attributes.st_mode) and not getattr(attributes, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        return stamp, attributes
+    return None
+
+
+def backup_files(backup_dir):
+    try:
+        if is_reparse_point(backup_dir):
+            raise OSError('Backup directory must be local')
+        entries = list(backup_dir.iterdir())
+    except FileNotFoundError:
+        return []
+    files = []
+    for path in entries:
+        entry = backup_file(path)
+        if entry:
+            stamp, attributes = entry
+            files.append((stamp, attributes.st_mtime_ns, path, attributes.st_size))
+    return sorted(files, reverse=True)
+
+
 def prune_backups(backup_dir, newest, limit):
-    previous = []
-    for path in backup_dir.iterdir():
-        match = BACKUP_NAME.fullmatch(path.name)
-        if path == newest or not match:
-            continue
-        try:
-            stamp = datetime.strptime(match[1], BACKUP_STAMP)
-            attributes = path.lstat()
-        except (FileNotFoundError, ValueError):
-            continue
-        if stat.S_ISREG(attributes.st_mode) and not getattr(attributes, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-            previous.append((stamp, attributes.st_mtime_ns, path))
-    for _, _, path in sorted(previous, reverse=True)[limit - 1:]:
+    previous = [entry for entry in backup_files(backup_dir) if entry[2] != newest]
+    for _, _, path, _ in previous[limit - 1:]:
         path.unlink(missing_ok=True)
 
 
-def create_backup(config_dir, backup_dir, *, modules_config=None, backup_limit=SETTINGS_DEFAULT['backup_limit']):
+def install_backup_archive_routes(app, backup_dir):
+    def checked_backup(name):
+        try:
+            if not BACKUP_NAME.fullmatch(name) or is_reparse_point(backup_dir):
+                abort(404)
+        except FileNotFoundError:
+            abort(404)
+        path = backup_dir / name
+        entry = backup_file(path)
+        if entry is None:
+            abort(404)
+        return path, entry[1]
+
+    @app.get('/api/backups')
+    def api_backups():
+        files = [dict(name=path.name, date=stamp.isoformat(), size=size)
+                 for stamp, _, path, size in backup_files(backup_dir)]
+        return jsonify(backups=files)
+
+    @app.get('/api/backups/<name>/download')
+    def api_backup_download(name):
+        path, expected = checked_backup(name)
+        flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+        try:
+            stream = os.fdopen(os.open(path, flags), 'rb')
+        except FileNotFoundError:
+            abort(404)
+        try:
+            attributes = os.fstat(stream.fileno())
+            if not stat.S_ISREG(attributes.st_mode) or not os.path.samestat(attributes, expected):
+                abort(404)
+            response = send_file(stream, mimetype='application/zip', as_attachment=True,
+                                 download_name=name, conditional=False)
+            response.content_length = attributes.st_size
+            response.headers['X-Content-Type-Options'] = 'nosniff'
+            return response
+        except Exception:
+            stream.close()
+            raise
+
+    @app.delete('/api/backups/<name>')
+    def api_backup_delete(name):
+        checked_backup(name)
+        with json_file_lock(backup_dir / 'backup-retention'):
+            path, _ = checked_backup(name)
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                abort(404)
+        g.auth_audit = {'action': 'CONFIG_BACKUP_DELETED', 'target_id': name}
+        return jsonify(success=True)
+
+
+def create_backup(config_dir, backup_dir, *, catalogs=None, modules_config=None, backup_limit=SETTINGS_DEFAULT['backup_limit']):
     if type(backup_limit) is not int or backup_limit < 1:
         raise ValueError('Backup limit must be a positive integer')
     config_dir, backup_dir = Path(config_dir).absolute(), Path(backup_dir).absolute()
+    excluded_catalogs = set() if catalogs is None else BACKUP_CATALOGS.keys() - catalogs
     stage = 'prepare_archive'
     try:
         if config_dir == backup_dir:
@@ -221,7 +311,7 @@ def create_backup(config_dir, backup_dir, *, modules_config=None, backup_limit=S
             with zipfile.ZipFile(temporary, 'x', compression=zipfile.ZIP_DEFLATED,
                                  compresslevel=1, strict_timestamps=False) as archive:
                 temporary.chmod(0o600)
-                write_config(archive, config_dir, backup_dir, staging)
+                write_config(archive, config_dir, backup_dir, staging, excluded_catalogs)
                 if modules_config is not None:
                     modules = Path(modules_config).absolute()
                     if modules.exists() or modules.is_symlink():

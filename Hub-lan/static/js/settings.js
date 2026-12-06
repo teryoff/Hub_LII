@@ -29,18 +29,6 @@ async function fetchJson(url, options = {}){
 }
 
 
-function setFeedback(text, type = "", id = "settings-feedback"){
-
-    const element = getElement(id);
-
-    if (type === "error") { ProjectNotice.report(element,text); return; }
-    ProjectNotice.clear(id);
-    element.textContent = text;
-    element.className = `settings-feedback ${type}`;
-
-}
-
-
 function getSiteName(site){
 
     return site.name || site.title || site.id || "SITE";
@@ -380,7 +368,7 @@ async function saveSettings(){
     }
 
     currentSettings = updated;
-    ProjectNotice.show("Настройки сохранены", {key:"settings-feedback", kind:"status"});
+    ProjectNotice.show("Настройки сохранены", {key:"save-settings", kind:"status"});
 
 
 
@@ -400,7 +388,8 @@ async function createBackup(){
 
     }
 
-    setFeedback(`BACKUP: ${result.data.name}`, "success");
+    ProjectNotice.show(`Создана резервная копия «${result.data.name}»`, {key:"backup-config", kind:"status"});
+    document.dispatchEvent(new Event('hub:backup-created'));
 
 }
 
@@ -418,7 +407,7 @@ async function restartHub(){
 
     }
 
-    setFeedback("HUB RESTARTING...", "success");
+    ProjectNotice.show("Hub перезапускается", {key:"restart-hub", kind:"status"});
 
 }
 
@@ -431,7 +420,7 @@ async function resetSessions(){
     location.replace('/login');
 }
 
-function bindButton(id, handler, feedbackId){
+function bindButton(id, handler){
 
     getElement(id).onclick = async () => {
 
@@ -446,7 +435,7 @@ function bindButton(id, handler, feedbackId){
         }
         catch(error){
 
-            setFeedback(error.message, "error", feedbackId);
+            ProjectNotice.error(error.message, {key:id});
 
         }
         finally{
@@ -464,7 +453,7 @@ async function resetBoard(){
     if(!result.response.ok || !result.data.success){
         throw new Error(result.data.error || 'Не удалось сбросить доску');
     }
-    setFeedback('Доска сброшена', 'success');
+    ProjectNotice.show('Доска сброшена', {key:'reset-board', kind:'status'});
 }
 
 async function resetShare(){
@@ -472,7 +461,7 @@ async function resetShare(){
     if(!result.response.ok || !result.data.success){
         throw new Error(result.data.error || 'Не удалось очистить ShareLAN');
     }
-    setFeedback(`ShareLAN очищен. Удалено объектов: ${result.data.removed}`, 'success');
+    ProjectNotice.show(`ShareLAN очищен. Удалено объектов: ${result.data.removed}`, {key:'reset-share', kind:'status'});
 }
 
 async function init(){
@@ -487,7 +476,7 @@ async function init(){
     await Promise.all([
         loadSettings().catch(error => {
             getElement('general-placeholder').dataset.state = 'error';
-            setFeedback(error.message, 'error');
+            ProjectNotice.error(error.message, {key:"general"});
         }),
         loadSitesData().catch(error => {
             getElement('startup-placeholder').dataset.state = 'error';

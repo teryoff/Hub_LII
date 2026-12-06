@@ -21,7 +21,7 @@
 <button title="Стирать рисунок" class="ui-button tool-button" type="button" data-tool="eraser" aria-pressed="false">ЛАСТИК</button>
 </div>
 <button title="Выбрать цвет маркера" id="boardColorButton" class="ui-button board-color-button" type="button" aria-haspopup="dialog" aria-controls="boardColorMenu" aria-expanded="false" aria-label="Цвет маркера"><span class="board-color-preview" aria-hidden="true"></span>ЦВЕТ</button>
-<label class="width-control">ТОЛЩИНА <input id="brushWidth" type="range" min="1" max="128" value="4"><output id="brushValue" for="brushWidth">4</output></label>
+<label class="width-control">ТОЛЩИНА <input id="brushWidth" type="range" min="1" max="{{ max_stroke_width }}" value="4"><output id="brushValue" for="brushWidth">4</output></label>
 </div>
 <section id="drawingSurface" class="drawing-surface" aria-label="Общая бесконечная доска">
 <canvas id="drawingCanvas" aria-label="Рисование на общей доске"></canvas>
@@ -30,6 +30,6 @@
 <section id="boardColorMenu" class="board-color-menu" role="dialog" aria-label="Цвет маркера" hidden>
 <div id="boardColorGrid" class="board-color-grid" aria-label="Палитра"></div>
 </section>
-<script src="/static/js/board.js?v=38.1"></script>
+<script src="/static/js/board.js?v=38.5"></script>
 <script src="/static/js/color-menu.js?v=20261105-button-titles"></script>
 </body></html>

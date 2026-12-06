@@ -10,6 +10,7 @@ from common_config import get_service_port, get_service_title, install_flask_err
 from audit_logging import log_service_started
 from service_auth import install_service_auth
 from account_access_rules import action_allowed
+from schemas.board import MAX_STROKE_WIDTH
 from service_links import install_service_links
 from drawing_store import BoardGenerationChanged, DrawingStore
 
@@ -40,7 +41,7 @@ def create_app(store=None):
     @app.get('/')
     def index():
         return render_template('index.html', page_title=get_service_title(SERVICE_ID, 'ОБЩАЯ ДОСКА'),
-                               can_draw=action_allowed(g.account, 'board_draw'))
+                               can_draw=action_allowed(g.account, 'board_draw'), max_stroke_width=MAX_STROKE_WIDTH)
 
     @app.get('/api/board')
     def board():

@@ -3,14 +3,15 @@
     const surface=document.getElementById('drawingSurface'),canvas=document.getElementById('drawingCanvas');
     const context=canvas.getContext('2d');
     const widthInput=document.getElementById('brushWidth'),widthValue=document.getElementById('brushValue');
+    const minWidth=Number(widthInput.min),maxWidth=Number(widthInput.max);
     let tool='pen',color='#F4F4F4',penWidth=4,eraserWidth=24,scale=1,offset={x:0,y:0};
     const toolsKey='boardlan.tools.v1';
     try{
         const saved=JSON.parse(localStorage.getItem(toolsKey));
         if(saved&&typeof saved==='object'){
             if(typeof saved.color==='string'&&/^#[0-9a-f]{6}$/i.test(saved.color))color=saved.color.toUpperCase();
-            if(Number.isInteger(saved.penWidth)&&saved.penWidth>=1&&saved.penWidth<=128)penWidth=saved.penWidth;
-            if(Number.isInteger(saved.eraserWidth)&&saved.eraserWidth>=1&&saved.eraserWidth<=128)eraserWidth=saved.eraserWidth;
+            if(Number.isInteger(saved.penWidth)&&saved.penWidth>=minWidth&&saved.penWidth<=maxWidth)penWidth=saved.penWidth;
+            if(Number.isInteger(saved.eraserWidth)&&saved.eraserWidth>=minWidth&&saved.eraserWidth<=maxWidth)eraserWidth=saved.eraserWidth;
         }
     }catch{}
     function saveTools(){try{localStorage.setItem(toolsKey,JSON.stringify({color,penWidth,eraserWidth}));}catch{}}
@@ -186,10 +187,15 @@
     window.addEventListener('blur',()=>{finish();pan=null;gesture=null;pointers.clear();surface.classList.remove('is-panning');});
     for(const button of document.querySelectorAll('.tool-button[data-tool]'))button.onclick=()=>{finish();selectTool(button.dataset.tool);};
     document.addEventListener('board:color',event=>{finish();selectColor(event.detail.color);selectTool('pen');});
-    widthInput.oninput=()=>{if(tool==='eraser')eraserWidth=Number(widthInput.value);else penWidth=Number(widthInput.value);widthValue.value=widthInput.value;saveTools();};
+    widthInput.oninput=()=>{
+        const width=Math.max(minWidth,Math.min(maxWidth,widthInput.valueAsNumber));
+        widthInput.value=width;
+        if(tool==='eraser')eraserWidth=width;else penWidth=width;
+        widthValue.value=widthInput.value;saveTools();
+    };
     document.querySelector('.width-control').addEventListener('wheel',event=>{
         event.preventDefault();event.stopPropagation();if(!event.deltaY)return;
-        widthInput.value=Math.max(Number(widthInput.min),Math.min(Number(widthInput.max),Number(widthInput.value)-Math.sign(event.deltaY)));
+        widthInput.value=widthInput.valueAsNumber-Math.sign(event.deltaY);
         widthInput.dispatchEvent(new Event('input'));
     },{passive:false});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden){snapshot().then(()=>{if(!source)live();}).catch(()=>{});pump();}});

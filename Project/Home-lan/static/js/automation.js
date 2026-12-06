@@ -1192,14 +1192,24 @@
         link.click();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
     }
-    async function importGraph(file) {
-        if(file.size>256*1024)throw new Error('Файл сценария слишком большой');
-        const button=$('graph-import'),spinner=button.querySelector('.graph-transfer-spinner');
+    async function withGraphTransfer(button, transfer, minFrames=0) {
+        const spinner=button.querySelector('.graph-transfer-spinner');
         const frames=['⠙','⠸','⠴','⠦','⠇','⠋'];
+        const frameDuration=130, visibleUntil=performance.now()+minFrames*frameDuration;
         let frame=0;spinner.textContent=frames[frame];spinner.hidden=false;
         button.disabled=true;button.setAttribute('aria-busy','true');
-        const timer=setInterval(()=>{frame=(frame+1)%frames.length;spinner.textContent=frames[frame];},130);
+        const timer=setInterval(()=>{frame=(frame+1)%frames.length;spinner.textContent=frames[frame];},frameDuration);
         try{
+            await transfer();
+        }finally{
+            const remaining=visibleUntil-performance.now();
+            if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
+            clearInterval(timer);spinner.hidden=true;spinner.textContent='';button.disabled=false;button.removeAttribute('aria-busy');
+        }
+    }
+    async function importGraph(file) {
+        if(file.size>256*1024)throw new Error('Файл сценария слишком большой');
+        await withGraphTransfer($('graph-import'),async()=>{
             let data;
             try{data=JSON.parse((await file.text()).replace(/^\uFEFF/,''));}
             catch{throw new Error('Не удалось прочитать JSON сценария');}
@@ -1222,9 +1232,7 @@
             };
             if(dirty)confirmDiscard(load);
             else load();
-        }finally{
-            clearInterval(timer);spinner.hidden=true;spinner.textContent='';button.disabled=false;button.removeAttribute('aria-busy');
-        }
+        });
     }
     async function check() {
         sync();const result=await api('/api/automation/validate','POST',{graph});$('graph-validation').replaceChildren();
@@ -1401,7 +1409,7 @@
             groups.get(spec.group).append(add);
         }
         $('graph-save').onclick=attempt(()=>save(false));$('graph-publish').onclick=attempt(()=>save(true));$('graph-check').onclick=attempt(check);
-        $('graph-export').onclick=attempt(exportGraph);
+        $('graph-export').onclick=attempt(()=>withGraphTransfer($('graph-export'),exportGraph,3));
         const fileInput=$('graph-import-file');
         $('graph-import').onclick=()=>fileInput.click();
         fileInput.onchange=attempt(async()=>{

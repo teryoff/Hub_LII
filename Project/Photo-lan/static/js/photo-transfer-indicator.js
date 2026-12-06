@@ -1,11 +1,10 @@
 'use strict';
-window.PhotoUploadIndicator=(()=>{
+window.PhotoTransferIndicator=(button,icon)=>{
     const frames=['⠙','⠸','⠴','⠦','⠇','⠋'];
-    let button,spinner,timer=0,pending=0,index=0;
-    function init(target,icon){
-        button=target;button.innerHTML=icon;button.setAttribute('aria-label','Добавить файлы');button.title='Добавить файлы';
-        spinner=document.createElement('span');spinner.className='upload-spinner';spinner.hidden=true;spinner.setAttribute('aria-hidden','true');button.append(spinner);
-    }
+    let timer=0,pending=0,index=0;
+    button.innerHTML=icon;
+    const spinner=document.createElement('span');
+    spinner.className='transfer-spinner';spinner.hidden=true;spinner.setAttribute('aria-hidden','true');button.append(spinner);
     function start(){
         if(pending++===0){
             index=0;spinner.textContent=frames[index];spinner.hidden=false;button.setAttribute('aria-busy','true');
@@ -17,5 +16,5 @@ window.PhotoUploadIndicator=(()=>{
             if(--pending===0){clearInterval(timer);timer=0;spinner.hidden=true;spinner.textContent='';button.removeAttribute('aria-busy');}
         };
     }
-    return {init,start,active:()=>pending>0};
-})();
+    return {start,active:()=>pending>0};
+};

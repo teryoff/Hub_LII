@@ -103,7 +103,7 @@ def install_auth(app):
 
     @app.before_request
     def confirm_admin_action():
-        protected = {'api_save_settings', 'api_backup_create', 'restart_hub', 'music_catalog_admin', 'video_catalog_admin',
+        protected = {'api_save_settings', 'api_backup_create', 'api_backup_delete', 'restart_hub', 'music_catalog_admin', 'video_catalog_admin',
                      'reset_all_sessions', 'reset_board', 'reset_share', 'accounts', 'account_delete',
                      'account_update', 'account_password', 'account_ban', 'api_clear_journal', 'api_update_install',
                      'api_modules_install', 'api_modules_remove'}

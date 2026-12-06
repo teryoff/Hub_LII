@@ -25,7 +25,7 @@
     >
     <link
             rel="stylesheet"
-            href="{{ url_for('static', filename='css/settings.css', v='38.3') }}"
+            href="{{ url_for('static', filename='css/settings.css', v='38.13') }}"
     >
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
@@ -95,7 +95,12 @@
 <main id="settingsMain" class="hub-main settings-main">
 
     <section id="general" class="settings-section settings-tab" aria-labelledby="general-title">
-        <div class="hub-heading"><h1 id="general-title" tabindex="-1">Общие</h1></div>
+        <div class="hub-heading hub-view-heading">
+            <h1 id="general-title" tabindex="-1">Общие</h1>
+            <div class="hub-view-actions">
+                <button title="Перезапустить Hub" id="restart-hub" class="ui-button settings-action warning" type="button">RESTART HUB</button>
+            </div>
+        </div>
         {{ hub_placeholder('general-placeholder', 'Загрузка настроек') }}
         <div id="general-content" class="settings-block" hidden>
             <div class="settings-field-grid">
@@ -113,16 +118,32 @@
                 <button title="Сохранить настройки Hub" id="save-settings" class="settings-action primary" type="button">
                     SAVE
                 </button>
-                <button title="Скачать резервную копию конфигурации" id="backup-config" class="settings-action" type="button">BACKUP CONFIG</button>
-                <button title="Перезапустить Hub" id="restart-hub" class="settings-action warning" type="button">RESTART HUB</button>
-                <button title="Завершить все пользовательские сессии" id="reset-sessions" class="settings-action warning" type="button">СБРОСИТЬ ВСЕ СЕССИИ</button>
-                <button title="Очистить общую доску" id="reset-board" class="settings-action warning" type="button">СБРОСИТЬ ДОСКУ</button>
-                <button title="Удалить все файлы ShareLAN" id="reset-share" class="settings-action warning" type="button">СБРОСИТЬ SHARELAN</button>
+                <button title="Создать резервную копию конфигурации" id="backup-config" class="settings-action" type="button">BACKUP CONFIG</button>
             </div>
 
-            <div id="settings-feedback" class="settings-feedback" aria-live="polite"></div>
         </div>
 
+        <section class="backup-archives" aria-labelledby="backup-archives-title">
+            <div class="hub-heading"><h2 id="backup-archives-title">Резервные копии</h2></div>
+            <div class="settings-block">
+                <p id="backup-archives-status" class="backup-archive-status" role="status">Загрузка резервных копий</p>
+                <ul id="backup-archive-list" class="backup-archive-list" hidden></ul>
+            </div>
+        </section>
+        <template id="backup-archive-row">
+            <li class="backup-archive-row">
+                <div class="backup-archive-info"><strong></strong><span></span></div>
+                <div class="backup-archive-actions">
+                    <button class="settings-action global-action backup-download" type="button" title="Скачать ZIP">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>
+                        <span class="settings-card-spinner" aria-hidden="true"></span>
+                    </button>
+                    <button class="settings-action warning backup-delete" type="button" title="Удалить ZIP">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+                    </button>
+                </div>
+            </li>
+        </template>
     </section>
 
     <section id="catalogs" class="settings-section settings-tab" aria-labelledby="catalogs-title" hidden>
@@ -153,11 +174,32 @@
             </div>
         </section>
         {% endfor %}
+        {% for service, title, icon, caption, action_id, action_label, action_title in [
+            ('boardlan', 'BOARDLAN', 'board.png', 'Общая доска', 'reset-board', 'СБРОСИТЬ ДОСКУ', 'Очистить общую доску'),
+            ('sharelan', 'SHARELAN', 'share.png', 'Общая папка', 'reset-share', 'СБРОСИТЬ SHARELAN', 'Очистить общую папку ShareLAN')
+        ] %}
+        <section class="card catalog-card" aria-labelledby="{{ service }}-catalog-title">
+            <div class="card-head">
+                <div class="card-icon" aria-hidden="true"><img src="{{ url_for('static', filename='img/' ~ icon) }}" alt="" width="44" height="44" loading="lazy" decoding="async"></div>
+                <h2 id="{{ service }}-catalog-title" class="card-title">{{ title }}</h2>
+            </div>
+            <div class="card-divider" aria-hidden="true"></div>
+            <div class="card-meta catalog-status">{{ caption }}</div>
+            <div class="card-controls">
+                <button title="{{ action_title }}" id="{{ action_id }}" class="settings-action warning catalog-reset" type="button">{{ action_label }}</button>
+            </div>
+        </section>
+        {% endfor %}
         </div>
     </section>
 
     <section id="accounts" class="settings-section settings-tab" aria-labelledby="accounts-title" hidden>
-        <div class="hub-heading"><h1 id="accounts-title" tabindex="-1">Аккаунты</h1></div>
+        <div class="hub-heading hub-view-heading">
+            <h1 id="accounts-title" tabindex="-1">Аккаунты</h1>
+            <div class="hub-view-actions">
+                <button title="Завершить все пользовательские сессии" id="reset-sessions" class="ui-button settings-action warning" type="button">СБРОСИТЬ ВСЕ СЕССИИ</button>
+            </div>
+        </div>
         {{ hub_placeholder('accounts-placeholder', 'Загрузка аккаунтов') }}
         <div id="accounts-content" class="settings-block" hidden>
         <div id="accounts-list" class="accounts-list"></div>
@@ -415,6 +457,16 @@
         </div>
         <div class="settings-dialog-body">
         <p id="admin-confirm-action"></p>
+        <fieldset id="backup-options" hidden>
+            <legend>Состав бэкапа</legend>
+            <p>Основные конфиги и данные аккаунтов входят всегда.</p>
+            <div class="backup-catalog-options">
+                {% for folder, title in backup_catalogs.items() %}
+                <label class="permission-check" title="Config/{{ folder }}"><input type="checkbox" name="backup_catalog" value="{{ folder }}" checked>{{ title }}</label>
+                {% endfor %}
+            </div>
+            <label class="permission-check" title="Modules_config/"><input type="checkbox" name="backup_modules" checked>Конфиги модулей</label>
+        </fieldset>
         <label class="settings-field"><span>ПАРОЛЬ АДМИНИСТРАТОРА</span><input name="password" type="password" autocomplete="off" maxlength="1024" required></label>
         <p id="admin-confirm-error" class="settings-feedback" role="status"></p>
         <div class="settings-actions">
@@ -423,9 +475,10 @@
         </div>
     </form>
 </dialog>
-<script src="{{ url_for('static', filename='js/admin-confirm.js') }}?v=20261203-modules"></script>
+<script src="{{ url_for('static', filename='js/admin-confirm.js', v='38.12') }}"></script>
 <script src="{{ url_for('static', filename='js/settings-nav.js') }}?v=37.82"></script>
-<script src="{{ url_for('static', filename='js/settings.js', v='37.54') }}"></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='38.12') }}"></script>
+<script src="{{ url_for('static', filename='js/backup-archives.js', v='38.12') }}"></script>
 <script src="{{ url_for('static', filename='js/card-icons.js') }}?v=37.16"></script>
 <script src="{{ url_for('static', filename='js/service-monitor.js') }}?v=37.71"></script>
 <script src="{{ url_for('static', filename='js/catalog-settings.js', v='37.94') }}"></script>

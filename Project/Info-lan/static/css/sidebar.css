@@ -8,7 +8,8 @@ body { overflow:hidden; }
 .info-view-heading h1 { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .info-view-actions { order:2; display:flex; align-items:center; gap:8px; flex-shrink:0; }
 .info-view-actions > .ui-button { min-height:28px; }
-.info-view-actions > .ui-button.info-add-action { flex:0 0 28px; width:28px; min-width:28px; height:28px; padding:0; font-size:18px; }
+.info-view-actions > .ui-button:is(.info-add-action,.info-compact-action) { flex:0 0 28px; width:28px; min-width:28px; height:28px; padding:0; }
+.info-add-action { font-size:18px; }
 .info-icon-action { width:44px; padding:0; }
 .info-icon-action svg { display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
 .info-icon-action[aria-busy="true"] { opacity:1; cursor:wait; }
@@ -78,5 +79,5 @@ a.info-nav-item { text-decoration:none; }
     .info-view-heading:has(#infoWakeClient:not([hidden])) .info-view-actions {
         grid-column:1/-1; flex-wrap:wrap;
     }
-    .info-view-heading:has(#infoWakeClient:not([hidden])) .info-view-actions > .ui-button { padding-inline:8px; }
+    .info-view-heading:has(#infoWakeClient:not([hidden])) .info-view-actions > .ui-button:not(.info-compact-action) { padding-inline:8px; }
 }

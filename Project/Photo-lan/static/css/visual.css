@@ -29,7 +29,10 @@
  :is(.toolbar-actions,.photo-nav-heading) .ui-button:hover:not(:active,:disabled),
  .mobile-menu.ui-button:hover:not(:active,:disabled){transform:none}
 }
-.toolbar-selection{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.toolbar-album-actions,.toolbar-selection{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.toolbar-album-actions:not(:has(> :not([hidden]))){display:none}
+.toolbar-album-actions .icon-button{width:28px;min-width:28px;height:28px;padding:0}
+.toolbar-album-actions .icon-button svg{width:14px;height:14px}
 .toolbar-selection strong{font-size:12px;font-weight:700;white-space:nowrap}
 .modal-actions:has(> :only-child){grid-template-columns:minmax(0,1fr)}
 .album-choices{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -44,23 +47,23 @@
  .toolbar h1{max-width:100%;overflow:hidden;text-overflow:ellipsis}
  .toolbar .toolbar-line{display:block;grid-column:2;grid-row:1;min-width:12px}
  .toolbar .toolbar-actions{display:contents}
- .toolbar #albumSettings{grid-column:3;grid-row:1}
+ .toolbar .toolbar-album-actions{grid-column:3;grid-row:1}
  .toolbar #uploadButton,.toolbar #trashClear{grid-column:4;grid-row:1}
- .toolbar:has(#albumSettings[hidden]){grid-template-columns:minmax(0,max-content) minmax(12px,1fr) auto}
- .toolbar:has(#albumSettings[hidden]) #uploadButton,.toolbar:has(#albumSettings[hidden]) #trashClear{grid-column:3}
- .toolbar #selectionBar{grid-column:1/-1;grid-row:2}
+ .toolbar:is(:has(#albumSettings[hidden]),:has(#selectionBar:not([hidden]))){grid-template-columns:minmax(0,max-content) minmax(12px,1fr) auto}
+ .toolbar:is(:has(#albumSettings[hidden]),:has(#selectionBar:not([hidden]))) :is(#uploadButton,#trashClear){grid-column:3}
  .toolbar:has(#vaultLock:not([hidden])){grid-template-columns:minmax(0,max-content) minmax(12px,1fr) auto auto auto}
  .toolbar:has(#vaultLock:not([hidden])) #vaultLock{grid-column:3;grid-row:1}
- .toolbar:has(#vaultLock:not([hidden])) #albumSettings{grid-column:4}
+ .toolbar:has(#vaultLock:not([hidden])) .toolbar-album-actions{grid-column:4}
  .toolbar:has(#vaultLock:not([hidden])) #uploadButton,.toolbar:has(#vaultLock:not([hidden])) #trashClear{grid-column:5}
- .toolbar:has(#vaultLock:not([hidden])):has(#albumSettings[hidden]){grid-template-columns:minmax(0,max-content) minmax(12px,1fr) auto auto}
- .toolbar:has(#vaultLock:not([hidden])):has(#albumSettings[hidden]) #uploadButton,.toolbar:has(#vaultLock:not([hidden])):has(#albumSettings[hidden]) #trashClear{grid-column:4}
+ .toolbar:has(#vaultLock:not([hidden])):is(:has(#albumSettings[hidden]),:has(#selectionBar:not([hidden]))){grid-template-columns:minmax(0,max-content) minmax(12px,1fr) auto auto}
+ .toolbar:has(#vaultLock:not([hidden])):is(:has(#albumSettings[hidden]),:has(#selectionBar:not([hidden]))) :is(#uploadButton,#trashClear){grid-column:4}
+ .toolbar:has(#selectionBar:not([hidden])) .toolbar-album-actions{grid-column:1/-1;grid-row:2}
 }
 .toolbar .upload{width:44px;padding:0}
 .toolbar .upload svg{display:block}
-.toolbar .upload[aria-busy="true"]{opacity:1;cursor:wait}
-.toolbar .upload[aria-busy="true"] > svg{display:none}
-.upload-spinner:not([hidden]){display:inline-block;flex:0 0 14px;width:14px;font:18px/1 Consolas, monospace;letter-spacing:0;text-align:center}
+.toolbar .upload[aria-busy="true"],#viewerDownload[aria-busy="true"]{opacity:1;cursor:wait}
+.toolbar .upload[aria-busy="true"] > svg,#viewerDownload[aria-busy="true"] > svg{display:none}
+.transfer-spinner:not([hidden]){display:inline-block;flex:0 0 14px;width:14px;font:18px/1 Consolas, monospace;letter-spacing:0;text-align:center}
 .media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:0}
 .photo,.album-card{position:relative;display:block;aspect-ratio:1;min-width:0;margin:0;padding:0;overflow:hidden;border-radius:6px;text-decoration:none;color:inherit;background:#181818;isolation:isolate}
 .library-content :is(.photo,.album-card):has(.media-art.is-loading){visibility:hidden}

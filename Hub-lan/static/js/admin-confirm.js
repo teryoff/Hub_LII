@@ -5,6 +5,7 @@
     const error = document.getElementById('admin-confirm-error');
     const submit = form.querySelector('[type=submit]');
     const closeButton = document.getElementById('admin-confirm-close');
+    const backupOptions = document.getElementById('backup-options');
     const names = {'/api/music/catalog':'Пересканировать музыкальный каталог', '/api/settings':'Изменить настройки Hub', '/api/backups/create':'Создать бэкап конфигов',
         '/restart-hub':'Перезапустить Hub', '/api/sessions/reset':'Сбросить все сессии', '/api/board/reset':'Сбросить доску — удалить весь рисунок',
         '/api/share/reset':'Очистить все файлы ShareLAN. Если корзина отключена, файлы удалятся безвозвратно. Сама корзина сохраняется.', '/api/accounts':'Создать аккаунт',
@@ -19,8 +20,9 @@
     window.fetch = async (input, options = {}) => {
         const url = new URL(input instanceof Request ? input.url : input, location.href);
         const method = (options.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+        const deletingBackup = method === 'DELETE' && url.pathname.startsWith('/api/backups/');
         if (url.origin !== location.origin || ['GET','HEAD','OPTIONS'].includes(method) ||
-            !(url.pathname in names || url.pathname.startsWith('/api/accounts/'))) return original(input, options);
+            !(deletingBackup || url.pathname in names || url.pathname.startsWith('/api/accounts/'))) return original(input, options);
         if (busy) throw new Error('Сначала завершите текущее подтверждение');
         const creatingBackup = url.pathname === '/api/backups/create';
         busy = true;
@@ -61,14 +63,23 @@
             form.onsubmit = async event => {
                 event.preventDefault(); if (sending || settled || Date.now() < cooldownEnd) return;
                 sending = true; submit.disabled = true;
+                backupOptions.disabled = true;
                 error.textContent = creatingBackup ? 'Создаётся резервная копия…' : 'Проверка пароля…';
                 controller = new AbortController();
                 try {
                     const headers = new Headers(options.headers || (input instanceof Request ? input.headers : undefined));
                     headers.set('X-Admin-Password', form.elements.password.value);
+                    const requestOptions = {...options, headers, signal:controller.signal};
+                    if (creatingBackup) {
+                        headers.set('Content-Type', 'application/json');
+                        requestOptions.body = JSON.stringify({
+                            catalogs: [...backupOptions.querySelectorAll('input[name="backup_catalog"]:checked')].map(input => input.value),
+                            modules_config: form.elements.backup_modules.checked,
+                        });
+                    }
                     // Тайм-аут учитывает работу auth.js и чтение тела ответа, включая время получения заголовков.
                     const request = (async () => {
-                        const response = await original(input instanceof Request ? input.clone() : input, {...options, headers, signal:controller.signal});
+                        const response = await original(input instanceof Request ? input.clone() : input, requestOptions);
                         const data = await response.clone().json().catch(() => null);
                         return {response, data};
                     })();
@@ -98,7 +109,7 @@
                         'Не удалось выполнить запрос. Проверьте состояние перед повтором.');
                 } finally {
                     clearTimeout(timer);
-                    if (!settled) { sending = false; updateCooldown(); }
+                    if (!settled) { sending = false; backupOptions.disabled = !creatingBackup; updateCooldown(); }
                 }
             };
             try {
@@ -106,6 +117,7 @@
                     (url.pathname.endsWith('/password') ? 'Сбросить пароль аккаунта' :
                         url.pathname.endsWith('/ban') ? (method === 'DELETE' ? 'Снять блокировку аккаунта' : 'Заблокировать аккаунт и завершить его сессии') :
                         method === 'PATCH' ? 'Изменить доступ к сервисам' : 'Удалить аккаунт и всю его личную папку');
+                if (deletingBackup) caption = `Удалить резервную копию «${decodeURIComponent(url.pathname.split('/').at(-1))}»`;
                 if (url.pathname === '/api/update/install') {
                     const update = JSON.parse(options.body);
                     caption += ` из ${update.repository}\nКоммит ${update.sha}`;
@@ -124,6 +136,7 @@
                 }
                 document.getElementById('admin-confirm-action').textContent = caption;
                 error.textContent = ''; form.reset(); submit.disabled = false;
+                backupOptions.disabled = backupOptions.hidden = !creatingBackup;
                 if (signal?.aborted) { aborted(); return; }
                 dialog.showModal(); form.elements.password.focus();
             } catch (e) { finish(null, 'Не удалось открыть подтверждение. Обновите страницу.'); }

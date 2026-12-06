@@ -50,7 +50,7 @@ window.PhotoPrivateUI=(()=>{
         });
     }
     function toolbar(){
-        let button=el('vaultLock');if(!button){button=document.createElement('button');button.id='vaultLock';button.className='ui-button';el('albumSettings').before(button);}
+        let button=el('vaultLock');if(!button){button=document.createElement('button');button.id='vaultLock';button.className='ui-button';el('albumSettings').parentElement.before(button);}
         const encrypted=PhotoPrivate.known(state.album),open=PhotoPrivate.unlocked(state.album);button.hidden=!encrypted;button.textContent=open?'ЗАКРЫТЬ':'ОТКРЫТЬ';button.title=open?'Закрыть доступ к альбому':'Открыть альбом по секретной фразе';button.onclick=()=>open?PhotoPrivate.lock(state.album):unlock(state.album);
         document.body.classList.toggle('private-mode',encrypted);
         el('selectionAlbum').disabled||=encrypted;

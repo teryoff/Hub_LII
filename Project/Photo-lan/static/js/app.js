@@ -152,15 +152,18 @@ function render(reuseCovers=true,preparedCover){
     document.body.classList.toggle('selection-mode',state.selecting);
     document.body.classList.toggle('favorites-view',state.view==='favorites');
     $('selectionBar').hidden=!state.selecting;$('selectionCount').textContent=`Выбрано: ${state.selected.size}`;
-    $('selectionDelete').textContent=state.view==='trash'?'ВОССТАНОВИТЬ':'УДАЛИТЬ';
-    $('selectionDelete').title=state.view==='trash'?'Восстановить выбранное':'Отправить выбранное в корзину';
+    const restoring=state.view==='trash',deleteButton=$('selectionDelete');
+    deleteButton.innerHTML=restoring?'ВОССТАНОВИТЬ':svg('trash');
+    deleteButton.classList.toggle('icon-button',!restoring);
+    deleteButton.title=restoring?'Восстановить выбранное':'Отправить выбранное в корзину';
+    deleteButton.setAttribute('aria-label',deleteButton.title);
     const selected=photos.filter(p=>state.selected.has(p.id));
     $('selectionDelete').disabled=!selected.length||selected.some(p=>!p.permissions.delete);
     $('selectionDelete').hidden=!(state.view==='trash'?canRestore:canDeleteFile)||selected.length>0&&selected.every(p=>p.raw);
     $('selectionPurge').hidden=state.view!=='trash'||!canPurge;$('selectionPurge').disabled=$('selectionDelete').disabled;
     $('selectionAlbum').hidden=state.view==='trash'||PhotoPrivate.known(state.album)||selected.some(p=>p.encrypted);$('selectionAlbum').disabled=!selected.length||selected.some(p=>!(p.permissions.move??p.permissions.delete)||!p.permissions.download);
     $('selectionCover').hidden=!selectedCoverPhoto();$('selectionCover').disabled=applyingCover||loading;
-    $('uploadButton').disabled=PhotoUploadIndicator.active()||Boolean(state.album&&!albumMap.get(state.album)?.permissions.upload);
+    $('uploadButton').disabled=uploadIndicator.active()||Boolean(state.album&&!albumMap.get(state.album)?.permissions.upload);
     renderContent(reuseCovers,preparedCover);renderTimeline();PhotoPrivateUI.toolbar();PhotoAlbums.toolbar();
 }
 function empty(title,icon='photo'){
@@ -195,7 +198,30 @@ async function toggleLike(id){
     try{const data=await json(`/api/albums/${p.album_id}/photos/${id}/favorite`,{liked});state.likes=new Set(data.favorites);if(p.state==='active')counts.favorites=Math.max(0,(counts.favorites||0)+(liked?1:-1));if(state.view==='favorites'){offset=Math.max(0,offset+(liked?1:-1));}}catch(error){failure(error);}finally{pendingLikes.delete(id);render();if($('viewer').open)updateViewer();}
 }
 function openViewer(id){if(loading||!filtered().some(p=>p.id===id))return;const file=photos.find(p=>p.id===id);$('viewer').dataset.vault=file?.encrypted?file.album_id:'';state.viewerList=filtered().map(p=>p.id);state.viewerIndex=Math.max(0,state.viewerList.indexOf(id));lastFocus=document.activeElement;PhotoNavigation.write(id);if(!$('viewer').open)$('viewer').showModal();updateViewer();$('filmstrip').querySelector('.active')?.scrollIntoView({block:'nearest',inline:'center'});$('viewerStage').focus({preventScroll:true});}
-function refreshViewerRights(){const p=currentPhoto();if(!p)return;$('viewerDownload').disabled=!p.permissions.download;$('viewerDelete').hidden=Boolean(p.raw||p.album_deleted)||!(state.view==='trash'?canRestore:canDeleteFile);$('viewerDelete').disabled=!p.permissions.delete;$('viewerLike').hidden=!canLike(p);$('viewerLike').disabled=!canLike(p);}
+function refreshViewerRights(){const p=currentPhoto();$('viewerDownload').disabled=downloadIndicator.active()||!p?.permissions.download;if(!p)return;$('viewerDelete').hidden=Boolean(p.raw||p.album_deleted)||!(state.view==='trash'?canRestore:canDeleteFile);$('viewerDelete').disabled=!p.permissions.delete;$('viewerLike').hidden=!canLike(p);$('viewerLike').disabled=!canLike(p);}
+async function downloadPhoto(){
+    const photo=currentPhoto();
+    if(!photo?.permissions.download||downloadIndicator.active())return;
+    const stopIndicator=downloadIndicator.start();
+    const visibleUntil=performance.now()+300;
+    refreshViewerRights();
+    try{
+        const response=await fetch(photo.download_url);
+        if(!response.ok||!/^attachment\b/i.test(response.headers.get('Content-Disposition')||'')){
+            const data=await response.json().catch(()=>({}));
+            throw new Error(data.error||'Не удалось скачать файл');
+        }
+        const url=URL.createObjectURL(await response.blob());
+        const link=document.createElement('a');
+        link.href=url;link.download=photo.name;document.body.append(link);
+        try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    }catch(error){failure(error);}
+    finally{
+        const remaining=visibleUntil-performance.now();
+        if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
+        stopIndicator();refreshViewerRights();
+    }
+}
 function createAlbum(){
     if(canCreateAlbum)return PhotoPrivateUI.create();
 }
@@ -301,14 +327,14 @@ async function importFiles(files,target=uploadTarget){
     if(!target){chooseAlbum('ВЫБЕРИТЕ АЛЬБОМ',id=>{importFiles(accepted,id);return true;});return;}
     if(!albumMap.has(target)){notice('Сначала откройте альбом');return;}
     if(!accepted.length){notice('Выберите фото, видео или аудио');return;}
-    $('uploadButton').disabled=true;const stopIndicator=PhotoUploadIndicator.start();let count=0,failed=false;
+    $('uploadButton').disabled=true;const stopIndicator=uploadIndicator.start();let count=0,failed=false;
     try{
         if(PhotoPrivate.known(target)){await PhotoPrivate.upload(target,accepted);count=accepted.length;}
         else for(const file of accepted){const data=new FormData();data.append('file',file);data.append('modified_at',String(file.lastModified));await api(`/api/albums/${target}/upload`,{method:'POST',body:data});count++;}
     }catch(error){failed=true;failure(error);}
     finally{
         $('uploadInput').value='';uploadTarget='';
-        try{await refresh();}finally{stopIndicator();$('uploadButton').disabled=PhotoUploadIndicator.active()||loading||Boolean(state.album&&!albumMap.get(state.album)?.permissions.upload);}
+        try{await refresh();}finally{stopIndicator();$('uploadButton').disabled=uploadIndicator.active()||loading||Boolean(state.album&&!albumMap.get(state.album)?.permissions.upload);}
     }
     if(count&&!failed)notice(`Добавлено файлов: ${count}`);
 }
@@ -375,7 +401,9 @@ function modal(title,build,accept,submit,danger=false){resetModalActions();$('mo
 function closeSidebar(){$('sidebar').classList.remove('open');$('sidebarScrim').classList.remove('open');$('menuToggle').setAttribute('aria-expanded','false');}
 
 $('menuToggle').innerHTML=svg('menu');$('menuToggle').onclick=()=>{const open=$('sidebar').classList.toggle('open');$('sidebarScrim').classList.toggle('open',open);$('menuToggle').setAttribute('aria-expanded',String(open));};$('sidebarScrim').onclick=closeSidebar;
-$('searchIcon').innerHTML=svg('search');PhotoUploadIndicator.init($('uploadButton'),svg('upload'));$('dropZone').innerHTML=svg('upload')+'<strong>Добавить фото, видео и аудио</strong>';
+const uploadIndicator=PhotoTransferIndicator($('uploadButton'),svg('upload'));
+const downloadIndicator=PhotoTransferIndicator($('viewerDownload'),svg('download'));
+$('searchIcon').innerHTML=svg('search');$('dropZone').innerHTML=svg('upload')+'<strong>Добавить фото, видео и аудио</strong>';
 $('searchInput').maxLength=200;$('searchInput').oninput=e=>searchFiles(e.target.value);$('searchClear').onclick=()=>{$('searchInput').value='';searchFiles('');$('searchInput').focus();};
 $('selectionAlbum').onclick=addToAlbum;
 $('selectionCover').onclick=setSelectionCover;
@@ -392,8 +420,8 @@ $('selectionDelete').onclick=async()=>{try{if(!await PhotoAlbums.change())await 
 $('sidebarCreate').onclick=createAlbum;$('albumSettings').onclick=()=>albumSettings().catch(failure);
 $('trashClear').onclick=()=>PhotoAlbums.clearTrash().catch(failure);
 $('uploadButton').onclick=()=>{if(!canUpload)return;if(state.album){uploadTarget=state.album;$('uploadInput').click();}else chooseAlbum('ВЫБЕРИТЕ АЛЬБОМ',id=>{uploadTarget=id;$('uploadInput').click();return true;});};$('uploadInput').onchange=e=>importFiles(e.target.files);$('uploadInput').oncancel=()=>uploadTarget='';
-for(const [id,icon] of [['viewerBack','left'],['viewerLike','heart'],['viewerDownload','download'],['viewerDelete','trash'],['viewerInfo','info'],['viewerClose','close']])$(id).innerHTML=svg(icon);
-$('viewerClose').onclick=closeViewer;$('viewerBack').onclick=closeViewer;$('viewerLike').onclick=()=>toggleLike(currentPhoto().id);$('viewerDelete').onclick=()=>deletePhotos([currentPhoto().id]);$('viewerInfo').onclick=()=>{$('infoPanel').hidden=!$('infoPanel').hidden;$('viewerInfo').classList.toggle('is-on',!$('infoPanel').hidden);};$('viewerImage').onerror=()=>{if(!$('viewer').open||['video','audio'].includes(currentPhoto()?.media_type))return;$('viewerImage').hidden=true;ProjectNotice.error('Не удалось открыть изображение',{key:'photo-view'});};$('viewerDownload').onclick=()=>{const p=currentPhoto();if(p.permissions.download)location.assign(p.download_url);};$('viewer').addEventListener('cancel',e=>{e.preventDefault();closeViewer();});
+for(const [id,icon] of [['viewerBack','left'],['viewerLike','heart'],['viewerDelete','trash'],['viewerInfo','info'],['viewerClose','close']])$(id).innerHTML=svg(icon);
+$('viewerClose').onclick=closeViewer;$('viewerBack').onclick=closeViewer;$('viewerLike').onclick=()=>toggleLike(currentPhoto().id);$('viewerDelete').onclick=()=>deletePhotos([currentPhoto().id]);$('viewerInfo').onclick=()=>{$('infoPanel').hidden=!$('infoPanel').hidden;$('viewerInfo').classList.toggle('is-on',!$('infoPanel').hidden);};$('viewerImage').onerror=()=>{if(!$('viewer').open||['video','audio'].includes(currentPhoto()?.media_type))return;$('viewerImage').hidden=true;ProjectNotice.error('Не удалось открыть изображение',{key:'photo-view'});};$('viewerDownload').onclick=downloadPhoto;$('viewer').addEventListener('cancel',e=>{e.preventDefault();closeViewer();});
 document.addEventListener('keydown',e=>{
     if($('actionDialog').open)return;
     if($('viewer').open){
