@@ -5,15 +5,24 @@
     const copy = document.getElementById('copy-account-data');
     const permissionsAccount = document.getElementById('permissions-account');
     const permissionRows = document.getElementById('account-permission-rows');
-    const permissionsFeedback = document.getElementById('permissions-feedback');
     const accountsPlaceholder = document.getElementById('accounts-placeholder');
     const permissionsPlaceholder = document.getElementById('permissions-placeholder');
+    const banDialog = document.getElementById('account-ban-dialog');
+    const banForm = banDialog.querySelector('form');
+    const banFields = banForm.querySelector('fieldset');
+    const banClose = banForm.querySelector('.settings-dialog-close');
+    const banSubmit = banForm.querySelector('[type=submit]');
+    const banTitle = document.getElementById('account-ban-title');
+    const banTarget = document.getElementById('account-ban-target');
+    const {mode:banMode, duration:banDuration, unit:banUnit} = banForm.elements;
     const banDates = new Intl.DateTimeFormat('ru-RU', {dateStyle:'short', timeStyle:'short'});
     const banTimers = new Map();
     const noticeKey = 'accounts';
     const showStatus = text => ProjectNotice.show(text, {key:noticeKey, kind:'status'});
     const showError = text => ProjectNotice.error(text, {key:noticeKey});
     let createdCredentials = null;
+    let activeBan = null;
+    let banSaving = false;
     show.onclick = () => {
         const visible = form.elements.password.type === 'password';
         form.elements.password.type = visible ? 'text' : 'password';
@@ -47,94 +56,112 @@
         if (!response.ok) throw new Error(data.error || 'Не удалось загрузить аккаунты');
         return data;
     }
-    function addBanControls(row, name, actions, account, serverTime) {
-        const endpoint = '/api/accounts/' + encodeURIComponent(account.user_id) + '/ban';
+    function updateBanStatus(control) {
+        clearTimeout(banTimers.get(control));
+        banTimers.delete(control);
+        const expires = control.ban?.expires_at_ms;
+        const remaining = expires == null ? null : expires - (performance.now() + control.offset);
+        if (remaining !== null && remaining <= 0) control.ban = null;
+        const {ban, status, toggle} = control;
+        status.hidden = !ban;
+        status.textContent = !ban ? '' : ban.expires_at_ms === null ? 'Бан · бессрочно'
+            : 'Бан до ' + banDates.format(ban.expires_at_ms);
+        status.title = ban ? 'Начало блокировки: ' + banDates.format(ban.started_at_ms) : '';
+        toggle.textContent = ban ? 'СНЯТЬ БАН' : 'ЗАБЛОКИРОВАТЬ';
+        if (ban && remaining !== null) {
+            banTimers.set(control, setTimeout(() => updateBanStatus(control), Math.min(2147483647, Math.ceil(remaining))));
+        } else if (!ban && activeBan?.control === control && activeBan.remove && banDialog.open && !banSaving) {
+            banDialog.close();
+        }
+    }
+
+    function syncBanDuration() {
+        const temporary = banMode.value === 'temporary';
+        for (const field of [banDuration, banUnit]) {
+            field.disabled = !temporary;
+            field.closest('label').hidden = !temporary;
+        }
+    }
+
+    function addBanControls(name, actions, account, serverTime) {
         const status = document.createElement('small');
         status.className = 'account-ban-status';
         name.append(status);
         const toggle = document.createElement('button');
         toggle.className = 'settings-action warning';
         toggle.type = 'button';
+        toggle.setAttribute('aria-haspopup', 'dialog');
+        toggle.setAttribute('aria-controls', banDialog.id);
         actions.prepend(toggle);
-        const editor = document.createElement('form');
-        editor.className = 'account-ban-form';
-        editor.hidden = true;
-        editor.innerHTML = `
-            <div class="account-ban-fields">
-                <label class="settings-field"><span>БЛОКИРОВКА</span>
-                    <select name="mode"><option value="temporary">Временная</option><option value="permanent">Бессрочная</option></select>
-                </label>
-                <label class="settings-field"><span>СРОК</span><input name="duration" type="number" min="1" step="1" value="1" required></label>
-                <label class="settings-field"><span>ЕДИНИЦА</span>
-                    <select name="unit"><option value="60">Минуты</option><option value="3600" selected>Часы</option><option value="86400">Дни</option></select>
-                </label>
-            </div>
-            <div class="settings-actions">
-                <button type="submit" class="settings-action warning">ЗАБЛОКИРОВАТЬ</button>
-            </div>`;
-        row.append(editor);
-        const {mode, duration, unit} = editor.elements;
-        const submit = editor.querySelector('[type="submit"]');
-        let ban = account.ban;
-        let offset = serverTime - performance.now();
+        const control = {
+            toggle, status, username:account.username, ban:account.ban,
+            endpoint:'/api/accounts/' + encodeURIComponent(account.user_id) + '/ban',
+            offset:serverTime - performance.now()
+        };
+        updateBanStatus(control);
+        toggle.onclick = () => {
+            updateBanStatus(control);
+            const remove = Boolean(control.ban);
+            activeBan = {control, remove};
+            banForm.reset();
+            syncBanDuration();
+            banFields.hidden = remove;
+            banFields.disabled = remove;
+            banTitle.textContent = remove ? 'СНЯТЬ БАН' : 'БЛОКИРОВКА АККАУНТА';
+            banTarget.textContent = remove ? 'Снять блокировку аккаунта «' + control.username + '»?'
+                : 'Аккаунт «' + control.username + '»';
+            banSubmit.textContent = toggle.textContent;
+            banDialog.showModal();
+            (remove ? banClose : banMode).focus();
+        };
+    }
 
-        function updateBanToggle() {
-            const open = !ban && !editor.hidden;
-            toggle.textContent = ban ? 'СНЯТЬ БАН' : open ? '×' : 'ЗАБЛОКИРОВАТЬ';
-            toggle.classList.toggle('account-ban-close', open);
-            toggle.classList.toggle('warning', !open);
-            if (open) toggle.setAttribute('aria-label', 'Закрыть форму блокировки');
-            else toggle.removeAttribute('aria-label');
-            if (ban) toggle.removeAttribute('aria-expanded');
-            else toggle.setAttribute('aria-expanded', String(open));
-        }
-        function setEditorOpen(open) {
-            editor.hidden = !open;
-            updateBanToggle();
-            if (open) mode.focus();
-        }
-        function showBanStatus() {
-            clearTimeout(banTimers.get(row));
-            banTimers.delete(row);
-            const remaining = ban?.expires_at_ms == null ? null : ban.expires_at_ms - (performance.now() + offset);
-            if (remaining !== null && remaining <= 0) ban = null;
-            status.hidden = !ban;
-            status.textContent = !ban ? '' : ban.expires_at_ms === null ? 'Бан · бессрочно'
-                : 'Бан до ' + banDates.format(ban.expires_at_ms);
-            status.title = ban ? 'Начало блокировки: ' + banDates.format(ban.started_at_ms) : '';
-            updateBanToggle();
-            if (ban && remaining !== null) {
-                banTimers.set(row, setTimeout(showBanStatus, Math.min(2147483647, Math.ceil(remaining))));
+    banMode.addEventListener('change', syncBanDuration);
+    banClose.onclick = () => banDialog.close();
+    banDialog.addEventListener('cancel', event => { if (banSaving) event.preventDefault(); });
+    banDialog.addEventListener('close', () => { if (!banDialog.open) activeBan = null; });
+    banForm.onsubmit = async event => {
+        event.preventDefault();
+        if (!activeBan || banSaving) return;
+        const {control, remove} = activeBan;
+        let seconds = null;
+        if (!remove && banMode.value !== 'permanent') {
+            seconds = banDuration.valueAsNumber * Number(banUnit.value);
+            if (!banDuration.validity.valid || !Number.isSafeInteger(seconds) || seconds < 1) {
+                showError('Укажите целый положительный срок блокировки');
+                banDuration.focus();
+                return;
             }
         }
-        async function changeBan(method, seconds) {
-            toggle.disabled = submit.disabled = true;
-            try {
-                const result = await json(endpoint, method === 'POST' ? {
-                    method, headers:{'Content-Type':'application/json'}, body:JSON.stringify({duration_seconds:seconds})
-                } : {method});
-                ban = result.ban;
-                offset = result.server_time_ms - performance.now();
-                setEditorOpen(false);
-                showBanStatus();
-                showStatus(method === 'POST' ? 'Аккаунт заблокирован' : 'Блокировка снята');
-            } catch (error) { showError(error.message); }
-            finally { toggle.disabled = submit.disabled = false; }
+        banSaving = banFields.disabled = banClose.disabled = banSubmit.disabled = true;
+        try {
+            const result = await json(control.endpoint, remove ? {method:'DELETE'} : {
+                method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({duration_seconds:seconds})
+            });
+            control.ban = result.ban;
+            control.offset = result.server_time_ms - performance.now();
+            updateBanStatus(control);
+            banDialog.close();
+            showStatus(remove ? 'Блокировка снята' : 'Аккаунт заблокирован');
+        } catch (error) {
+            showError(error.message);
+        } finally {
+            banSaving = banClose.disabled = banSubmit.disabled = false;
+            banFields.disabled = remove;
+            if (remove && !control.ban && banDialog.open) banDialog.close();
         }
-        toggle.onclick = () => {
-            showBanStatus();
-            if (ban) changeBan('DELETE');
-            else setEditorOpen(editor.hidden);
-        };
-        mode.onchange = () => {
-            duration.disabled = unit.disabled = mode.value === 'permanent';
-            duration.closest('label').hidden = unit.closest('label').hidden = duration.disabled;
-        };
-        editor.onsubmit = event => {
-            event.preventDefault();
-            changeBan('POST', mode.value === 'permanent' ? null : duration.valueAsNumber * Number(unit.value));
-        };
-        showBanStatus();
+    };
+
+    function permissionCheck(text, checked = false) {
+        const label = document.createElement('label');
+        label.className = 'permission-check';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = checked;
+        const caption = document.createElement('span');
+        caption.textContent = text;
+        label.append(input, caption);
+        return {label, input};
     }
     function showAccountPermissions() {
         for (const row of permissionRows.children) {
@@ -142,9 +169,267 @@
         }
     }
     permissionsAccount.addEventListener('change', () => {
-        permissionsFeedback.textContent = '';
         showAccountPermissions();
     });
+    function renderPermissions(account, data) {
+        const panel = document.createElement('fieldset');
+        panel.className = 'account-permission-row';
+        panel.dataset.accountId = account.user_id;
+        panel.setAttribute('aria-label', 'Разрешения для ' + account.username);
+        const selected = new Set(account.allowed_services);
+        const drive = {upload:false, delete:false, modify:false, roots:[], ...account.drive_permissions};
+        const driveRoots = new Set(drive.roots);
+        const hub = {start:true, autostart:false, restart:false, stop:false, ...account.hub_permissions};
+        const info = {wake:false, restart:false, shutdown:false, wake_add:false, wake_delete:false,
+            client_add:false, client_delete:false, ...account.info_permissions};
+        const share = {download:false, upload:false, delete:false, ...account.share_permissions};
+        const home = {control:false, dashboard_control:account.home_permissions?.control === true, ...account.home_permissions};
+        const who = {scan:false, network_add:false, register:false, modify:false, delete:false, ping:false, ...account.who_permissions};
+        const cam = {restart:false, settings:false, add:false, hide:false, ...account.cam_permissions};
+        const rules = {...account.access_rules};
+        const roots = data.drive_roots || [];
+        let logoutDisabled = account.logout_disabled === true;
+        let photoQuota = Number(account.photo_quota_gb || 0);
+
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.className = 'settings-action';
+        save.textContent = 'СОХРАНИТЬ';
+        save.title = 'Сохранить права и настройки аккаунта';
+
+        function payload() {
+            return {
+                allowed_services: [...selected].filter(id => sites.some(site => site.id === id)),
+                logout_disabled: logoutDisabled,
+                photo_quota_gb: photoQuota,
+                access_rules: rules,
+                hub_permissions: hub, info_permissions: info, share_permissions: share,
+                home_permissions: home, who_permissions: who, cam_permissions: cam,
+                drive_permissions: {upload:drive.upload, delete:drive.delete, modify:drive.modify,
+                    roots:[...driveRoots].filter(id => roots.some(root => root.id === id))}
+            };
+        }
+
+        function snapshot() {
+            const current = payload();
+            current.allowed_services.sort();
+            current.drive_permissions.roots.sort();
+            return JSON.stringify(current);
+        }
+
+        function changed() {
+            save.disabled = snapshot() === baseline;
+        }
+
+        function card(title) {
+            const section = document.createElement('section');
+            section.className = 'settings-block permissions-card';
+            const heading = document.createElement('h2');
+            heading.textContent = title;
+            section.append(heading);
+            panel.append(section);
+            return section;
+        }
+
+        function grid(section, title) {
+            const group = document.createElement('div');
+            group.className = 'permissions-subgroup';
+            if (title) {
+                const heading = document.createElement('h3');
+                heading.textContent = title;
+                group.append(heading);
+            }
+            const list = document.createElement('div');
+            list.className = 'permissions-grid';
+            group.append(list);
+            section.append(group);
+            return list;
+        }
+
+        function checkbox(container, text, checked, onChange) {
+            const {label, input} = permissionCheck(text, checked);
+            input.addEventListener('change', () => { onChange(input.checked); changed(); });
+            container.append(label);
+            return input;
+        }
+
+        function flags(container, state, entries) {
+            for (const [key, label] of entries) {
+                checkbox(container, label, state[key] === true, checked => { state[key] = checked; });
+            }
+        }
+
+        function membership(container, id, label, current) {
+            checkbox(container, label, current.has(id), checked => {
+                if (checked) current.add(id);
+                else current.delete(id);
+            });
+        }
+
+        function scope(section, key, title) {
+            const list = grid(section, title);
+            const all = checkbox(list, 'Все, включая новые', rules[key] == null, checked => {
+                rules[key] = checked ? null : [];
+                sync();
+            });
+            all.parentElement.classList.add('permission-all');
+            const choices = (data.access_choices?.[key] || []).map(entry => ({
+                id: entry.id,
+                input: checkbox(list, entry.name, false, checked => {
+                    const ids = new Set(rules[key] || []);
+                    if (checked) ids.add(entry.id);
+                    else ids.delete(entry.id);
+                    rules[key] = [...ids];
+                })
+            }));
+            function sync() {
+                for (const {id, input} of choices) {
+                    input.checked = all.checked || rules[key]?.includes(id) === true;
+                    input.disabled = all.checked;
+                }
+            }
+            sync();
+        }
+
+        const services = grid(card('Доступ к сервисам'));
+        for (const site of sites) membership(services, site.id, site.name || site.title || site.id, selected);
+
+        const hubCard = card('Управление Hub');
+        flags(grid(hubCard, 'Карточки сервисов'), hub, [
+            ['start','Запуск'], ['autostart','Автостарт'], ['restart','Перезапуск'], ['stop','Остановка']
+        ]);
+        checkbox(grid(hubCard, 'Сессия'), 'Запретить выход', logoutDisabled, checked => { logoutDisabled = checked; });
+
+        const driveCard = card('DriveLAN');
+        const driveActions = grid(driveCard, 'Действия');
+        flags(driveActions, drive, [['upload','Загрузка'], ['delete','Удаление'], ['modify','Изменение']]);
+        flags(driveActions, rules, [['drive_download','Скачивание']]);
+        if (roots.length) {
+            const disks = grid(driveCard, 'Диски');
+            for (const root of roots) membership(disks, root.id, root.label, driveRoots);
+        }
+
+        const infoCard = card('InfoLAN');
+        flags(grid(infoCard, 'Действия'), info, [
+            ['wake','Разбудить'], ['restart','Перезапуск клиента'], ['shutdown','Выключение клиента'],
+            ['wake_add','Добавление WakeLAN'], ['wake_delete','Удаление WakeLAN'],
+            ['client_add','Добавление клиентов'], ['client_delete','Удаление клиентов']
+        ]);
+        scope(infoCard, 'info_clients', 'Клиенты');
+
+        const whoCard = card('WhoLAN');
+        flags(grid(whoCard, 'Устройства и сети'), who, [
+            ['scan','Сканирование'], ['network_add','Добавление сетей'], ['register','Регистрация'],
+            ['modify','Изменение'], ['delete','Удаление'], ['ping','Проверка связи']
+        ]);
+        const monitoring = [
+            ['netlan_view','Просмотр мониторинга'], ['netlan_add','Добавление ресурсов'],
+            ['netlan_edit','Редактирование ресурсов'], ['netlan_delete','Удаление ресурсов'],
+            ['netlan_diagnose','Диагностика NETLAN'], ['netlan_clear','Очистка статистики'],
+            ['netlan_export','Экспорт статистики']
+        ];
+        for (const [key] of monitoring) who[key] = who[key] === true;
+        flags(grid(whoCard, 'NETLAN'), who, monitoring);
+
+        const camCard = card('CamLAN');
+        const camActions = grid(camCard, 'Действия');
+        flags(camActions, cam, [
+            ['restart','Перезапуск камер'], ['settings','Настройки и запись'],
+            ['add','Добавление камер'], ['hide','Скрытие и восстановление']
+        ]);
+        flags(camActions, rules, [['cam_live','Прямой эфир'], ['cam_archive','Архив']]);
+        scope(camCard, 'cam_cameras', 'Камеры');
+
+        flags(grid(card('ShareLAN')), share, [['download','Скачивание'], ['upload','Загрузка'], ['delete','Удаление']]);
+
+        const homeCard = card('HomeLAN');
+        const homeActions = grid(homeCard, 'Действия');
+        const settings = checkbox(homeActions, 'Настройки', home.control, checked => {
+            home.control = checked;
+            syncHome();
+        });
+        settings.title = 'Настройки устройств, комнат и подключений HomeLAN';
+        const dashboard = checkbox(homeActions, 'Управление с главной', home.dashboard_control, checked => {
+            home.dashboard_control = checked;
+        });
+        function syncHome() {
+            if (home.control) home.dashboard_control = true;
+            dashboard.checked = home.dashboard_control;
+            dashboard.disabled = home.control;
+            dashboard.title = home.control ? 'Включено вместе с доступом к настройкам HomeLAN' :
+                'Управление устройствами в доступных комнатах HomeLAN';
+        }
+        syncHome();
+        flags(homeActions, rules, [
+            ['home_run_scenarios','Запуск сценариев'], ['home_edit_scenarios','Редактор сценариев'],
+            ['home_components','Управление компонентами'], ['home_relays','VPS уведомлений']
+        ]);
+        scope(homeCard, 'home_rooms', 'Комнаты');
+        scope(homeCard, 'home_scenarios', 'Сценарии');
+
+        flags(grid(card('NoteLAN')), rules, [['note_publish','Публиковать записки']]);
+        flags(grid(card('BoardLAN')), rules, [['board_draw','Рисовать']]);
+        const photo = card('PhotoLAN');
+        flags(grid(photo, 'Альбомы'), rules, [
+            ['photo_view_shared','Просмотр общих'], ['photo_create_album','Создание личных'],
+            ['photo_create_shared','Создание общих'], ['photo_create_encrypted','Создание зашифрованных'],
+            ['photo_rename_album','Переименование'], ['photo_change_cover','Смена обложки'],
+            ['photo_delete_album','Удаление альбомов']
+        ]);
+        flags(grid(photo, 'Файлы и корзина'), rules, [
+            ['photo_download','Скачивание'], ['photo_upload','Загрузка'],
+            ['photo_delete_file','Удаление файлов'], ['photo_restore','Восстановление из корзины'],
+            ['photo_purge','Очистка корзины']
+        ]);
+        const photoLabel = document.createElement('label');
+        photoLabel.className = 'permission-quota';
+        photoLabel.textContent = 'Лимит, ГБ';
+        const photoInput = document.createElement('input');
+        photoInput.type = 'number';
+        photoInput.min = '0';
+        photoInput.step = 'any';
+        photoInput.value = String(photoQuota);
+        photoInput.setAttribute('aria-describedby', 'photo-quota-' + account.user_id);
+        photoInput.addEventListener('input', () => { photoQuota = photoInput.valueAsNumber; changed(); });
+        const photoHint = document.createElement('span');
+        photoHint.id = 'photo-quota-' + account.user_id;
+        photoHint.textContent = '0 — без лимита';
+        photoLabel.append(photoInput);
+        const quota = document.createElement('div');
+        quota.className = 'permission-quota-row';
+        quota.append(photoLabel, photoHint);
+        photo.append(quota);
+
+        const baseline = snapshot();
+        changed();
+        save.onclick = async () => {
+            if (!Number.isFinite(photoQuota) || photoQuota < 0) {
+                ProjectNotice.error('Укажите неотрицательный объём PhotoLAN; 0 — без ограничения', {key:'photo-quota'});
+                photoInput.focus();
+                return;
+            }
+            panel.disabled = true;
+            permissionsAccount.disabled = true;
+            try {
+                await json('/api/accounts/' + encodeURIComponent(account.user_id), {
+                    method:'PATCH', headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify(payload())
+                });
+                await renderAccounts();
+                showStatus('Разрешения сохранены');
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                panel.disabled = false;
+                permissionsAccount.disabled = !permissionsAccount.value;
+            }
+        };
+        const actions = document.createElement('div');
+        actions.append(save);
+        panel.append(actions);
+        return panel;
+    }
+
     async function renderAccounts() {
         const data = await json('/api/accounts');
         const currentAccountId = permissionsAccount.value;
@@ -166,304 +451,8 @@
                 (account.allowed_services.map(id => sites.find(s => s.id === id)?.name || id).join(', ') || 'НЕТ ДОСТУПА');
             row.append(name, access);
             if (!account.is_admin) {
-                const permissionRow = document.createElement('div');
-                permissionRow.className = 'account-row account-permission-row';
-                permissionRow.dataset.accountId = account.user_id;
-                const serviceAccess = document.createElement('div');
-                serviceAccess.className = 'account-service-buttons';
-                const accessHeading = document.createElement('strong');
-                accessHeading.textContent = 'ДОСТУП К СЕРВИСАМ';
-                serviceAccess.append(accessHeading);
-                permissionRows.append(permissionRow);
+                permissionRows.append(renderPermissions(account, data));
                 permissionsAccount.add(new Option(account.username, account.user_id));
-                const selected = new Set(account.allowed_services);
-                const drive = {upload:false, delete:false, modify:false, roots:[], ...account.drive_permissions};
-                const driveRoots = new Set(drive.roots);
-                const hub = {start:true, autostart:false, restart:false, stop:false, ...account.hub_permissions};
-                let logoutDisabled = account.logout_disabled === true;
-                const info = {wake:false, restart:false, shutdown:false,
-                    wake_add:false, wake_delete:false, client_add:false, client_delete:false, ...account.info_permissions};
-                const share = {download:false, upload:false, delete:false, ...account.share_permissions};
-                const home = {control:false, dashboard_control:account.home_permissions?.control === true, ...account.home_permissions};
-                const who = {scan:false, network_add:false, register:false, modify:false, delete:false, ping:false, ...account.who_permissions};
-                const cam = {restart:false, settings:false, add:false, hide:false, ...account.cam_permissions};
-                const rules = {...account.access_rules};
-                const addRule = (container, key, label) => {
-                    const toggle = document.createElement('button');
-                    toggle.type = 'button';
-                    toggle.className = 'settings-action';
-                    toggle.textContent = label;
-                    toggle.title = 'Разрешение: ' + label.toLocaleLowerCase('ru-RU');
-                    const update = () => toggle.setAttribute('aria-pressed', String(rules[key] === true));
-                    toggle.onclick = () => { rules[key] = rules[key] !== true; update(); changed(); };
-                    update();
-                    container.append(toggle);
-                };
-                const addScope = (container, key, label) => {
-                    const group = document.createElement('details');
-                    group.className = 'account-access-scope';
-                    const summary = document.createElement('summary');
-                    const options = data.access_choices?.[key] || [];
-                    const all = document.createElement('input');
-                    all.type = 'checkbox';
-                    all.checked = rules[key] == null;
-                    const allLabel = document.createElement('label');
-                    allLabel.append(all, ' Все, включая новые');
-                    const items = document.createElement('div');
-                    const sync = () => {
-                        summary.textContent = `${label} · ${all.checked ? 'Все' : rules[key].length}`;
-                        items.hidden = all.checked;
-                    };
-                    for (const entry of options) {
-                        const choice = document.createElement('input');
-                        choice.type = 'checkbox';
-                        choice.checked = rules[key]?.includes(entry.id) || false;
-                        choice.onchange = () => {
-                            const selectedIds = new Set(rules[key] || []);
-                            if (choice.checked) selectedIds.add(entry.id); else selectedIds.delete(entry.id);
-                            rules[key] = [...selectedIds];
-                            sync(); changed();
-                        };
-                        const choiceLabel = document.createElement('label');
-                        choiceLabel.append(choice, ' ' + entry.name);
-                        items.append(choiceLabel);
-                    }
-                    all.onchange = () => {
-                        rules[key] = all.checked ? null : [];
-                        items.querySelectorAll('input').forEach(input => { input.checked = false; });
-                        sync(); changed();
-                    };
-                    sync();
-                    group.append(summary, allLabel, items);
-                    container.append(group);
-                };
-                const simpleRow = title => {
-                    const wrapper = document.createElement('div');
-                    wrapper.className = 'account-control-settings account-service-buttons';
-                    const heading = document.createElement('strong');
-                    heading.textContent = title;
-                    wrapper.append(heading);
-                    return wrapper;
-                };
-                let photoQuota = Number(account.photo_quota_gb || 0);
-                const photoRow = document.createElement('div');
-                photoRow.className = 'account-control-settings account-service-buttons';
-                const photoLabel = document.createElement('label');
-                photoLabel.className = 'settings-field';
-                photoLabel.style.width = '100%'; photoLabel.style.maxWidth = '360px';
-                photoLabel.textContent = 'PHOTOLAN — ОБЪЁМ В ГБ (0 — БЕЗ ЛИМИТА)';
-                const photoInput = document.createElement('input');
-                photoInput.type = 'number'; photoInput.min = '0'; photoInput.step = 'any';
-                photoInput.value = String(photoQuota); photoInput.setAttribute('aria-label','Объём PhotoLAN в ГБ');
-                photoLabel.append(photoInput); photoRow.append(photoLabel);
-                addRule(photoRow, 'photo_download', 'СКАЧИВАНИЕ');
-                const save = document.createElement('button');
-                save.type = 'button'; save.className = 'settings-action';
-                save.textContent = 'СОХРАНИТЬ'; save.title = 'Сохранить права и настройки аккаунта'; save.disabled = true;
-                const snapshot = () => JSON.stringify({services:[...selected].sort(),
-                    hub, info, share, home, who, cam, rules, photoQuota, logout_disabled:logoutDisabled, upload:drive.upload, delete:drive.delete, modify:drive.modify, roots:[...driveRoots].sort()});
-                const baseline = snapshot();
-                const changed = () => { save.disabled = snapshot() === baseline; };
-                photoInput.addEventListener('input',()=>{ photoQuota = photoInput.value === '' ? NaN : Number(photoInput.value); changed(); });
-                for (const site of sites) {
-                    const toggle = document.createElement('button');
-                    toggle.type = 'button'; toggle.className = 'settings-action';
-                    toggle.textContent = site.name || site.title || site.id;
-                    toggle.title = 'Разрешить или запретить доступ к сервису ' + toggle.textContent;
-                    toggle.setAttribute('aria-pressed', String(selected.has(site.id)));
-                    toggle.onclick = () => {
-                        if (selected.has(site.id)) selected.delete(site.id); else selected.add(site.id);
-                        toggle.setAttribute('aria-pressed', String(selected.has(site.id)));
-                        changed();
-                    };
-                    serviceAccess.append(toggle);
-                }
-                const driveRow = document.createElement('div');
-                const hubRow = document.createElement('div');
-                hubRow.className = 'account-control-settings account-service-buttons';
-                const hubHeading = document.createElement('strong');
-                hubHeading.textContent = 'УПРАВЛЕНИЕ КАРТОЧКАМИ'; hubRow.append(hubHeading);
-                for (const [key, label] of [['start','ЗАПУСК'],['autostart','АВТОСТАРТ'],['restart','ПЕРЕЗАПУСК'],['stop','ОСТАНОВКА']]) {
-                    const toggle = document.createElement('button');
-                    toggle.type = 'button'; toggle.className = 'settings-action'; toggle.textContent = label; toggle.title = 'Разрешение: ' + (label === 'PING' ? 'проверка связи' : label.toLocaleLowerCase('ru-RU'));
-                    toggle.setAttribute('aria-pressed', String(hub[key]));
-                    toggle.onclick = () => { hub[key] = !hub[key]; toggle.setAttribute('aria-pressed', String(hub[key])); changed(); };
-                    hubRow.append(toggle);
-                }
-                const sessionRow = document.createElement('div');
-                sessionRow.className = 'account-control-settings account-service-buttons';
-                const sessionHeading = document.createElement('strong');
-                sessionHeading.textContent = 'СЕССИЯ';
-                const logoutToggle = document.createElement('button');
-                logoutToggle.type = 'button'; logoutToggle.className = 'settings-action';
-                logoutToggle.textContent = 'ЗАПРЕТИТЬ ВЫХОД'; logoutToggle.title = 'Разрешить или запретить выход из аккаунта';
-                logoutToggle.setAttribute('aria-pressed', String(logoutDisabled));
-                logoutToggle.onclick = () => {
-                    logoutDisabled = !logoutDisabled;
-                    logoutToggle.setAttribute('aria-pressed', String(logoutDisabled)); changed();
-                };
-                sessionRow.append(sessionHeading, logoutToggle);
-                driveRow.className = 'account-drive-settings account-service-buttons';
-                const driveHeading = document.createElement('strong');
-                driveHeading.textContent = 'DRIVELAN';
-                driveRow.append(driveHeading);
-                function addDriveToggle(label, pressed, toggleValue) {
-                    const toggle = document.createElement('button');
-                    toggle.type = 'button'; toggle.className = 'settings-action';
-                    toggle.textContent = label; toggle.title = 'Разрешение: ' + (label === 'PING' ? 'проверка связи' : label.toLocaleLowerCase('ru-RU')); toggle.setAttribute('aria-pressed', String(pressed()));
-                    toggle.onclick = () => { toggleValue(); toggle.setAttribute('aria-pressed', String(pressed())); changed(); };
-                    driveRow.append(toggle);
-                }
-                for (const [key, label] of [['upload','ЗАГРУЗКА'], ['delete','УДАЛЕНИЕ'], ['modify','ИЗМЕНЕНИЕ']]) {
-                    addDriveToggle(label, () => drive[key], () => { drive[key] = !drive[key]; });
-                }
-                addRule(driveRow, 'drive_download', 'СКАЧИВАНИЕ');
-                const disksHeading = document.createElement('strong');
-                disksHeading.textContent = 'ДИСКИ'; driveRow.append(disksHeading);
-                for (const root of data.drive_roots || []) {
-                    addDriveToggle(root.label, () => driveRoots.has(root.id), () => {
-                        if (driveRoots.has(root.id)) driveRoots.delete(root.id); else driveRoots.add(root.id);
-                    });
-                }
-                const infoRow = document.createElement('div');
-                infoRow.className = 'account-info-settings account-service-buttons';
-                const infoHeading = document.createElement('strong');
-                infoHeading.textContent = 'INFOLAN'; infoRow.append(infoHeading);
-                for (const [key, label] of [['wake','РАЗБУДИТЬ'],['restart','ПЕРЕЗАПУСК КЛИЕНТА'],['shutdown','ВЫКЛЮЧЕНИЕ КЛИЕНТА'],
-                    ['wake_add','ДОБАВЛЕНИЕ WAKELAN'],['wake_delete','УДАЛЕНИЕ WAKELAN'],
-                    ['client_add','ДОБАВЛЕНИЕ КЛИЕНТОВ'],['client_delete','УДАЛЕНИЕ КЛИЕНТОВ']]) {
-                    const toggle = document.createElement('button');
-                    toggle.type = 'button'; toggle.className = 'settings-action'; toggle.textContent = label; toggle.title = 'Разрешение: ' + (label === 'PING' ? 'проверка связи' : label.toLocaleLowerCase('ru-RU'));
-                    toggle.setAttribute('aria-pressed', String(info[key]));
-                    toggle.onclick = () => { info[key] = !info[key]; toggle.setAttribute('aria-pressed', String(info[key])); changed(); };
-                    infoRow.append(toggle);
-                }
-                addScope(infoRow, 'info_clients', 'Клиенты');
-                const whoRow = document.createElement('div');
-                whoRow.className = 'account-who-settings account-service-buttons';
-                const whoHeading = document.createElement('strong');
-                whoHeading.textContent = 'WHOLAN'; whoRow.append(whoHeading);
-                for (const [key, label] of [['scan','СКАНИРОВАНИЕ'],['network_add','ДОБАВЛЕНИЕ СЕТЕЙ'],['register','РЕГИСТРАЦИЯ'],
-                    ['modify','ИЗМЕНЕНИЕ'],['delete','УДАЛЕНИЕ'],['ping','PING'],
-                    ['netlan_view','ПРОСМОТР МОНИТОРИНГА'],['netlan_add','ДОБАВЛЕНИЕ РЕСУРСОВ'],
-                    ['netlan_edit','РЕДАКТИРОВАНИЕ РЕСУРСОВ'],['netlan_delete','УДАЛЕНИЕ РЕСУРСОВ'],
-                    ['netlan_diagnose','ДИАГНОСТИКА NETLAN'],['netlan_clear','ОЧИСТКА СТАТИСТИКИ'],
-                    ['netlan_export','ЭКСПОРТ СТАТИСТИКИ']]) {
-                    who[key] = who[key] === true;
-                    const toggle = document.createElement('button');
-                    toggle.type = 'button'; toggle.className = 'settings-action'; toggle.textContent = label; toggle.title = 'Разрешение: ' + (label === 'PING' ? 'проверка связи' : label.toLocaleLowerCase('ru-RU'));
-                    toggle.setAttribute('aria-pressed', String(who[key]));
-                    toggle.onclick = () => { who[key] = !who[key]; toggle.setAttribute('aria-pressed', String(who[key])); changed(); };
-                    whoRow.append(toggle);
-                }
-                const camRow = document.createElement('div');
-                camRow.className = 'account-cam-settings account-service-buttons';
-                const camHeading = document.createElement('strong');
-                camHeading.textContent = 'CAMLAN'; camRow.append(camHeading);
-                for (const [key,label] of [['restart','ПЕРЕЗАПУСК КАМЕР'],['settings','НАСТРОЙКИ И ЗАПИСЬ'],
-                    ['add','ДОБАВЛЕНИЕ КАМЕР'],['hide','СКРЫТИЕ И ВОССТАНОВЛЕНИЕ']]) {
-                    const toggle=document.createElement('button');
-                    toggle.type='button';toggle.className='settings-action';toggle.textContent=label;toggle.title='Разрешение: '+label.toLocaleLowerCase('ru-RU');
-                    toggle.setAttribute('aria-pressed',String(cam[key]));
-                    toggle.onclick=()=>{cam[key]=!cam[key];toggle.setAttribute('aria-pressed',String(cam[key]));changed();};
-                    camRow.append(toggle);
-                }
-                addRule(camRow, 'cam_live', 'ПРЯМОЙ ЭФИР');
-                addRule(camRow, 'cam_archive', 'АРХИВ');
-                addScope(camRow, 'cam_cameras', 'Камеры');
-                const shareRow = document.createElement('div');
-                shareRow.className = 'account-share-settings account-service-buttons';
-                const shareHeading = document.createElement('strong');
-                shareHeading.textContent = 'SHARELAN'; shareRow.append(shareHeading);
-                for (const [key, label] of [['download','СКАЧИВАНИЕ'],['upload','ЗАГРУЗКА'],['delete','УДАЛЕНИЕ']]) {
-                    const toggle = document.createElement('button');
-                    toggle.type = 'button'; toggle.className = 'settings-action'; toggle.textContent = label; toggle.title = 'Разрешение: ' + (label === 'PING' ? 'проверка связи' : label.toLocaleLowerCase('ru-RU'));
-                    toggle.setAttribute('aria-pressed', String(share[key]));
-                    toggle.onclick = () => { share[key] = !share[key]; toggle.setAttribute('aria-pressed', String(share[key])); changed(); };
-                    shareRow.append(toggle);
-                }
-                const homeRow = document.createElement('div');
-                homeRow.className = 'account-home-settings account-service-buttons';
-                const homeHeading = document.createElement('strong');
-                homeHeading.textContent = 'HOMELAN'; homeRow.append(homeHeading);
-                const homeButtons = new Map();
-                function refreshHomeButtons() {
-                    if (home.control) home.dashboard_control = true;
-                    for (const [key, toggle] of homeButtons) {
-                        toggle.setAttribute('aria-pressed', String(home[key]));
-                        toggle.disabled = key === 'dashboard_control' && home.control;
-                        toggle.classList.toggle('permission-implied', key === 'dashboard_control' && home.control);
-                        if (key === 'dashboard_control') toggle.title = home.control ?
-                            'Включено вместе с доступом к настройкам HomeLAN' :
-                            'Управление устройствами и запуск сценариев с главной страницы HomeLAN';
-                    }
-                }
-                for (const [key, label, title] of [
-                    ['control', 'НАСТРОЙКИ', 'Настройки устройств, комнат и подключений HomeLAN'],
-                    ['dashboard_control', 'УПРАВЛЕНИЕ С ГЛАВНОЙ', 'Управление устройствами в доступных комнатах HomeLAN']
-                ]) {
-                    const toggle = document.createElement('button');
-                    toggle.type = 'button'; toggle.className = 'settings-action'; toggle.textContent = label; toggle.title = title;
-                    toggle.setAttribute('aria-pressed', String(home[key]));
-                    toggle.onclick = () => { home[key] = !home[key]; refreshHomeButtons(); changed(); };
-                    homeButtons.set(key, toggle);
-                    homeRow.append(toggle);
-                }
-                refreshHomeButtons();
-                addRule(homeRow, 'home_run_scenarios', 'ЗАПУСК СЦЕНАРИЕВ');
-                addRule(homeRow, 'home_edit_scenarios', 'РЕДАКТОР СЦЕНАРИЕВ');
-                homeRow.lastElementChild.title = 'Редактирование и публикация автоматики всего HomeLAN';
-                addRule(homeRow, 'home_components', 'УПРАВЛЕНИЕ КОМПОНЕНТАМИ');
-                addRule(homeRow, 'home_relays', 'VPS УВЕДОМЛЕНИЙ');
-                addScope(homeRow, 'home_rooms', 'Комнаты');
-                addScope(homeRow, 'home_scenarios', 'Сценарии');
-                const noteRow = simpleRow('NOTELAN');
-                addRule(noteRow, 'note_publish', 'ПУБЛИКОВАТЬ ЗАПИСКИ');
-                const boardRow = simpleRow('BOARDLAN');
-                addRule(boardRow, 'board_draw', 'РИСОВАТЬ');
-                const extraRows = [noteRow, boardRow, photoRow];
-                save.onclick = async () => {
-                    if(!Number.isFinite(photoQuota) || photoQuota < 0){
-                        ProjectNotice.error('Укажите неотрицательный объём PhotoLAN; 0 — без ограничения',{key:'photo-quota'}); photoInput.focus(); return;
-                    }
-                    photoInput.disabled = true;
-                    save.disabled = true;
-                    serviceAccess.querySelectorAll('button').forEach(b => b.disabled = true);
-                    driveRow.querySelectorAll('button').forEach(b => b.disabled = true);
-                    hubRow.querySelectorAll('button').forEach(b => b.disabled = true);
-                    infoRow.querySelectorAll('button').forEach(b => b.disabled = true);
-                    whoRow.querySelectorAll('button').forEach(b => b.disabled = true);
-                    camRow.querySelectorAll('button').forEach(b => b.disabled = true);
-                    shareRow.querySelectorAll('button').forEach(b => b.disabled = true);
-                    homeRow.querySelectorAll('button').forEach(b => b.disabled = true);
-                    const extraControls = [infoRow, camRow, homeRow, ...extraRows].flatMap(el => [...el.querySelectorAll('input, .settings-action')]);
-                    extraControls.forEach(control => { control.disabled = true; });
-                    logoutToggle.disabled = true;
-                    try {
-                        await json('/api/accounts/' + encodeURIComponent(account.user_id), {
-                            method:'PATCH', headers:{'Content-Type':'application/json'},
-                            body:JSON.stringify({allowed_services:[...selected].filter(id => sites.some(s => s.id === id)),
-                                logout_disabled:logoutDisabled,
-                                photo_quota_gb:photoQuota,
-                                access_rules:rules,
-                                hub_permissions:hub, info_permissions:info, share_permissions:share, home_permissions:home, who_permissions:who, cam_permissions:cam, drive_permissions:{upload:drive.upload, delete:drive.delete, modify:drive.modify,
-                                    roots:[...driveRoots].filter(id => (data.drive_roots || []).some(root => root.id === id))}})
-                        });
-                        permissionsFeedback.textContent = `Разрешения для ${account.username} сохранены`;
-                        await renderAccounts();
-                    } catch (e) { ProjectNotice.report(permissionsFeedback, e.message); save.disabled = false; }
-                    finally { photoInput.disabled = false; serviceAccess.querySelectorAll('button').forEach(b => b.disabled = false);
-                        extraControls.forEach(control => { control.disabled = false; });
-                        logoutToggle.disabled = false;
-                        homeRow.querySelectorAll('button').forEach(b => b.disabled = false);
-                        refreshHomeButtons();
-                        driveRow.querySelectorAll('button').forEach(b => b.disabled = false);
-                        infoRow.querySelectorAll('button').forEach(b => b.disabled = false);
-                        whoRow.querySelectorAll('button').forEach(b => b.disabled = false);
-                        camRow.querySelectorAll('button').forEach(b => b.disabled = false);
-                        shareRow.querySelectorAll('button').forEach(b => b.disabled = false);
-                        hubRow.querySelectorAll('button').forEach(b => b.disabled = false); }
-                };
                 const remove = document.createElement('button');
                 remove.type = 'button'; remove.className = 'settings-action warning';
                 remove.textContent = 'УДАЛИТЬ'; remove.title = `Удалить ${account.username}`;
@@ -478,11 +467,7 @@
                 const actions = document.createElement('div');
                 actions.className = 'account-row-actions'; actions.append(remove);
                 row.append(actions);
-                addBanControls(row, name, actions, account, data.server_time_ms ?? Date.now());
-                const permissionActions = document.createElement('div');
-                permissionActions.className = 'account-row-actions';
-                permissionActions.append(save);
-                permissionRow.append(serviceAccess, hubRow, sessionRow, driveRow, infoRow, whoRow, camRow, shareRow, homeRow, ...extraRows, permissionActions);
+                addBanControls(name, actions, account, data.server_time_ms ?? Date.now());
                 const reset = document.createElement('button');
                 reset.type = 'button'; reset.className = 'settings-action'; reset.textContent = 'СБРОСИТЬ ПАРОЛЬ'; reset.title = 'Изменить пароль аккаунта';
                 reset.setAttribute('aria-expanded', 'false');
@@ -536,7 +521,6 @@
         document.getElementById('permissions-content').hidden = permissionsAccount.disabled;
         if (permissionsAccount.disabled) {
             permissionsAccount.add(new Option('Нет пользовательских аккаунтов', ''));
-            permissionsFeedback.textContent = '';
         } else if ([...permissionsAccount.options].some(option => option.value === currentAccountId)) {
             permissionsAccount.value = currentAccountId;
         }
@@ -572,12 +556,9 @@
             sites = (await json('/api/sites/config')).sites.filter(site => !adminOnly.has(site.id));
             const container = document.getElementById('account-services');
             for (const site of sites) {
-                const label = document.createElement('label');
-                const input = document.createElement('input');
-                input.type = 'checkbox'; input.name = 'service'; input.value = site.id;
-                const caption = document.createElement('span');
-                caption.className = 'settings-action'; caption.textContent = site.name || site.title || site.id;
-                label.append(input, caption);
+                const {label, input} = permissionCheck(site.name || site.title || site.id);
+                input.name = 'service';
+                input.value = site.id;
                 container.append(label);
             }
             await renderAccounts();

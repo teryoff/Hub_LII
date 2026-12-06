@@ -147,7 +147,10 @@
         } catch (error) {
             ProjectNotice.error('Не удалось получить список камер',{key:'camera-list',passive:true});
             if (!cards.size) { document.getElementById('cameraEmpty').hidden = false; document.getElementById('cameraEmpty').textContent = 'КАМЕРЫ НЕДОСТУПНЫ'; gallery.classList.add('is-empty'); grid.hidden = true; }
-        } finally { loading = false; }
+        } finally {
+            document.getElementById('cameraLoading').hidden = true;
+            loading = false;
+        }
     }
     async function action(event) {
         const target = event.target.closest('button[data-action]'); if (!target) return;

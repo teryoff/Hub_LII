@@ -19,13 +19,27 @@ window.PhotoAlbums=(()=>{
     }
     function toolbar(){
         const album=current(),items=selected(),folderMode=root()&&state.view==='albums';
-        $('trashClear').hidden=state.view!=='trash';$('trashClear').disabled=working||loading||!album&&(!counts.trash||PhotoPrivate.known(state.album)&&!PhotoPrivate.unlocked(state.album));
-        $('uploadButton').hidden=state.view==='trash';
-        if(album){$('selectionBar').hidden=false;$('selectionCount').hidden=true;$('selectionDelete').hidden=false;$('selectionDelete').disabled=false;$('selectionPurge').hidden=false;$('selectionPurge').disabled=false;$('selectionAlbum').hidden=true;$('selectionCover').hidden=true;$('albumSettings').hidden=true;$('uploadButton').hidden=true;return;}
+        const inTrash=state.view==='trash';
+        $('trashClear').hidden=!inTrash||!canPurge;
+        $('trashClear').disabled=working||loading||(album?!canManage(album):
+            !counts.trash||PhotoPrivate.known(state.album)&&!PhotoPrivate.unlocked(state.album));
+        $('uploadButton').hidden=!canUpload||inTrash;
+        if(album){
+            $('selectionBar').hidden=!canRestore&&!canPurge;
+            $('selectionCount').hidden=true;
+            $('selectionDelete').hidden=!canRestore;
+            $('selectionPurge').hidden=!canPurge;
+            $('selectionDelete').disabled=$('selectionPurge').disabled=working||!canManage(album);
+            $('selectionAlbum').hidden=$('selectionCover').hidden=$('albumSettings').hidden=$('uploadButton').hidden=true;
+            return;
+        }
         $('selectionCount').hidden=false;
         if(folderMode||items.length){
-            const files=photos.filter(p=>state.selected.has(p.id));$('selectionDelete').disabled=items.some(a=>!canManage(a))||files.some(p=>!p.permissions.delete)||!state.selected.size;
-            $('selectionDelete').hidden=false;$('selectionAlbum').hidden=true;$('selectionCover').hidden=true;$('selectionPurge').disabled=$('selectionDelete').disabled;
+            const files=photos.filter(p=>state.selected.has(p.id));
+            const blocked=items.some(a=>!canManage(a))||files.some(p=>!p.permissions.delete)||!state.selected.size;
+            $('selectionDelete').disabled=$('selectionPurge').disabled=working||blocked;
+            $('selectionDelete').hidden=inTrash?!canRestore:(!canDeleteAlbum&&(folderMode||items.length>0))||(!canDeleteFile&&files.length>0);
+            $('selectionAlbum').hidden=$('selectionCover').hidden=true;
         }
     }
     async function perform(items,action,extra={}){
@@ -36,11 +50,13 @@ window.PhotoAlbums=(()=>{
         const opened=current(),albums=opened?[opened]:selected();if(!albums.length)return false;
         if(albums.some(a=>!canManage(a)))throw Error('Удалять и восстанавливать альбом может только владелец или администратор');
         const restoring=state.view==='trash'&&!purge;
+        if(!(purge?canPurge:restoring?canRestore:canDeleteAlbum))return true;
+        const ids=[...state.selected].filter(id=>!albums.some(a=>a.id===id));
+        if(!purge&&!restoring&&ids.length&&!canDeleteFile)return true;
         const submit=async extra=>{
             working=true;$('selectionDelete').disabled=$('selectionPurge').disabled=true;
             try{
                 await perform(albums,restoring?'restore':purge?'purge':'trash',extra);
-                const ids=[...state.selected].filter(id=>!albums.some(a=>a.id===id));
                 if(opened){state.album='';state.view='trash';state.query='';PhotoNavigation.write();}
                 if(ids.length)await performDelete(ids,restoring?'restore':purge?'purge':'trash',extra);
             }finally{
@@ -55,7 +71,7 @@ window.PhotoAlbums=(()=>{
         },purge?'УДАЛИТЬ':'ОТПРАВИТЬ В ТОПКУ',async()=>{await submit(purge?{skip_trash:policy.skip_trash}:{});return true;},true);return true;
     }
     async function clearTrash(){
-        if(working||state.view!=='trash')return;
+        if(!canPurge||working||state.view!=='trash')return;
         const scope=state.album,opened=current(),encrypted=PhotoPrivate.known(scope),policy=await api('/api/delete-policy');
         if(typeof policy.skip_trash!=='boolean')throw Error('Не удалось проверить режим очистки корзины');
         modal('ОЧИСТИТЬ КОРЗИНУ',container=>{

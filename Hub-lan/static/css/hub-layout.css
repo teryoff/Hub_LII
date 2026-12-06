@@ -157,6 +157,7 @@
     text-transform: uppercase;
 }
 
+.hub-placeholder[data-state="loading"] ~ [data-initial-content],
 .hub-placeholder[data-state="ready"],
 .hub-placeholder:not([data-state="loading"]) .hub-placeholder-loading,
 .hub-placeholder:not([data-state="empty"]) .hub-placeholder-empty,

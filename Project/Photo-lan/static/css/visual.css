@@ -133,6 +133,7 @@ button:focus-visible,a:focus-visible{outline:none}
 .photo-modal.album-creation #modalContent{min-height:0;overflow:auto}
 .photo-modal.album-creation .modal-actions{flex-shrink:0;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:auto}
 .photo-modal.album-creation .modal-actions>.ui-button{min-width:0}
+.photo-modal.album-creation .modal-actions:not(:has(>.album-mode:nth-child(3))){grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 .album-mode[aria-pressed="true"]{border-color:rgba(255,255,255,.25);background:linear-gradient(45deg,rgba(38,38,38,.5) .89%,rgba(68,68,68,.66) 98.99%)}
 @media(max-width:400px){
  .photo-modal.album-creation .modal-actions{grid-template-columns:1fr 1fr 1.4fr 1.1fr;gap:6px}

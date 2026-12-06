@@ -233,6 +233,8 @@
     background: linear-gradient(to right,#ffcc00 var(--drive-audio-level,100%),#555 0);
 }
 
+.drive-audio-list-end { height: 1px; }
+
 .drive-audio-track {
     display: grid;
     grid-template-columns: 40px minmax(0, 1fr) auto;

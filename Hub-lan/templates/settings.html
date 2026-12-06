@@ -21,11 +21,11 @@
 
     <link
             rel="stylesheet"
-            href="{{ url_for('static', filename='css/hub-layout.css') }}?v=37.31"
+            href="{{ url_for('static', filename='css/hub-layout.css') }}?v=37.94"
     >
     <link
             rel="stylesheet"
-            href="{{ url_for('static', filename='css/settings.css', v='37.70') }}"
+            href="{{ url_for('static', filename='css/settings.css', v='38.3') }}"
     >
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
@@ -127,7 +127,8 @@
 
     <section id="catalogs" class="settings-section settings-tab" aria-labelledby="catalogs-title" hidden>
         <div class="hub-heading"><h1 id="catalogs-title" tabindex="-1">Каталоги</h1></div>
-        <div class="settings-card-grid catalog-settings-grid">
+        {{ hub_placeholder('catalogs-placeholder', 'Загрузка каталогов') }}
+        <div class="settings-card-grid catalog-settings-grid" data-initial-content>
         {% for service, title, icon, can_scan in [
             ('musiclan', 'MUSICLAN', 'musik.png', true),
             ('animelan', 'ANIMELAN', 'anime.png', true),
@@ -170,7 +171,7 @@
                 <button title="Копировать логин и пароль" id="copy-account-data" class="settings-action" type="button">КОПИРОВАТЬ ЛОГИН И ПАРОЛЬ</button>
                 <button title="Создать аккаунт" class="settings-action primary" type="submit" disabled>СОЗДАТЬ АККАУНТ</button>
             </div>
-            <fieldset class="account-permissions"><legend>ДОСТУП К СЕРВИСАМ</legend><div id="account-services"></div></fieldset>
+            <fieldset class="account-permissions"><legend>ДОСТУП К СЕРВИСАМ</legend><div id="account-services" class="permissions-grid"></div></fieldset>
         </form>
         </div>
     </section>
@@ -178,13 +179,12 @@
     <section id="permissions" class="settings-section settings-tab" aria-labelledby="permissions-title" hidden>
         <div class="hub-heading"><h1 id="permissions-title" tabindex="-1">Разрешения</h1></div>
         {{ hub_placeholder('permissions-placeholder', 'Загрузка разрешений', 'Нет пользовательских аккаунтов') }}
-        <div id="permissions-content" class="settings-block" hidden>
+        <div id="permissions-content" class="permissions-content" hidden>
             <label class="settings-field permissions-picker">
                 <span>АККАУНТ</span>
                 <select id="permissions-account" disabled></select>
             </label>
             <div id="account-permission-rows"></div>
-            <p id="permissions-feedback" class="settings-feedback" role="status"></p>
         </div>
     </section>
 
@@ -234,7 +234,8 @@
     </section>
 
     <section id="logs" class="settings-section settings-tab" aria-label="Логи" tabindex="-1" hidden>
-        <div class="journal-grid">
+        {{ hub_placeholder('logs-placeholder', 'Загрузка журналов') }}
+        <div class="journal-grid" data-initial-content>
             {% for kind, title, caption in [('auth', 'AUTH', 'Журнал авторизации'), ('log', 'LOG', 'Общий журнал')] %}
             <section class="journal-column">
                 <div class="hub-heading">
@@ -251,10 +252,11 @@
 
     <section id="modules" class="settings-section settings-tab" aria-labelledby="modules-title" hidden>
         <div class="hub-heading"><h1 id="modules-title" tabindex="-1">Модули</h1></div>
-        <div class="settings-block">
+        {{ hub_placeholder('modules-placeholder', 'Загрузка модулей') }}
+        <div class="settings-block" data-initial-content>
             <form id="moduleSourceForm" class="module-source-form" novalidate>
                 <label class="settings-field">
-                    <span>РЕПОЗИТОРИЙ GITHUB</span>
+                    <span>РЕПОЗИТОРИЙ ИЛИ ВЕТКА GITHUB</span>
                     <input id="moduleRepository" type="url" autocomplete="off" spellcheck="false" maxlength="160" placeholder="https://github.com/owner/repository">
                 </label>
                 <button class="ui-button" type="submit" disabled>ПРОВЕРИТЬ</button>
@@ -308,7 +310,8 @@
 
     <section id="updates" class="settings-section settings-tab" aria-labelledby="updates-title" hidden>
         <div class="hub-heading"><h1 id="updates-title" tabindex="-1">Обновление</h1></div>
-        <div class="settings-block update-panel">
+        {{ hub_placeholder('updates-placeholder', 'Загрузка состояния') }}
+        <div class="settings-block update-panel" data-initial-content>
             <dl class="update-details">
                 <div><dt>ТЕКУЩАЯ ВЕРСИЯ</dt><dd id="updateCurrentVersion">—</dd></div>
                 <div><dt>ДОСТУПНАЯ ВЕРСИЯ</dt><dd id="updateCandidateVersion">—</dd></div>
@@ -332,7 +335,7 @@
                 <button id="updateInstall" class="ui-button" type="button" disabled aria-haspopup="dialog">УСТАНОВИТЬ ОБНОВЛЕНИЕ</button>
             </div>
             <p class="settings-feedback" id="updateResult" role="status">
-                <span id="updateResultText">Загрузка состояния</span>
+                <span id="updateResultText"></span>
                 <span class="settings-card-spinner" aria-hidden="true"></span>
             </p>
         </div>
@@ -356,6 +359,27 @@
 
 </main>
 </div>
+<dialog id="account-ban-dialog" class="settings-dialog" aria-labelledby="account-ban-title" aria-describedby="account-ban-target">
+    <form novalidate>
+        <div class="settings-dialog-heading">
+            <h2 class="settings-panel-title" id="account-ban-title">БЛОКИРОВКА АККАУНТА</h2>
+            <button type="button" class="ui-button settings-dialog-close" aria-label="Закрыть" title="Закрыть">&times;</button>
+        </div>
+        <div class="settings-dialog-body">
+            <p id="account-ban-target"></p>
+            <fieldset class="account-ban-fields">
+                <label class="settings-field"><span>ТИП БЛОКИРОВКИ</span>
+                    <select name="mode"><option value="temporary">Временная</option><option value="permanent">Бессрочная</option></select>
+                </label>
+                <label class="settings-field"><span>СРОК</span><input name="duration" type="number" min="1" step="1" value="1" required></label>
+                <label class="settings-field"><span>ЕДИНИЦА</span>
+                    <select name="unit"><option value="60">Минуты</option><option value="3600" selected>Часы</option><option value="86400">Дни</option></select>
+                </label>
+            </fieldset>
+            <button class="ui-button" type="submit">ЗАБЛОКИРОВАТЬ</button>
+        </div>
+    </form>
+</dialog>
 <dialog id="startup-category-dialog" class="settings-dialog" aria-labelledby="startup-category-title">
     <form novalidate>
         <div class="settings-dialog-heading">
@@ -404,11 +428,11 @@
 <script src="{{ url_for('static', filename='js/settings.js', v='37.54') }}"></script>
 <script src="{{ url_for('static', filename='js/card-icons.js') }}?v=37.16"></script>
 <script src="{{ url_for('static', filename='js/service-monitor.js') }}?v=37.71"></script>
-<script src="{{ url_for('static', filename='js/catalog-settings.js', v='37.70') }}"></script>
-<script src="{{ url_for('static', filename='js/accounts.js', v='37.57') }}"></script>
-<script src="{{ url_for('static', filename='js/journals.js') }}?v=20261201-journal-clear"></script>
-<script src="{{ url_for('static', filename='js/updates.js', v='37.90') }}"></script>
-<script src="{{ url_for('static', filename='js/modules.js', v='37.22') }}"></script>
+<script src="{{ url_for('static', filename='js/catalog-settings.js', v='37.94') }}"></script>
+<script src="{{ url_for('static', filename='js/accounts.js', v='38.3') }}"></script>
+<script src="{{ url_for('static', filename='js/journals.js', v='37.94') }}"></script>
+<script src="{{ url_for('static', filename='js/updates.js', v='37.94') }}"></script>
+<script src="{{ url_for('static', filename='js/modules.js', v='37.94') }}"></script>
 
 </body>
 </html>

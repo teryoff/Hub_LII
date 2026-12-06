@@ -1,7 +1,7 @@
 import { downloadUrl, endpoint, requestJson } from "./drive-api.js";
 import { createDriveDialogs } from "./drive-dialogs.js?v=20261201-explorer";
 import { fileIcon } from "./drive-icons.js?v=20261201-explorer";
-import { createPreview } from "./drive-preview-window.js?v=37.39";
+import { createPreview } from "./drive-preview-window.js?v=37.95";
 import { saveDriveDownload } from "./drive-download.js";
 import { searchDrive } from "./drive-search.js";
 import { createElement, formatBytes, formatDate, normalizePath, typeLabel } from "./drive-utils.js?v=20261201-file-details";
@@ -18,13 +18,18 @@ const preview = createPreview({
 const sidebar = $("driveSidebar");
 const main = document.querySelector(".drive-main");
 const diskBadges = new Map();
+const countsFormat = new Intl.NumberFormat("ru");
+const countsPlural = new Intl.PluralRules("ru");
+const spaceFormat = new Intl.NumberFormat("ru", {maximumFractionDigits: 1});
+const spaceUnits = ["Б", "КБ", "МБ", "ГБ", "ТБ"];
 const mobile = matchMedia("(max-width: 700px)");
 const spinnerFrames = ["⠙", "⠸", "⠴", "⠦", "⠇", "⠋"];
 const menu = $("fileActions");
 const menuButtons = [...menu.querySelectorAll("button")];
 let roots = [], pins = [], folder = null, entries = [];
 let readOnly = false, savingPins = false, loading = false;
-let folderReady = false, matchingCount = 0;
+let folderReady = false;
+let spaceRoot = null, spaceRequest = null;
 let listRenderRevision = 0;
 let searchRequest = null, searchTimer = 0;
 let listRequest = null, menuEntry = null, menuTrigger = null, uploadTarget = null;
@@ -104,13 +109,9 @@ function renderSidebar() {
 function renderDiskCount(root) {
     const badge = diskBadges.get(root.id);
     if (!badge) return;
-    const current = folderReady && folder?.root.id === root.id;
-    const count = current ? entries.length : root.entryCount;
-    const filtered = current && folder.path && $("driveSearch").value.trim();
-    badge.textContent = filtered ? `${matchingCount}/${count}` : String(count ?? "—");
-    badge.title = filtered ? `Найдено: ${matchingCount} из ${count}` :
-        count == null ? "Количество объектов недоступно" :
-        current ? `Объектов в папке: ${count}` : `Объектов в корне диска: ${count}`;
+    const count = root.entryCount;
+    badge.textContent = count == null ? "—" : countsFormat.format(count);
+    badge.title = count == null ? "Количество объектов недоступно" : `Файлов и папок в корне диска: ${badge.textContent}`;
 }
 
 async function loadDiskCount(root) {
@@ -130,6 +131,70 @@ async function loadDiskCount(root) {
     root.countRequest = null;
     root.entryCount = count;
     renderDiskCount(root);
+}
+
+function countLabel(count, forms) {
+    return `${countsFormat.format(count)} ${forms[countsPlural.select(count)] ?? forms.many}`;
+}
+
+function renderFolderSummary(visible = folderReady) {
+    const summary = $("driveFolderSummary");
+    summary.hidden = !visible;
+    if (!visible) return;
+    const folders = entries.filter(entry => entry.is_dir).length;
+    const filesLabel = countLabel(entries.length - folders, {one:"файл", few:"файла", many:"файлов"});
+    const foldersLabel = countLabel(folders, {one:"папка", few:"папки", many:"папок"});
+    summary.textContent = `${filesLabel} · ${foldersLabel}`;
+}
+
+function formatDiskSpace(bytes) {
+    let amount = bytes, unit = 0;
+    while (amount >= 1024 && unit < spaceUnits.length - 1) {
+        amount /= 1024;
+        unit++;
+    }
+    return `${spaceFormat.format(amount)} ${spaceUnits[unit]}`;
+}
+
+function renderDiskSpace(root) {
+    const usage = root?.diskUsage;
+    $("driveDiskSpace").hidden = !usage;
+    if (!usage) return;
+    const usedPercent = Math.min(100, 100 * usage.used / usage.total);
+    const meter = $("driveDiskMeter");
+    const label = `Занято ${formatDiskSpace(usage.used)} · Свободно ${formatDiskSpace(usage.free)}`;
+    meter.setAttribute("aria-label", `Заполненность диска ${root.label}`);
+    meter.setAttribute("aria-valuenow", String(Math.round(usedPercent)));
+    meter.setAttribute("aria-valuetext", label);
+    meter.firstElementChild.style.width = `${usedPercent}%`;
+    $("driveDiskUsage").textContent = label;
+}
+
+async function showDiskSpace(root = null, refresh = false) {
+    if (spaceRoot === root && !refresh) return;
+    spaceRequest?.abort();
+    spaceRoot = root;
+    spaceRequest = null;
+    renderDiskSpace(root);
+    if (!root) return;
+
+    const request = new AbortController();
+    spaceRequest = request;
+    let usage = null;
+    try {
+        const data = await requestJson(endpoint("/api/disk-usage", root.id), {
+            signal:AbortSignal.any([request.signal, AbortSignal.timeout(6000)]), cache:"no-store",
+        });
+        if ([data.total, data.used, data.free].every(value => Number.isSafeInteger(value) && value >= 0) && data.total > 0) {
+            usage = data;
+        }
+    } catch {
+        // Состояние диска может быть недоступно отдельно от списка файлов.
+    }
+    if (spaceRequest !== request) return;
+    spaceRequest = null;
+    root.diskUsage = usage;
+    renderDiskSpace(root);
 }
 
 function renderPath() {
@@ -291,8 +356,6 @@ function renderEntries() {
     const revision = query ? ++listRenderRevision : listRenderRevision;
     const root = folder.root;
     const matches = query ? entries.filter(entry => entry.name.toLocaleLowerCase("ru").includes(query)) : entries;
-    matchingCount = matches.length;
-    renderDiskCount(root);
     if (!matches.length) {
         if (query) resetFileRows();
         showEmpty(query ? "НЕЧЕГО НЕ НАЙДЕНО" : "ПАПКА ПУСТА", Boolean(query));
@@ -422,6 +485,8 @@ async function navigate(root, path, mode = "push", keepSearch = false) {
     folder = {root, path};
     folderReady = false;
     entries = [];
+    renderFolderSummary();
+    void showDiskSpace(root);
     loading = true;
     if (!keepSearch) $("driveSearch").value = "";
     if ($("driveSearch").value.trim()) listRenderRevision++;
@@ -441,7 +506,9 @@ async function navigate(root, path, mode = "push", keepSearch = false) {
             root.countRequest?.abort();
             root.countRequest = null;
             root.entryCount = entries.length;
+            renderDiskCount(root);
         }
+        renderFolderSummary();
         writeLocation(root, folder.path, mode);
         renderPath();
         void filterFiles(true);
@@ -466,6 +533,7 @@ async function loadRoots() {
     const locationRoot = roots.find(root => root.id === folder?.root.id);
     if (locationRoot) {
         folder.root = locationRoot;
+        void showDiskSpace(locationRoot);
         renderSidebar();
         renderTools();
         roots.forEach(loadDiskCount);
@@ -506,6 +574,8 @@ function showDiskOverview(search = "") {
     loading = folderReady = false;
     folder = null;
     entries = [];
+    renderFolderSummary();
+    void showDiskSpace();
     $("driveSearch").value = search;
     if (search) listRenderRevision++;
     else resetFileRows();
@@ -521,6 +591,8 @@ function openPreview(root, entry) {
     const parts = entry.path.split("/");
     parts.pop();
     const path = parts.join("/");
+    renderFolderSummary(folderReady && sameFolder(folder, {root, path}));
+    void showDiskSpace(root);
     const url = folderUrl(root, path, entry.name);
     const search = $("driveSearch").value.trim();
     if (search && sameFolder(folder, {root, path})) url.searchParams.set("q", search);
@@ -533,6 +605,8 @@ function openPreview(root, entry) {
 
 function closePreview() {
     if (!preview.close()) return false;
+    renderFolderSummary();
+    void showDiskSpace(folder?.root);
     if (history.state?.drivePreview) history.back();
     else {
         const url = new URL(location.href);
@@ -579,9 +653,14 @@ function openMenu(root, entry, trigger, point) {
     menu.querySelector("li:not([hidden]) > button")?.focus({preventScroll:true});
 }
 
-function refreshIfCurrent(target) {
+function refreshIfCurrent(target, changedRoot = target?.root, changedPath = target?.path) {
+    const current = sameFolder(folder, target);
+    if (changedRoot && changedRoot === spaceRoot) void showDiskSpace(changedRoot, true);
+    if (changedRoot && changedPath === "" && (!current || target.root !== changedRoot || target.path !== "")) {
+        void loadDiskCount(changedRoot);
+    }
     if (!folder && !target && $("driveSearch").value.trim()) return filterFiles(true);
-    if (sameFolder(folder, target)) return navigate(folder.root, folder.path, null, true);
+    if (current) return navigate(folder.root, folder.path, null, true);
 }
 
 async function createItem(directory) {
@@ -629,7 +708,7 @@ async function remove({root, entry}) {
     });
     if (!confirmed) return;
     await post("/api/delete", {root:root.id, path:entry.path, skip_trash:skipTrash});
-    await refreshIfCurrent(target);
+    await refreshIfCurrent(target, root, entry.path.split("/").slice(0, -1).join("/"));
 }
 
 async function togglePin(pin) {
@@ -678,7 +757,7 @@ refreshButton.onclick = () => run(() => withToolSpinner(refreshButton, () => {
     if (!folder) return loadRoots().then(loadPins);
     const opening = navigate(folder.root, folder.path, null, true);
     roots.forEach(loadDiskCount);
-    return opening;
+    return Promise.all([opening, showDiskSpace(folder.root, true)]);
 }));
 $("driveHome").addEventListener("click", event => {
     if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

@@ -8,8 +8,8 @@
     <link rel="icon" href="/static/icons/drive.ico">
     <link rel="stylesheet" href="/static/css/header.css?v=20261016-breadcrumb">
     <link rel="stylesheet" href="/static/css/drive-controls.css?v=37.31">
-    <link rel="stylesheet" href="/static/css/main.css?v=37.78">
-    <link rel="stylesheet" href="/static/css/drive-audio-player.css?v=37.29">
+    <link rel="stylesheet" href="/static/css/main.css?v=37.96">
+    <link rel="stylesheet" href="/static/css/drive-audio-player.css?v=37.95">
     <link rel="stylesheet" href="/static/css/drive-video-player.css?v=37.39">
     <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
     <script src="/static/js/resilient-fetch.js"></script>
@@ -37,11 +37,20 @@
         <nav id="driveRoots" class="sidebar-list" aria-label="Диски"></nav>
         <div id="drivePinsHeading" class="section-heading sidebar-heading" hidden><h2>ЗАКРЕПЛЁННЫЕ</h2></div>
         <div id="drivePins" class="sidebar-list" hidden></div>
-        <form id="driveSearchForm" class="drive-search" role="search" aria-label="Поиск по всем дискам">
-            <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-            <input id="driveSearch" type="search" placeholder="Поиск по всем дискам" aria-label="Поиск по всем дискам" autocomplete="off" maxlength="255" disabled>
-            <button id="driveSearchClear" class="drive-search-clear" type="button" title="Очистить поиск" aria-label="Очистить поиск" disabled>×</button>
-        </form>
+        <div class="drive-sidebar-bottom">
+            <strong id="driveFolderSummary" hidden></strong>
+            <div id="driveDiskSpace" hidden>
+                <div id="driveDiskMeter" class="drive-usage-bar" role="meter" aria-label="Заполненность диска" aria-valuemin="0" aria-valuemax="100">
+                    <span></span>
+                </div>
+                <p id="driveDiskUsage"></p>
+            </div>
+            <form id="driveSearchForm" class="drive-search" role="search" aria-label="Поиск по всем дискам">
+                <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+                <input id="driveSearch" type="search" placeholder="Поиск по всем дискам" aria-label="Поиск по всем дискам" autocomplete="off" maxlength="255" disabled>
+                <button id="driveSearchClear" class="drive-search-clear" type="button" title="Очистить поиск" aria-label="Очистить поиск" disabled>×</button>
+            </form>
+        </div>
     </aside>
     <main class="drive-main">
         <div class="section-heading content-heading">
@@ -229,6 +238,6 @@
     </button>
 </template>
 
-<script type="module" src="/static/js/app.js?v=37.87"></script>
+<script type="module" src="/static/js/app.js?v=37.96"></script>
 </body>
 </html>

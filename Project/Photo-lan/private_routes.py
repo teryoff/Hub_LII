@@ -5,6 +5,7 @@ from account_auth import resolve_session,can_access_service
 from account_access_rules import action_allowed
 from audit_logging import log_event
 from photo_paths import PhotoError
+from photo_permissions import require_action, require_trash_action
 from private_crypto import CHUNK,wipe
 from private_store import PrivateStore
 
@@ -83,8 +84,12 @@ def install(app,store):
 
     @bp.post('/api/private/<album>/action')
     def action(album):
-        data=body()
-        if data.get('action')=='purge' and type(data.get('skip_trash')) is not bool:
+        data=body();operation=data.get('action')
+        if operation=='rename':
+            require_action(g.account, 'photo_rename_album')
+        else:
+            require_trash_action(g.account, operation)
+        if operation=='purge' and type(data.get('skip_trash')) is not bool:
             raise PhotoError('Подтвердите текущий режим очистки корзины',409)
         vault.mutate(g.account,session(),album,data);event('PRIVATE_CHANGED',album);return jsonify(ok=True)
 

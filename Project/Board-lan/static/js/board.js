@@ -37,8 +37,9 @@
     }
     function overview(){
         const header=document.querySelector('.project-header').getBoundingClientRect();
-        const toolbar=document.querySelector('.board-toolbar').getBoundingClientRect();
-        const top=Math.min(size.height/3,header.bottom+12),bottom=Math.max(top+1,toolbar.top-14);
+        const toolbar=document.querySelector('.board-toolbar');
+        const lowerEdge=toolbar.getClientRects().length?toolbar.getBoundingClientRect().top:size.height;
+        const top=Math.min(size.height/3,header.bottom+12),bottom=Math.max(top+1,lowerEdge-14);
         const width=Math.max(1,size.width-24),height=Math.max(1,bottom-top);
         if(!drawingBounds)return {scale:.08,center:[0,0],screen:{x:size.width/2,y:(top+bottom)/2}};
         const [left,y,right,end]=drawingBounds;

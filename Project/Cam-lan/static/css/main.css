@@ -168,7 +168,7 @@ select {
 .section-heading {
     display: flex;
     align-items: center;
-    min-height: 28px;
+    min-height: 32px;
     gap: 12px;
     margin-bottom: 12px;
 }
@@ -230,6 +230,38 @@ select {
     flex: 1;
     place-items: center;
     margin: 0;
+}
+
+.recordings-panel:has(.camera-loading) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.camera-loading:not([hidden]) {
+    display: grid;
+    flex: 1;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    text-align: center;
+}
+
+.camera-loading svg {
+    width: 34px;
+    height: 34px;
+    fill: none;
+    stroke: #666;
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.camera-loading strong {
+    color: #9d9d9d;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
 }
 
 .recording-group {

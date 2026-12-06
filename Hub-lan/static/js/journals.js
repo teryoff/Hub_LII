@@ -91,6 +91,8 @@ function createAuthEntry(entry) {
 
 let journalQueue = Promise.resolve();
 const journalTab = document.getElementById('logs');
+const journalLoading = document.getElementById('logs-placeholder');
+const pendingJournals = new Set(['auth', 'log']);
 const journalsVisible = () => !journalTab.hidden && !document.hidden;
 
 function createJournal(kind) {
@@ -106,7 +108,7 @@ function createJournal(kind) {
     let signature = "";
 
     function atEnd() {
-        return container.scrollHeight - container.clientHeight - container.scrollTop < 48;
+        return container.clientHeight > 0 && container.scrollHeight - container.clientHeight - container.scrollTop < 48;
     }
 
     function loadOlder() {
@@ -119,6 +121,7 @@ function createJournal(kind) {
         const requestRevision = revision;
         journalQueue = journalQueue.then(async () => {
             let loaded = false;
+            let requested = false;
             try {
                 if (requestRevision !== revision || !journalsVisible() || (cursor === null ? container.scrollTop >= 12 : !atEnd())) return;
                 const query = new URLSearchParams({kind, limit: 50});
@@ -127,6 +130,7 @@ function createJournal(kind) {
                     query.set("identity", identity);
                 } else if (signature) query.set("signature", signature);
 
+                requested = true;
                 const response = await fetch("/api/logs?" + query, {
                     cache: "no-store", signal: AbortSignal.timeout(10000)
                 });
@@ -167,6 +171,9 @@ function createJournal(kind) {
                 if (!hasLoaded) placeholder.dataset.state = 'error';
                 if (journalsVisible()) ProjectNotice.error("Не удалось загрузить журнал", {key: noticeKey, passive: true});
             } finally {
+                if (requested && pendingJournals.delete(kind) && !pendingJournals.size) {
+                    journalLoading.dataset.state = 'ready';
+                }
                 busy = false;
                 if (requestRevision !== revision) load();
                 else if (loaded) loadOlder();

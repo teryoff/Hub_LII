@@ -14,9 +14,12 @@ from service_links import install_service_links
 from audit_logging import install_flask_action_logging, log_event, log_service_started
 from photo_store import PhotoStore
 from photo_paths import PhotoError
+from photo_permissions import CREATE_RULES, page_rights, require_action, require_trash_action
 from photo_formats import IMAGE_EXTENSIONS, VIDEO_EXTENSIONS, AUDIO_EXTENSIONS
 
 SERVICE_ID='photolan'
+UPLOAD_ENDPOINTS = {'upload', 'private_albums.begin', 'private_albums.chunk', 'private_albums.finish'}
+COVER_ENDPOINTS = {'cover', 'private_albums.cover'}
 
 
 def create_app(store=None):
@@ -47,10 +50,18 @@ def create_app(store=None):
             request.max_content_length=(maximum+1)*1024**2
 
     # Проверяем пределы загрузки до того, как CSRF-обработчик разберёт multipart.
-    def limit_concurrent_uploads():
-        if request.method == 'POST' and request.mimetype == 'multipart/form-data' and request.endpoint in {
-            'upload', 'cover', 'private_albums.cover'
-        }:
+    def authorize_write():
+        endpoint = request.endpoint
+        if endpoint == 'private_albums.create':
+            require_action(g.account, CREATE_RULES['encrypted'])
+        cover_write = request.method == 'POST' and endpoint in COVER_ENDPOINTS
+        if cover_write:
+            require_action(g.account, 'photo_change_cover')
+        file_cover = cover_write and not request.is_json
+        if (endpoint in UPLOAD_ENDPOINTS or file_cover) and not action_allowed(g.account, 'photo_upload'):
+            raise PhotoError('Загрузка запрещена', 403)
+        if (request.method == 'POST' and request.mimetype == 'multipart/form-data'
+                and (endpoint == 'upload' or file_cover)):
             if not upload_slots.acquire(blocking=False):
                 raise PhotoError('Слишком много одновременных загрузок', 429)
             g.photo_upload_slot = True
@@ -60,7 +71,7 @@ def create_app(store=None):
         if g.pop('photo_upload_slot', False):
             upload_slots.release()
 
-    install_service_auth(app,SERVICE_ID,admin_endpoints={'rescan'},before_csrf=limit_concurrent_uploads)
+    install_service_auth(app,SERVICE_ID,admin_endpoints={'rescan'},before_csrf=authorize_write)
     install_service_links(app)
     install_flask_error_logging(app,SERVICE_ID)
     install_flask_action_logging(app,SERVICE_ID)
@@ -80,10 +91,18 @@ def create_app(store=None):
     @app.get('/')
     @app.get('/albums/<album_id>')
     def index(album_id=None):
-        if album_id is None and request.args.get('view','photos') not in {'photos','albums','shared','favorites','recent','trash'}:
+        view = request.args.get('view', 'photos')
+        can_view_shared = action_allowed(g.account, 'photo_view_shared')
+        if album_id is None and (view not in {'photos','albums','shared','favorites','recent','trash'}
+                                 or view == 'shared' and not can_view_shared):
             abort(404)
+        rights = page_rights(g.account)
         return render_template('index.html',page_title=get_service_title(SERVICE_ID,'ФОТОГРАФИИ'),
                                can_download=action_allowed(g.account, 'photo_download'),
+                               can_upload=action_allowed(g.account, 'photo_upload'),
+                               can_create_album=any(rights['create'].values()),
+                               photo_rights=rights,
+                               can_view_shared=can_view_shared,
                                cover_limit=store.config()['max_cover_upload_mb'],
                                image_accept='image/*,'+','.join(sorted(IMAGE_EXTENSIONS)),
                                media_accept='image/*,video/*,audio/*,'+','.join(sorted(IMAGE_EXTENSIONS|VIDEO_EXTENSIONS|AUDIO_EXTENSIONS)))
@@ -101,6 +120,7 @@ def create_app(store=None):
     def catalog():
         view=request.args.get('view','photos')
         if view not in {'photos','albums','favorites','recent','trash','shared'}:raise PhotoError('Неизвестный раздел')
+        if view == 'shared' and not action_allowed(g.account, 'photo_view_shared'):abort(404)
         offset=request.args.get('offset',0,type=int);limit=request.args.get('limit',120,type=int)
         if offset is None or limit is None or offset<0 or not 1<=limit<=400:raise PhotoError('Некорректная страница')
         private_albums=private.list(g.account,request.cookies.get('lan_hub_auth',''))
@@ -128,8 +148,10 @@ def create_app(store=None):
     @app.post('/api/albums')
     def create_album():
         data=body()
-        if type(data.get('shared',False)) is not bool:raise PhotoError('Некорректный тип альбома')
-        album_id=store.create_album(g.account,data.get('name'),data.get('shared',False),data.get('sharing'))
+        shared=data.get('shared',False)
+        if type(shared) is not bool:raise PhotoError('Некорректный тип альбома')
+        require_action(g.account, CREATE_RULES['shared' if shared else 'personal'])
+        album_id=store.create_album(g.account,data.get('name'),shared,data.get('sharing'))
         event('PHOTO_ALBUM_CREATED',album_id)
         return jsonify(id=album_id),201
 
@@ -147,6 +169,7 @@ def create_app(store=None):
 
     @app.patch('/api/albums/<album_id>')
     def rename_album(album_id):
+        require_action(g.account, 'photo_rename_album')
         store.rename_album(g.account,album_id,body().get('name'))
         event('PHOTO_ALBUM_RENAMED',album_id)
         return jsonify(ok=True)
@@ -155,6 +178,7 @@ def create_app(store=None):
     def album_action(album_id):
         data=body();action=data.get('action');encrypted=data.get('encrypted',False)
         if type(encrypted) is not bool or action not in ('trash','restore','purge'):raise PhotoError('Некорректное действие с альбомом')
+        require_trash_action(g.account, action, album=True)
         if action=='purge' and type(data.get('skip_trash')) is not bool:raise PhotoError('Подтвердите текущий режим очистки корзины',409)
         vault=private if encrypted else None
         if action=='trash':store.album_trash.trash(g.account,album_id,vault)
@@ -229,6 +253,7 @@ def create_app(store=None):
             moved=store.sort.move(g.account,photo_id,data.get('target'))
             event('PHOTO_MOVE',album_id,photo_id)
             return jsonify(ok=True,id=moved)
+        require_trash_action(g.account, action)
         if action=='purge' and type(data.get('skip_trash')) is not bool:
             raise PhotoError('Подтвердите текущий режим очистки корзины',409)
         if action=='move':store.move(g.account,album_id,photo_id,data.get('target'))

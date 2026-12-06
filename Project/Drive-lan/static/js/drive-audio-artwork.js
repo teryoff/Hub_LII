@@ -16,7 +16,6 @@ export function mountAudioArtwork(stage, miniCover, root) {
     const covers = new Map();
     const waiting = new Set();
     const objectUrls = new Set();
-    const rowEntries = new WeakMap();
     let loading = false;
     let animation = null;
     let revision = 0;
@@ -24,7 +23,9 @@ export function mountAudioArtwork(stage, miniCover, root) {
     async function readCover(entry) {
         let url = "";
         try {
-            const response = await fetch(endpoint("/api/audio-cover", root.id, entry.path), {signal});
+            const response = await fetch(endpoint("/api/audio-cover", root.id, entry.path), {
+                signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+            });
             if (!response.ok) return PLACEHOLDER;
             const blob = await response.blob();
             if (signal.aborted) return PLACEHOLDER;
@@ -69,16 +70,6 @@ export function mountAudioArtwork(stage, miniCover, root) {
         void loadCovers();
         return task.ready;
     }
-
-    const observer = new IntersectionObserver(records => {
-        for (const {target, isIntersecting} of records) {
-            if (!isIntersecting) continue;
-            observer.unobserve(target);
-            void coverFor(rowEntries.get(target)).then(url => {
-                if (!signal.aborted) target.src = url;
-            });
-        }
-    }, {rootMargin: "160px 0px"});
 
     function turn(from, to) {
         animation = stage.animate(
@@ -126,9 +117,17 @@ export function mountAudioArtwork(stage, miniCover, root) {
 
     return {
         show,
-        watchRow(image, entry) {
-            rowEntries.set(image, entry);
-            observer.observe(image);
+        async prepareRow(image, entry) {
+            const url = await coverFor(entry);
+            if (signal.aborted) return;
+            image.src = url;
+            try {
+                await image.decode();
+            } catch {
+                if (signal.aborted) return;
+                image.src = PLACEHOLDER;
+                await image.decode().catch(() => image.remove());
+            }
         },
         preload(entry) {
             void coverFor(entry, 1);
@@ -136,7 +135,6 @@ export function mountAudioArtwork(stage, miniCover, root) {
         destroy() {
             revision++;
             animation?.cancel();
-            observer.disconnect();
             controller.abort();
             for (const task of waiting) task.resolve(PLACEHOLDER);
             waiting.clear();

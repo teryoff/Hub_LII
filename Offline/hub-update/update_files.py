@@ -111,14 +111,14 @@ class Repository:
             raise UpdateError(f'Git не выполнил операцию {args[0]}')
         return result.stdout.strip()
 
-    def fetch(self, url, *, depth=100):
+    def fetch(self, url, *, depth=100, ref='HEAD'):
         self.path.mkdir(exist_ok=True)
         if self.path.is_symlink():
             raise UpdateError('Кэш Git должен быть локальным каталогом')
         if not (self.path / 'HEAD').exists():
             self.run('init', '--bare', '--template=')
         self.run('fetch', f'--depth={depth}', '--no-tags', '--no-recurse-submodules', '--no-auto-gc',
-                 '--', url, '+HEAD:refs/update/candidate', timeout=120)
+                 '--', url, f'+{ref}:refs/update/candidate', timeout=120)
         return self.run('rev-parse', 'refs/update/candidate^{commit}').decode('ascii')
 
     def tree(self, sha, select=kind):

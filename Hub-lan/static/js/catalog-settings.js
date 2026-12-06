@@ -1,6 +1,7 @@
 (() => {
     const sizeUnits = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'];
     const sizeNumber = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 1});
+    const initialRequests = [];
 
     function formatCatalogSize(bytes) {
         if (!Number.isSafeInteger(bytes) || bytes < 0) return '—';
@@ -81,6 +82,9 @@
         refresh.onclick = () => update('GET', false);
         window.addEventListener('pagehide', () => clearTimeout(timer));
         window.addEventListener('pageshow', event => { if (event.persisted) update(); });
-        update();
+        initialRequests.push(update());
     }
+    Promise.allSettled(initialRequests).then(() => {
+        document.getElementById('catalogs-placeholder').dataset.state = 'ready';
+    });
 })();

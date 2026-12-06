@@ -4,17 +4,20 @@ window.PhotoPrivateUI=(()=>{
     const el=id=>PhotoMedia.get(id);
     const field=(container,text,id,type='text')=>{const label=document.createElement('label');label.textContent=text;const input=document.createElement('input');input.id=id;input.type=type;input.autocomplete='off';input.spellcheck=false;if(type==='password')input.setAttribute('data-lpignore','true');label.append(input);container.append(label);return input;};
     function create(){
-        let mode='personal',secretFields,sharedFields;const buttons=[],sharing={upload:false,delete:false};
+        const types=[['personal','ЛИЧНЫЙ'],['shared','ОБЩИЙ'],['encrypted','ШИФРОВАНИЕ']]
+            .filter(([type])=>photoRights.create?.[type]!==false&&(type!=='shared'||canViewShared));
+        if(!types.length)return;
+        let mode=types[0][0],secretFields,sharedFields;const buttons=[],sharing={upload:false,delete:false};
         modal('СОЗДАТЬ АЛЬБОМ',container=>{
             el('actionDialog').classList.add('album-creation');
             field(container,'НАЗВАНИЕ','albumName').maxLength=180;
-            sharedFields=document.createElement('div');sharedFields.className='shared-fields';sharedFields.hidden=true;
+            sharedFields=document.createElement('div');sharedFields.className='shared-fields';sharedFields.hidden=mode!=='shared';
             sharingEditor(sharedFields,sharing);container.append(sharedFields);
-            secretFields=document.createElement('div');secretFields.className='private-fields';secretFields.hidden=true;
+            secretFields=document.createElement('div');secretFields.className='private-fields';secretFields.hidden=mode!=='encrypted';
             field(secretFields,'ВАША СЕКРЕТНАЯ ФРАЗА · ОТ 8 СИМВОЛОВ','vaultPassword','password');field(secretFields,'ПОВТОРИТЕ ФРАЗУ','vaultConfirm','password');
             const description=document.createElement('p');description.textContent='Задайте собственную фразу. Без неё восстановить альбом невозможно. Ключ хранится только в памяти сервера, пока альбом открыт.';secretFields.append(description);
             container.append(secretFields);
-            for(const [value,text] of [['personal','ЛИЧНЫЙ'],['shared','ОБЩИЙ'],['encrypted','ШИФРОВАНИЕ']]){
+            for(const [value,text] of types){
                 const button=document.createElement('button');button.type='button';button.className='ui-button album-mode';button.textContent=text;button.dataset.albumMode=value;button.title={personal:'Создать личный альбом',shared:'Создать общий альбом',encrypted:'Создать закрытый альбом'}[value];
                 if(value==='encrypted')button.id='encryptAlbum';
                 button.setAttribute('aria-pressed',String(value===mode));
@@ -87,10 +90,10 @@ window.PhotoPrivateUI=(()=>{
     }
     function settings(album){
         let cover=null;modal('НАСТРОЙКИ ЗАШИФРОВАННОГО АЛЬБОМА',container=>{
-            field(container,'НАЗВАНИЕ','editAlbumName').value=album.name;
-            const button=albumCoverAction();
+            const name=field(container,'НАЗВАНИЕ','editAlbumName');name.value=album.name;name.disabled=!canRenameAlbum;
+            const button=albumCoverAction(canUpload&&canChangeCover);
             el('coverInput').value='';el('coverInput').onchange=()=>{const file=el('coverInput').files[0];if(file?.size>Number(document.body.dataset.coverLimit)*1024**2){failure(Error('Превышен размер обложки'));return;}cover=file;button.textContent=file?.name||'ЗАГРУЗИТЬ ОБЛОЖКУ';};
-        },'СОХРАНИТЬ',async()=>{const name=el('editAlbumName').value.trim();if(name!==album.name)await PhotoPrivate.rename(album.id,name);if(cover)await PhotoPrivate.cover(album.id,cover);await refresh();return true;});
+        },'СОХРАНИТЬ',async()=>{const name=el('editAlbumName').value.trim();if(canRenameAlbum&&name!==album.name)await PhotoPrivate.rename(album.id,name);if(cover)await PhotoPrivate.cover(album.id,cover);await refresh();return true;});
     }
     addEventListener('DOMContentLoaded',()=>el('actionDialog').addEventListener('close',()=>{generation++;el('modalContent').querySelectorAll('input[type=password]').forEach(e=>e.value='');}));
     return {create,unlock,toolbar,locked,scrub,settings};

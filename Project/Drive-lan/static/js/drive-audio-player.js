@@ -1,6 +1,6 @@
 import { endpoint, fileUrl, requestJson } from "./drive-api.js";
 import { normalizePath } from "./drive-utils.js";
-import { mountAudioArtwork } from "./drive-audio-artwork.js?v=20261203-sequential";
+import { mountAudioArtwork } from "./drive-audio-artwork.js?v=37.95";
 
 const VOLUME_KEY = "drivelan.audioVolume.v1";
 
@@ -71,17 +71,27 @@ export async function createDriveAudioPlayer({ root, entry, content, onTrackChan
     let randomOrder = false;
     let upcomingIndex = null;
 
-    const trackList = document.createDocumentFragment();
+    const trackList = control("tracks");
+    const listEnd = document.createElement("div");
+    listEnd.className = "drive-audio-list-end";
+    listEnd.setAttribute("aria-hidden", "true");
+    trackList.append(listEnd);
+    let rowsShown = 0;
+    let loadingRows = false;
+    let listEndVisible = false;
+    let destroyed = false;
     const rows = tracks.map((item, trackIndex) => {
-        const row = rowTemplate.cloneNode(true);
+        const row = document.importNode(rowTemplate, true);
         row.querySelector("strong").textContent = trackTitle(item);
         row.querySelector(".drive-audio-labels span").textContent = folderName;
-        artwork.watchRow(row.querySelector("img"), item);
         row.addEventListener("click", () => trackIndex === index ? togglePlayback() : loadTrack(trackIndex, true));
-        trackList.append(row);
         return row;
     });
-    control("tracks").append(trackList);
+    const rowObserver = new IntersectionObserver(records => {
+        listEndVisible = records.at(-1).isIntersecting;
+        if (listEndVisible) void showTrackRows();
+    }, {root: content, rootMargin: "160px 0px"});
+    rowObserver.observe(listEnd);
     control("folder").textContent = folderName;
     audio.loop = true;
     audio.volume = readCachedVolume();
@@ -90,6 +100,24 @@ export async function createDriveAudioPlayer({ root, entry, content, onTrackChan
     control("next").disabled = tracks.length < 2;
     content.replaceChildren(player);
     content.classList.add("has-audio-player");
+
+    async function showTrackRows() {
+        if (loadingRows || destroyed || signal.aborted) return;
+        loadingRows = true;
+        while (listEndVisible && rowsShown < rows.length) {
+            const row = rows[rowsShown];
+            await artwork.prepareRow(row.querySelector("img"), tracks[rowsShown]);
+            if (destroyed || signal.aborted) break;
+            listEnd.before(row);
+            rowsShown++;
+            if (rowsShown < rows.length) await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        loadingRows = false;
+        if (rowsShown === rows.length) {
+            rowObserver.disconnect();
+            listEnd.remove();
+        }
+    }
 
     function setButtonLabel(button, label) {
         button.title = label;
@@ -292,6 +320,8 @@ export async function createDriveAudioPlayer({ root, entry, content, onTrackChan
 
     return {
         destroy() {
+            destroyed = true;
+            rowObserver.disconnect();
             loadSequence++;
             artwork.destroy();
             currentController?.abort();

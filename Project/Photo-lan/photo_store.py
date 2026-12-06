@@ -19,6 +19,7 @@ from common_config import (PHOTOLAN_USER_CONFIG_DEFAULT, get_service_config, loa
                            update_user_config, load_json, update_json, json_file_lock, load_named_config)
 from schemas.fields import complete
 from schemas.photo import PERSONAL
+from account_access_rules import action_allowed
 from photo_paths import PhotoError, checked, container, identity, name, plain, storage_root, unique_name
 from photo_database import connect, initialize, read
 from photo_images import EXTENSIONS, metadata, preview
@@ -98,6 +99,8 @@ class PhotoStore(AudioStore):
     def albums(self, account=None):
         for owner, folder in self.containers(all_users=account is None or account.get('is_admin') is True,
                                              user=account.get('user_id') if account else None):
+            if owner == 'all' and account is not None and not action_allowed(account, 'photo_view_shared'):
+                continue
             paths=[path for path in folder.iterdir() if not path.name.startswith('.') and path.name!='Корзина' and path.is_dir()]
             paths.extend(path for path,_ in self.album_trash.paths(owner,'ordinary'))
             for path in paths:
@@ -145,6 +148,8 @@ class PhotoStore(AudioStore):
         raise PhotoError('Альбом не найден',404)
 
     def create_album(self, account, label, shared=False, sharing=None):
+        if shared and not action_allowed(account, 'photo_view_shared'):
+            raise PhotoError('Доступ к общим альбомам запрещён', 403)
         label = name(label,album=True)
         if account.get('is_admin') is True and label.casefold()=='sort':
             if shared or sharing is not None:raise PhotoError('sort — личная папка сортировки администратора')

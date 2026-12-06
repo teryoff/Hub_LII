@@ -10,13 +10,14 @@ body { overflow:hidden; }
     padding:0 18px 0 0; overflow:auto; border-right:1px solid rgba(255,255,255,.08); background:#222;
 }
 .who-nav-heading,.who-view-heading,.network-group-heading,.device-group-heading {
-    display:flex; align-items:center; gap:12px; min-height:28px; margin-bottom:12px; flex-shrink:0;
+    display:flex; align-items:center; gap:12px; min-height:32px; margin-bottom:12px; flex-shrink:0;
 }
+.device-group-heading { min-height:28px; }
 .who-nav-heading::after,.who-view-heading::after,.network-group-heading::after,.device-group-heading::after {
     content:""; flex:1; min-width:0; height:1px; background:var(--line);
 }
 .who-nav-heading h2,.who-view-heading h1,.network-group-title {
-    margin:0; color:#fff; font-size:13px; font-weight:800; line-height:18px; letter-spacing:0; text-transform:uppercase;
+    margin:0; color:#fff; font-size:13px; font-weight:800; line-height:normal; letter-spacing:0; text-transform:uppercase;
 }
 .device-group-title { line-height:18px; }
 .who-refresh.ui-button,.who-add-network.ui-button { order:1; flex:0 0 28px; width:28px; min-width:28px; height:28px; min-height:28px; padding:0; }

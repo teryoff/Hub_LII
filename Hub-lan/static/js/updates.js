@@ -1,6 +1,7 @@
 (() => {
     const get = id => document.getElementById(id);
     const panel = get('updates');
+    const placeholder = get('updates-placeholder');
     const check = get('updateCheck');
     const install = get('updateInstall');
     const sourceConfirmation = get('updateSourceConfirmed');
@@ -98,6 +99,7 @@
             showResult(restarting ? 'Ожидаем запуска Hub' : 'Не удалось получить состояние обновления', restarting);
         } finally {
             loading = false;
+            placeholder.dataset.state = 'ready';
             schedule(status?.busy ? 1800 : 5500);
         }
     }

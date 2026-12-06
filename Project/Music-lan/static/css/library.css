@@ -1,5 +1,5 @@
 .music-library-panel { min-width: 0; height: 100%; overflow: auto; padding-bottom: 5px; }
-.music-library-panel-head { display: flex; align-items: center; min-height: 28px; gap: 12px; margin: 0 0 12px; }
+.music-library-panel-head { display: flex; align-items: center; min-height: 32px; gap: 12px; margin: 0 0 12px; }
 .music-library-panel-head h2 { margin: 0; font-size: 13px; font-weight: 800; line-height: normal; text-transform: uppercase; }
 .music-library-panel-head::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.08); }
 .music-library-card-heart.ui-button,

@@ -83,7 +83,7 @@ button {
     align-items: center;
     align-self: start;
     gap: 12px;
-    min-height: 28px;
+    min-height: 32px;
     min-width: 0;
     margin-bottom: 12px;
 }

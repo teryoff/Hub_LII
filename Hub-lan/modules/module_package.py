@@ -6,6 +6,7 @@ import re
 import stat
 import sys
 from pathlib import Path, PurePosixPath, PureWindowsPath
+from urllib.parse import quote, unquote
 
 UPDATER = Path(__file__).resolve().parents[2] / 'Offline' / 'hub-update'
 sys.path.insert(0, str(UPDATER))
@@ -20,6 +21,8 @@ MODULE_ID = re.compile(r'[a-z][a-z0-9-]{0,62}', re.ASCII)
 RELEASE_ID = re.compile(r'[a-f0-9]{32}', re.ASCII)
 INVALID_PATH_CHARS = frozenset('<>:"\\|?*')
 MODULE_ICON_MAX_BYTES = 1024 * 1024
+BRANCH_PATH = re.compile(r"(?:[A-Za-z0-9._~!$&'()+,;=@/-]|%[A-Fa-f0-9]{2})+", re.ASCII)
+INVALID_BRANCH_CHARS = frozenset(' ~^:?*[\\')
 
 
 class ModuleError(ValueError):
@@ -27,14 +30,33 @@ class ModuleError(ValueError):
 
 
 def github_url(value):
-    match = REPOSITORY.fullmatch(value.strip()) if isinstance(value, str) and len(value) <= 160 else None
+    address = value.strip() if isinstance(value, str) and len(value) <= 160 else ''
+    repository, separator, branch_path = address.partition('/tree/')
+    match = REPOSITORY.fullmatch(repository)
     if not match:
-        raise ModuleError('Укажите HTTPS-ссылку на репозиторий github.com')
+        raise ModuleError('Укажите HTTPS-ссылку на репозиторий или ветку GitHub')
     owner, name = (part.lower() for part in match.groups())
     name = name.removesuffix('.git')
     if name in {'', '.', '..', '.git'}:
         raise ModuleError('Некорректное имя репозитория')
-    return f'https://github.com/{owner}/{name}'
+    source = f'https://github.com/{owner}/{name}'
+    if not separator:
+        return source
+    branch_path = branch_path.removesuffix('/')
+    if not BRANCH_PATH.fullmatch(branch_path):
+        raise ModuleError('Некорректная ссылка на ветку GitHub')
+    try:
+        branch = unquote(branch_path, errors='strict')
+    except UnicodeError as error:
+        raise ModuleError('Некорректная ссылка на ветку GitHub') from error
+    if (branch == '@' or branch.startswith('-') or branch.endswith('.') or '..' in branch or '@{' in branch
+            or any(ord(char) < 33 or ord(char) == 127 or char in INVALID_BRANCH_CHARS for char in branch)
+            or any(not part or part.startswith('.') or part.endswith('.lock') for part in branch.split('/'))):
+        raise ModuleError('Некорректное имя ветки GitHub')
+    source += '/tree/' + quote(branch, safe='/')
+    if len(source) > 160:
+        raise ModuleError('Ссылка на ветку GitHub слишком длинная')
+    return source
 
 
 def checked_id(value):
@@ -228,8 +250,12 @@ def prepared_tree(root):
 
 
 def fetch_package(repository, source, destination):
+    repo_url, separator, branch = source.partition('/tree/')
     try:
-        sha = repository.fetch(source, depth=1)
+        if separator:
+            sha = repository.fetch(repo_url, depth=1, ref='refs/heads/' + unquote(branch))
+        else:
+            sha = repository.fetch(repo_url, depth=1)
         entries = repository.tree(sha, select=package_file)
         if sum(item[1] for item in entries.values()) > MAX_TOTAL:
             raise ModuleError('Размер модуля превышает 512 МиБ')
@@ -243,5 +269,5 @@ def fetch_package(repository, source, destination):
     except (OSError, UnicodeError, UpdateError) as error:
         raise ModuleError(str(error) if isinstance(error, UpdateError) else 'Не удалось подготовить файлы модуля') from error
     if manifest['source'] != source:
-        raise ModuleError('Адрес в xyz скачанного модуля должен совпадать с проверяемым репозиторием')
+        raise ModuleError('Адрес в xyz скачанного модуля должен совпадать с проверяемым источником')
     return sha, manifest

@@ -17,7 +17,7 @@ body::-webkit-scrollbar{
 }
 
 .settings-tab[hidden], .account-permission-row[hidden],
-.account-ban-form[hidden], .account-ban-status[hidden], .account-ban-fields [hidden] {
+.account-ban-status[hidden], .account-ban-fields[hidden], .account-ban-fields [hidden] {
     display:none;
 }
 
@@ -46,53 +46,98 @@ body::-webkit-scrollbar{
     outline:1px solid #777;
 }
 
-.account-row.account-permission-row {
-    grid-template-columns:minmax(0,1fr);
+.permissions-content { container-type:inline-size; }
+.account-permission-row {
+    display:grid;
+    gap:12px;
+    min-width:0;
+    margin:0;
     padding:0;
     border:0;
+}
+.permissions-card.settings-block {
+    display:grid;
+    gap:13px;
+    margin:0;
+}
+.permissions-card h2, .permissions-card h3 { margin:0; }
+.permissions-card h2 { font-size:13px; font-weight:800; text-transform:uppercase; }
+.permissions-card h3 { color:#aaa; font-size:11px; font-weight:700; }
+.permissions-subgroup { display:grid; gap:6px; min-width:0; }
+.permissions-subgroup + .permissions-subgroup { border-top:1px solid #393939; padding-top:12px; }
+.permissions-grid {
+    display:grid;
+    grid-template-columns:repeat(8,minmax(0,1fr));
+    grid-auto-rows:minmax(28px,auto);
+    gap:4px 12px;
+}
+.permission-check {
+    display:flex;
+    align-items:flex-start;
+    gap:6px;
+    min-width:0;
+    padding:5px 0;
+    font:400 12px/1.35 "Segoe UI",sans-serif;
+    color:#e2e2e2;
+    overflow-wrap:anywhere;
+    cursor:pointer;
+}
+.permission-check input[type=checkbox] {
+    accent-color:#fc0;
+    color-scheme:dark;
+    flex:none;
+    margin:2px 0 0;
+}
+.permission-check input:focus-visible { outline:1px solid #fc0; outline-offset:3px; }
+.permission-check:has(input:disabled) { opacity:.5; cursor:default; }
+.permission-all { grid-column:span 2; }
+.permission-quota-row, .permission-quota {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:8px;
+    color:#aaa;
+    font-size:12px;
+}
+.permission-quota input {
+    width:66px;
+    min-height:28px;
+    padding:2px 6px;
+    border:1px solid #393939;
+    border-radius:6px;
+    background:#1b1b1b;
+    color:#eee;
+    font:inherit;
+    appearance:textfield;
+    color-scheme:dark;
+}
+.permission-quota input::-webkit-inner-spin-button,
+.permission-quota input::-webkit-outer-spin-button { appearance:none; margin:0; }
+@container (max-width:950px) {
+    .permissions-grid { grid-template-columns:repeat(6,minmax(0,1fr)); }
+}
+@container (max-width:700px) {
+    .permissions-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@container (max-width:480px) {
+    .permissions-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .permissions-card.settings-block { padding:14px; }
+    .permission-check { min-height:38px; align-items:center; }
+    .permission-check input[type=checkbox] { margin-top:0; }
 }
 
 .account-fields { display:grid; grid-template-columns:repeat(2,minmax(0,360px)); gap:12px; }
 .account-create { display:grid; gap:16px; padding:18px 0 0; }
 .account-create > button { justify-self:start; }
-.account-permissions { border:0; padding:0; margin:0; min-width:0; }
-.account-permissions legend { font-size:10px; color:#aaa; margin-bottom:12px; }
-#account-services { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
-#account-services label { display:flex; gap:8px; align-items:center; font-size:12px; overflow-wrap:anywhere; }
-#account-services input { accent-color:#aaa; flex-shrink:0; }
+.account-permissions { container-type:inline-size; border:0; padding:0; margin:0; min-width:0; }
+.account-permissions legend { font-size:13px; font-weight:800; margin-bottom:12px; }
 .account-row { display:grid; grid-template-columns:minmax(80px,1fr) minmax(0,2fr) minmax(210px,auto); align-items:center; gap:16px; padding:12px 0; border-bottom:1px solid #393939; font-size:12px; overflow-wrap:anywhere; }
 .account-row span { color:#aaa; }
-.account-service-buttons { display:flex; flex-wrap:wrap; gap:8px; }
-.account-row > .account-cam-settings { grid-column:1 / -1; align-items:center; min-width:0; }
-.account-access-scope { flex:1 1 100%; padding:8px 10px; border:1px solid #393939; border-radius:6px; }
-.account-access-scope summary { cursor:pointer; color:#ddd; }
-.account-access-scope label { display:inline-flex; align-items:center; gap:5px; margin:8px 12px 2px 0; }
-.account-access-scope input { accent-color:#fc0; }
-.account-service-buttons button.settings-action[aria-pressed="true"] { border-color:#4bb886; color:#fff; }
-.account-service-buttons button.settings-action[aria-pressed="false"] { border-color:#d45b63; color:#fff; }
 .account-row-actions { display:flex; gap:8px; flex-wrap:wrap; }
 .account-ban-status { display:block; margin-top:5px; color:#e99499; font-size:11px; }
-.account-ban-form { grid-column:1 / -1; padding:14px; border:1px solid #393939; border-radius:6px; }
-.account-ban-close { width:30px; min-width:30px; height:30px; padding:0; font-size:18px; }
-.account-ban-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); gap:10px; max-width:560px; }
-.account-control-settings,
-.account-drive-settings { grid-column:1 / -1; align-items:center; min-width:0; }
-.account-drive-settings strong { font-size:11px; margin-right:4px; }
-.account-drive-settings button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
-.account-info-settings { grid-column:1 / -1; align-items:center; min-width:0; }
-.account-info-settings strong { font-size:11px; margin-right:4px; }
-.account-info-settings button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
-.account-share-settings { grid-column:1 / -1; align-items:center; min-width:0; }
-.account-share-settings strong { font-size:11px; margin-right:4px; }
-.account-share-settings button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
-.account-home-settings { grid-column:1 / -1; align-items:center; min-width:0; }
-.account-home-settings strong { font-size:11px; margin-right:4px; }
-.account-home-settings button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
-:is(.account-drive-settings, .account-info-settings, .account-share-settings, .account-home-settings) button {
-    min-width:0;
-    width:calc-size(fit-content, round(up, size, 5px));
-}
-.account-home-settings .permission-implied:disabled { opacity:1; cursor:default; }
+.account-ban-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; min-width:0; padding:0; margin:0; border:0; }
+.account-ban-fields label:first-child { grid-column:1 / -1; }
+#account-ban-target { margin:0; font-size:13px; overflow-wrap:anywhere; }
 .account-password-form { grid-column:1 / -1; display:grid; gap:12px; max-width:520px; }
 .account-password-form[hidden] { display:none; }
 @media(max-width:600px) {
@@ -139,12 +184,6 @@ body:has(.settings-dialog[open]) { overflow:hidden; }
     .settings-dialog-heading { padding:14px; }
     .settings-dialog-body { flex:1; align-content:start; padding:14px; }
 }
-#account-services label { position:relative; display:block; }
-#account-services input { position:absolute; opacity:0; width:1px; height:1px; }
-#account-services .settings-action { width:100%; width:round(down, 100%, 1px); min-width:0; box-sizing:border-box; }
-#account-services input:checked + .settings-action { border-color:#4bb886; color:#fff; }
-#account-services input:not(:checked) + .settings-action { border-color:#d45b63; color:#fff; }
-#account-services input:focus-visible + .settings-action { outline:1px solid #aaa; }
 @media(max-width:600px) { .account-fields { grid-template-columns:minmax(0,1fr); } }
 
 .settings-block{
@@ -439,6 +478,11 @@ body:has(.settings-dialog[open]) { overflow:hidden; }
 
 #startup-category-dialog [hidden]{
     display:none;
+}
+
+#startup-category-target-field {
+    max-width:none;
+    margin-bottom:0;
 }
 
 .autostart-group-head{

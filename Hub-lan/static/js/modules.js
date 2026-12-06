@@ -2,6 +2,7 @@
     const get = id => document.getElementById(id);
     const panel = get('modules');
     if (!panel) return;
+    const placeholder = get('modules-placeholder');
     const form = get('moduleSourceForm');
     const install = get('moduleInstall');
     const sourceConfirmed = get('moduleSourceConfirmed');
@@ -118,6 +119,7 @@
             if (!submitting) result(error.message);
         } finally {
             loading = false;
+            placeholder.dataset.state = 'ready';
             schedule(state?.busy ? 1200 : 4500);
         }
     }

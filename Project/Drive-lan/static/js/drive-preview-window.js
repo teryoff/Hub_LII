@@ -1,5 +1,5 @@
 import { endpoint, fileUrl, requestJson } from "./drive-api.js";
-import { createDriveAudioPlayer } from "./drive-audio-player.js?v=20261203-sequential";
+import { createDriveAudioPlayer } from "./drive-audio-player.js?v=37.95";
 import { createTextEditor } from "./drive-text-editor.js?v=20261203-save-label";
 import { mountDriveVideo } from "./drive-video-player.js?v=37.39";
 import { createElement, formatBytes, formatDate, typeLabel } from "./drive-utils.js";

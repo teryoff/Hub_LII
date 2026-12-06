@@ -63,7 +63,7 @@ min-width:0; width:100%; padding:1px 2px; outline:none; border:0; background:non
 .settings-main > [data-settings-panel]:not(.is-active) { display:none; }
 #settings-overview.is-active { min-height:100%; display:flex; flex-direction:column; }
 #settings-overview > .settings-empty { flex:1; min-height:120px; }
-.settings-main > section > .section-title { min-height:28px; line-height:normal; margin-bottom:12px; }
+.settings-main > section > .section-title { min-height:32px; line-height:normal; margin-bottom:12px; }
 .settings-section-heading { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:12px; min-height:34px; }
 .settings-section-heading > .section-title { flex:1; min-height:34px; line-height:normal; margin:0; }
 .settings-section-heading > .section-title::after { min-width:12px; }

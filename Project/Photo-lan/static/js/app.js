@@ -1,6 +1,16 @@
 'use strict';
 const $=id=>PhotoMedia.get(id);
 const accountId=document.body.dataset.accountId||'';
+const canUpload=document.body.dataset.photoUpload!=='false';
+const canCreateAlbum=document.body.dataset.photoCreateAlbum!=='false';
+const canViewShared=document.body.dataset.photoViewShared!=='false';
+const photoRights=JSON.parse(document.body.dataset.photoRights||'{}');
+const canDeleteFile=photoRights.photo_delete_file!==false;
+const canDeleteAlbum=photoRights.photo_delete_album!==false;
+const canRestore=photoRights.photo_restore!==false;
+const canPurge=photoRights.photo_purge!==false;
+const canRenameAlbum=photoRights.photo_rename_album!==false;
+const canChangeCover=photoRights.photo_change_cover!==false;
 const state={view:'',album:'',query:'',searchOrigin:null,searchPrivate:false,selecting:false,selected:new Set(),likes:new Set(),albums:[],trashedAlbums:[],viewerList:[],viewerIndex:0};
 const pendingLikes=new Set();
 let photos=[],albumMap=new Map(),counts={},usage={},isAdmin=false,hasMore=false,offset=0,loading=false,requestRevision=0,searchTimer=0,lastFocus=null,modalSubmit=null,uploadTarget='',applyingCover=false;
@@ -111,6 +121,7 @@ function renderNav(){
     PhotoAlbumOrder.cancel();
     $('mainNav').replaceChildren();
     Object.entries(views).forEach(([key,[text,icon]])=>{
+        if(key==='shared'&&!canViewShared)return;
         const scoped=PhotoPrivate.known(state.album)&&!albumMap.get(state.album)?.deleted&&['photos','favorites','recent','trash'].includes(key)?state.album:'';
         const b=document.createElement('a');b.href=PhotoNavigation.url(key,scoped);b.className='nav-item'+(state.view===key&&(!state.album||scoped)?' active':'');
         b.innerHTML=svg(icon)+'<span></span><span class="count"></span>';b.querySelector('span').textContent=text;
@@ -137,8 +148,7 @@ function render(reuseCovers=true,preparedCover){
     renderNav();$('viewTitle').textContent=state.query?'ПОИСК':state.album?(albumMap.get(state.album)?.deleted?'УДАЛЕННЫЙ ':'')+label(state.album):(views[state.view]?.[0]||'МЕДИАТЕКА');
     $('viewTotal').hidden=true;PhotoNavigation.crumbs();
     $('searchClear').hidden=!state.query;
-    const albumRights=albumMap.get(state.album)?.permissions;
-    $('albumSettings').hidden=!state.album||!(albumRights?.manage||albumRights?.modify);
+    $('albumSettings').hidden=!canEditAlbumSettings(albumMap.get(state.album));
     document.body.classList.toggle('selection-mode',state.selecting);
     document.body.classList.toggle('favorites-view',state.view==='favorites');
     $('selectionBar').hidden=!state.selecting;$('selectionCount').textContent=`Выбрано: ${state.selected.size}`;
@@ -146,8 +156,8 @@ function render(reuseCovers=true,preparedCover){
     $('selectionDelete').title=state.view==='trash'?'Восстановить выбранное':'Отправить выбранное в корзину';
     const selected=photos.filter(p=>state.selected.has(p.id));
     $('selectionDelete').disabled=!selected.length||selected.some(p=>!p.permissions.delete);
-    $('selectionDelete').hidden=selected.length>0&&selected.every(p=>p.raw);
-    $('selectionPurge').hidden=state.view!=='trash';$('selectionPurge').disabled=$('selectionDelete').disabled;
+    $('selectionDelete').hidden=!(state.view==='trash'?canRestore:canDeleteFile)||selected.length>0&&selected.every(p=>p.raw);
+    $('selectionPurge').hidden=state.view!=='trash'||!canPurge;$('selectionPurge').disabled=$('selectionDelete').disabled;
     $('selectionAlbum').hidden=state.view==='trash'||PhotoPrivate.known(state.album)||selected.some(p=>p.encrypted);$('selectionAlbum').disabled=!selected.length||selected.some(p=>!(p.permissions.move??p.permissions.delete)||!p.permissions.download);
     $('selectionCover').hidden=!selectedCoverPhoto();$('selectionCover').disabled=applyingCover||loading;
     $('uploadButton').disabled=PhotoUploadIndicator.active()||Boolean(state.album&&!albumMap.get(state.album)?.permissions.upload);
@@ -185,9 +195,9 @@ async function toggleLike(id){
     try{const data=await json(`/api/albums/${p.album_id}/photos/${id}/favorite`,{liked});state.likes=new Set(data.favorites);if(p.state==='active')counts.favorites=Math.max(0,(counts.favorites||0)+(liked?1:-1));if(state.view==='favorites'){offset=Math.max(0,offset+(liked?1:-1));}}catch(error){failure(error);}finally{pendingLikes.delete(id);render();if($('viewer').open)updateViewer();}
 }
 function openViewer(id){if(loading||!filtered().some(p=>p.id===id))return;const file=photos.find(p=>p.id===id);$('viewer').dataset.vault=file?.encrypted?file.album_id:'';state.viewerList=filtered().map(p=>p.id);state.viewerIndex=Math.max(0,state.viewerList.indexOf(id));lastFocus=document.activeElement;PhotoNavigation.write(id);if(!$('viewer').open)$('viewer').showModal();updateViewer();$('filmstrip').querySelector('.active')?.scrollIntoView({block:'nearest',inline:'center'});$('viewerStage').focus({preventScroll:true});}
-function refreshViewerRights(){const p=currentPhoto();if(!p)return;$('viewerDownload').disabled=!p.permissions.download;$('viewerDelete').hidden=Boolean(p.raw||p.album_deleted);$('viewerDelete').disabled=!p.permissions.delete;$('viewerLike').hidden=!canLike(p);$('viewerLike').disabled=!canLike(p);}
+function refreshViewerRights(){const p=currentPhoto();if(!p)return;$('viewerDownload').disabled=!p.permissions.download;$('viewerDelete').hidden=Boolean(p.raw||p.album_deleted)||!(state.view==='trash'?canRestore:canDeleteFile);$('viewerDelete').disabled=!p.permissions.delete;$('viewerLike').hidden=!canLike(p);$('viewerLike').disabled=!canLike(p);}
 function createAlbum(){
-    return PhotoPrivateUI.create();
+    if(canCreateAlbum)return PhotoPrivateUI.create();
 }
 function chooseAlbum(title,callback,{favorites=false,ordinaryOnly=false}={}){
     const albums=state.albums.map(id=>albumMap.get(id)).filter(a=>a.permissions.upload&&!foreignAlbum(a)&&(!ordinaryOnly||!a.raw&&!a.encrypted));
@@ -200,7 +210,7 @@ function chooseAlbum(title,callback,{favorites=false,ordinaryOnly=false}={}){
     },'ВЫБРАТЬ',()=>callback(choice));
 }
 function selectedCoverPhoto(){
-    if(!state.album||state.view==='trash'||state.selected.size!==1||!albumMap.get(state.album)?.permissions.modify)return null;
+    if(!canChangeCover||!state.album||state.view==='trash'||state.selected.size!==1||!albumMap.get(state.album)?.permissions.modify)return null;
     const photo=photos.find(p=>state.selected.has(p.id));
     if(!photo||photo.album_id!==state.album||photo.state!=='active'||photo.media_type!=='image')return null;
     const extension=/\.[^.]+$/.exec(photo.name)?.[0].toLowerCase();
@@ -240,6 +250,7 @@ async function performDelete(ids,action,extra={}){
     state.selected.clear();state.selecting=false;if($('viewer').open)closeViewer();await refresh();
 }
 async function deletePhotos(ids,purge=false){
+    if(!(purge?canPurge:state.view==='trash'?canRestore:canDeleteFile))return;
     if(state.view==='trash'&&!purge){performDelete(ids,'restore').catch(failure);return;}
     let policy;
     if(purge){try{policy=await api('/api/delete-policy');if(typeof policy.skip_trash!=='boolean')throw new Error('Не удалось проверить режим очистки корзины');}catch(error){failure(error);return;}}
@@ -255,28 +266,36 @@ function sharingEditor(container,settings,showTitle=true){
     }
     container.append(buttons);
 }
-function albumCoverAction(){
+function canEditAlbumSettings(album){
+    if(!album||album.deleted)return false;
+    const {manage,modify}=album.permissions;
+    return manage&&(canRenameAlbum||album.scope==='all')||modify&&canUpload&&canChangeCover;
+}
+function albumCoverAction(allowed){
     const button=document.createElement('button');button.type='button';button.className='ui-button album-cover-action';button.textContent='ЗАГРУЗИТЬ ОБЛОЖКУ';button.title='Загрузить обложку альбома';
+    button.hidden=!allowed;
     button.onclick=()=>{if(!$('modalAccept').disabled)$('coverInput').click();};
     $('modalAccept').before(button);return button;
 }
 async function albumSettings(){
-    const album=albumMap.get(state.album);if(!album)return;let cover=null;
+    const album=albumMap.get(state.album);if(!canEditAlbumSettings(album))return;let cover=null;
     if(album.encrypted)return PhotoPrivateUI.settings(album);
+    const rename=canRenameAlbum&&album.permissions.manage;
     const access=album.scope==='all'&&album.permissions.manage?await api(`/api/albums/${album.id}/access`):null;
     if(state.album!==album.id)return;
     modal(album.scope==='all'?'НАСТРОЙКИ ОБЩЕГО АЛЬБОМА':'НАСТРОЙКИ ЛИЧНОГО АЛЬБОМА',container=>{
-        const label=document.createElement('label');label.textContent='НАЗВАНИЕ';const input=document.createElement('input');input.id='editAlbumName';input.value=album.name;input.disabled=!album.permissions.manage;input.maxLength=180;label.append(input);container.append(label);
-        const button=albumCoverAction();
+        const label=document.createElement('label');label.textContent='НАЗВАНИЕ';const input=document.createElement('input');input.id='editAlbumName';input.value=album.name;input.disabled=!rename;input.maxLength=180;label.append(input);container.append(label);
+        const button=albumCoverAction(canUpload&&canChangeCover&&album.permissions.modify);
         $('coverInput').value='';$('coverInput').onchange=()=>{const file=$('coverInput').files[0];if(file&&file.size>Number(document.body.dataset.coverLimit)*1024**2){failure(new Error(`Обложка превышает ограничение: ${document.body.dataset.coverLimit} МБ`));$('coverInput').value='';return;}cover=file;button.textContent=cover?cover.name:'ЗАГРУЗИТЬ ОБЛОЖКУ';};
         if(access){
             $('actionDialog').classList.add('shared-album-settings');
             const group=document.createElement('div');group.className='album-settings-permissions';
             sharingEditor(group,access,false);button.before(group);
         }
-    },'СОХРАНИТЬ',async()=>{const name=$('editAlbumName').value.trim();if(album.permissions.manage&&name!==album.name)await json('/api/albums/'+album.id,{name},'PATCH');if(cover){const data=new FormData();data.append('file',cover);await api(`/api/albums/${album.id}/cover`,{method:'POST',body:data});}if(access)await json(`/api/albums/${album.id}/access`,access,'PUT');await refresh();return true;});
+    },'СОХРАНИТЬ',async()=>{const name=$('editAlbumName').value.trim();if(rename&&name!==album.name)await json('/api/albums/'+album.id,{name},'PATCH');if(cover){const data=new FormData();data.append('file',cover);await api(`/api/albums/${album.id}/cover`,{method:'POST',body:data});}if(access)await json(`/api/albums/${album.id}/access`,access,'PUT');await refresh();return true;});
 }
 async function importFiles(files,target=uploadTarget){
+    if(!canUpload){notice('Загрузка запрещена');return;}
     const accepted=[...files];
     if(loading&&!albumMap.has(target)){notice('Дождитесь загрузки альбомов');return;}
     if(!target){chooseAlbum('ВЫБЕРИТЕ АЛЬБОМ',id=>{importFiles(accepted,id);return true;});return;}
@@ -372,7 +391,7 @@ $('library').addEventListener('contextmenu',event=>{
 $('selectionDelete').onclick=async()=>{try{if(!await PhotoAlbums.change())await deletePhotos([...state.selected]);}catch(error){failure(error);}};$('selectionPurge').onclick=async()=>{try{if(!await PhotoAlbums.change(true))await deletePhotos([...state.selected],true);}catch(error){failure(error);}};
 $('sidebarCreate').onclick=createAlbum;$('albumSettings').onclick=()=>albumSettings().catch(failure);
 $('trashClear').onclick=()=>PhotoAlbums.clearTrash().catch(failure);
-$('uploadButton').onclick=()=>{if(state.album){uploadTarget=state.album;$('uploadInput').click();}else chooseAlbum('ВЫБЕРИТЕ АЛЬБОМ',id=>{uploadTarget=id;$('uploadInput').click();return true;});};$('uploadInput').onchange=e=>importFiles(e.target.files);$('uploadInput').oncancel=()=>uploadTarget='';
+$('uploadButton').onclick=()=>{if(!canUpload)return;if(state.album){uploadTarget=state.album;$('uploadInput').click();}else chooseAlbum('ВЫБЕРИТЕ АЛЬБОМ',id=>{uploadTarget=id;$('uploadInput').click();return true;});};$('uploadInput').onchange=e=>importFiles(e.target.files);$('uploadInput').oncancel=()=>uploadTarget='';
 for(const [id,icon] of [['viewerBack','left'],['viewerLike','heart'],['viewerDownload','download'],['viewerDelete','trash'],['viewerInfo','info'],['viewerClose','close']])$(id).innerHTML=svg(icon);
 $('viewerClose').onclick=closeViewer;$('viewerBack').onclick=closeViewer;$('viewerLike').onclick=()=>toggleLike(currentPhoto().id);$('viewerDelete').onclick=()=>deletePhotos([currentPhoto().id]);$('viewerInfo').onclick=()=>{$('infoPanel').hidden=!$('infoPanel').hidden;$('viewerInfo').classList.toggle('is-on',!$('infoPanel').hidden);};$('viewerImage').onerror=()=>{if(!$('viewer').open||['video','audio'].includes(currentPhoto()?.media_type))return;$('viewerImage').hidden=true;ProjectNotice.error('Не удалось открыть изображение',{key:'photo-view'});};$('viewerDownload').onclick=()=>{const p=currentPhoto();if(p.permissions.download)location.assign(p.download_url);};$('viewer').addEventListener('cancel',e=>{e.preventDefault();closeViewer();});
 document.addEventListener('keydown',e=>{
@@ -386,9 +405,9 @@ document.addEventListener('keydown',e=>{
 });
 $('modalClose').onclick=()=>$('actionDialog').close();$('modalForm').onsubmit=async e=>{e.preventDefault();if($('modalAccept').disabled)return;$('modalAccept').disabled=true;try{if(await modalSubmit?.()!==false)$('actionDialog').close();}catch(error){failure(error);}finally{$('modalAccept').disabled=false;}};
 $('actionDialog').addEventListener('close',()=>{if(!$('actionDialog').open){resetModalActions();modalSubmit=null;$('coverInput').onchange=null;$('coverInput').value='';$('modalContent').replaceChildren();}});
-let dragDepth=0;document.addEventListener('dragenter',e=>{if(e.dataTransfer?.types.includes('Files')){e.preventDefault();dragDepth++;document.body.classList.add('dragging');}});document.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault();});document.addEventListener('dragleave',()=>{if(--dragDepth<=0){dragDepth=0;document.body.classList.remove('dragging');}});document.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;document.body.classList.remove('dragging');if(e.dataTransfer?.files.length)importFiles(e.dataTransfer.files,state.album);});
+let dragDepth=0;document.addEventListener('dragenter',e=>{if(e.dataTransfer?.types.includes('Files')){e.preventDefault();if(!canUpload)return;dragDepth++;document.body.classList.add('dragging');}});document.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault();});document.addEventListener('dragleave',()=>{if(--dragDepth<=0){dragDepth=0;document.body.classList.remove('dragging');}});document.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;document.body.classList.remove('dragging');if(e.dataTransfer?.files.length)importFiles(e.dataTransfer.files,state.album);});
 $('library').addEventListener('scroll',()=>{const e=$('library');if(e.scrollHeight-e.scrollTop-e.clientHeight<400&&(state.album||!['albums','shared'].includes(state.view)))refresh(true);},{passive:true});
-PhotoClipboard.init({state,albumMap:()=>albumMap,element:$,upload:importFiles,notice,failure});
+if(canUpload)PhotoClipboard.init({state,albumMap:()=>albumMap,element:$,upload:importFiles,notice,failure});
 PhotoControls.init();
 PhotoZoom.init();
 PhotoGestures.init();

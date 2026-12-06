@@ -32,7 +32,6 @@ const contentInput = document.getElementById("contentInput");
 const saveBtn = document.getElementById("saveBtn");
 const deleteBtn = document.getElementById("deleteBtn");
 const shareBtn = document.getElementById("shareBtn");
-const copyNoteLinkBtn = document.getElementById("copyNoteLinkBtn");
 const formatButtons = document.querySelectorAll("[data-format]");
 const textColorInput = document.getElementById("textColorInput");
 const colorGlyph = document.getElementById("colorGlyph");
@@ -88,32 +87,6 @@ function setNoteAddress(path, replace = false) {
         noteHistoryIndex += 1;
         history.pushState({noteIndex: noteHistoryIndex}, "", path);
     }
-}
-
-async function copyNoteLink() {
-    if (!currentNote) return;
-    const url = new URL(notePageUrl(currentNote.id, currentNote.owner_id), location.origin).href;
-    try {
-        await navigator.clipboard.writeText(url);
-    } catch {
-        const field = document.createElement("textarea");
-        field.value = url;
-        field.readOnly = true;
-        field.style.cssText = "position:fixed;left:-9999px";
-        document.body.append(field);
-        field.focus({preventScroll: true});
-        field.select();
-        try {
-            if (!document.execCommand("copy")) throw new Error("Clipboard unavailable");
-        } catch {
-            ProjectNotice.error("Скопируйте ссылку из адресной строки", {key:"note-link-copied"});
-            return;
-        } finally {
-            field.remove();
-            copyNoteLinkBtn.focus();
-        }
-    }
-    ProjectNotice.show("Ссылка скопирована", {key:"note-link-copied", kind:"status"});
 }
 
 function canEditNote() {
@@ -1610,8 +1583,6 @@ notesList.addEventListener(
         );
     }
 );
-copyNoteLinkBtn.addEventListener("click", copyNoteLink);
-
 function searchNotes() {
     const previous = new URLSearchParams(location.search).get("q");
     setNoteAddress(location.pathname + location.search, Boolean(previous && searchInput.value.trim()));

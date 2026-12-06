@@ -7,7 +7,7 @@
     <link rel="icon" href="/static/icons/share.ico">
     <title>{{ page_title }}</title>
     <link rel="stylesheet" href="/static/css/header.css?v=20261104-share-polish">
-    <link rel="stylesheet" href="/static/css/main.css?v=37.31">
+    <link rel="stylesheet" href="/static/css/main.css?v=37.93">
     <script src="/static/js/resilient-fetch.js"></script>
     
     <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
@@ -34,7 +34,12 @@
                 <div class="panel-heading">
                     <h2 id="filesTitle">ФАЙЛЫ</h2>
                 </div>
-                <div id="filesPanel" class="files-panel" aria-live="polite"></div>
+                <div id="filesPanel" class="files-panel" aria-live="polite">
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+                        <strong>Загрузка файлов</strong>
+                    </div>
+                </div>
             </section>
 
             <aside id="uploadColumn" class="upload-column" aria-labelledby="uploadTitle" {% if not share_permissions.upload %}hidden{% endif %}>

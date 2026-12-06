@@ -1,4 +1,10 @@
 <!DOCTYPE html>
+{% macro camera_loading(label, id='') -%}
+<div{% if id %} id="{{ id }}"{% endif %} class="camera-loading" role="status">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18m4-14h4"/></svg>
+    <strong>{{ label }}</strong>
+</div>
+{%- endmacro %}
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -15,7 +21,7 @@
     {% if cam_permissions.live is defined and not cam_permissions.live %}<style>.camera-stage-viewer,#openCameraWall,#archiveGoLive{display:none!important}</style>{% endif %}
     {% if cam_permissions.archive is defined and not cam_permissions.archive %}<style>#recordingsPanel,.archive-controls{display:none!important}</style>{% endif %}
     <link rel="stylesheet" href="/static/css/header.css?v=20261016-breadcrumb">
-    <link rel="stylesheet" href="/static/css/main.css?v=37.31">
+    <link rel="stylesheet" href="/static/css/main.css?v=37.94">
     <link rel="stylesheet" href="/static/css/camera-viewer.css?v=20261017-archive">
     <link rel="stylesheet" href="/static/css/camera-wall.css?v=37.30">
     <link rel="stylesheet" href="/static/css/archive.css?v=20261118-fonts">
@@ -47,11 +53,13 @@
             </div>
             <div id="recordingsPanel" class="recordings-panel" aria-label="Записи камер">
                 <div id="recordingsList" class="recordings-list" aria-live="polite">
-                    <p class="recordings-message">ЗАГРУЗКА…</p>
+                    {{ camera_loading('Загрузка записей') }}
                 </div>
             </div>
             <div class="recordings-panel archive-panel" aria-label="Прямой эфир и архив">
-                <div id="archiveList" class="recordings-list" aria-live="polite"><p class="recordings-message">ЗАГРУЗКА…</p></div>
+                <div id="archiveList" class="recordings-list" aria-live="polite">
+                    {{ camera_loading('Загрузка эфира и архива') }}
+                </div>
             </div>
         </aside>
 
@@ -61,7 +69,8 @@
             </div>
             <section id="cameraGallery" class="camera-gallery is-empty" aria-label="Все камеры">
                 <div id="cameraGrid" class="camera-grid" aria-live="polite" hidden></div>
-                <div id="cameraEmpty" class="empty-state">ЗАГРУЗКА…</div>
+                {{ camera_loading('Загрузка камер', 'cameraLoading') }}
+                <div id="cameraEmpty" class="empty-state" hidden>КАМЕРЫ НЕ НАЙДЕНЫ</div>
             </section>
         </div>
     </section>
@@ -199,7 +208,7 @@
 <script src="/static/js/camera-viewer.js?v=37.84"></script>
 <script src="/static/js/camera-wall.js?v=37.84"></script>
 <script src="/static/js/camera-audio.js?v=20261031-notices"></script>
-<script src="/static/js/cameras.js?v=20261105-button-titles"></script>
+<script src="/static/js/cameras.js?v=37.94"></script>
 {% if cam_permissions.archive|default(true) %}<script src="/static/js/recordings.js?v=37.84"></script>{% endif %}
 <script src="/static/js/archive.js?v=37.85"></script>
 <script id="cameraPermissions" type="application/json">{{ cam_permissions|tojson }}</script>

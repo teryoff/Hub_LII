@@ -110,13 +110,18 @@ button:focus-visible, .file-actions button:focus-visible { outline: 1px solid #9
 }
 .drive-tools .ui-button { height: var(--drive-tool-height); min-height: var(--drive-tool-height); }
 .drive-tools .ui-button-icon { width:var(--drive-tool-height); min-width:var(--drive-tool-height); flex-basis:var(--drive-tool-height); }
+.drive-sidebar-bottom { flex: none; margin-top: auto; padding-top: 16px; }
+#driveFolderSummary { display: block; color: #aaa; font-size: 11px; font-weight: 600; }
+.drive-usage-bar { height: 3px; margin: 12px 0 6px; border-radius: 2px; overflow: hidden; background: #383838; }
+.drive-usage-bar > span { display: block; height: 100%; background: var(--accent); }
+#driveDiskUsage { margin: 0; color: #818181; font-size: 10px; line-height: 1.8; }
+.drive-sidebar-bottom:has(#driveFolderSummary:not([hidden]), #driveDiskSpace:not([hidden])) .drive-search { margin-top: 12px; }
 .drive-search {
     display: flex;
     flex-shrink: 0;
     align-items: center;
     gap: 9px;
     width: min(100%, 190px);
-    margin-top: auto;
     height: 34px;
     min-height: 34px;
     padding: 0 11px;
