@@ -1,9 +1,9 @@
 (function () {
     "use strict";
     const permissions = {
-        admin: document.body.dataset.isAdmin === "true",
         wake: document.body.dataset.canWake === "true",
         restart: document.body.dataset.canRestart === "true",
+        serverRestart: document.body.dataset.canServerRestart === "true",
         shutdown: document.body.dataset.canShutdown === "true",
         wakeDelete: document.body.dataset.canWakeDelete === 'true',
         clientDelete: document.body.dataset.canClientDelete === 'true'
@@ -70,7 +70,7 @@
 
     function canCommand(hostname, command) {
         if (!['restart','shutdown'].includes(command)) return false;
-        if (String(hostname).toUpperCase() === 'SERVER') return command === 'restart' && permissions.admin;
+        if (String(hostname).toUpperCase() === 'SERVER') return command === 'restart' && permissions.serverRestart;
         return permissions[command] === true;
     }
 

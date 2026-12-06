@@ -1,6 +1,6 @@
 """Права конкретного аккаунта на действия InfoLAN."""
 
-ACTIONS = ("wake", "restart", "shutdown", "wake_add", "wake_delete", "client_add", "client_delete")
+ACTIONS = ("wake", "restart", "shutdown", "server_restart", "wake_add", "wake_delete", "client_add", "client_delete")
 
 
 def normalize_info_permissions(value):
@@ -26,6 +26,7 @@ def info_permissions_for(account):
 def command_allowed(account, hostname, command):
     if command not in ("restart", "shutdown"):
         return False
+    permissions = info_permissions_for(account)
     if str(hostname).casefold() == "server":
-        return command == "restart" and (account or {}).get("is_admin") is True
-    return info_permissions_for(account)[command]
+        return command == "restart" and permissions["server_restart"]
+    return permissions[command]

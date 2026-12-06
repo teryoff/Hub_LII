@@ -120,16 +120,18 @@ button:focus-visible,a:focus-visible{outline:none}
 .seek-feedback[data-side=right]{right:12%}
 .filmstrip .media-art{width:100%;height:100%}
 .filmstrip{justify-content:safe center;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
-.permission-title{font-size:13px;font-weight:800;margin:12px 0 0}
+.album-sharing{min-width:0;margin:20px 0 0;padding:0;border:0}
+.album-sharing legend{padding:0;font-size:13px;font-weight:800}
+.album-sharing-checks{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:8px}
+.album-sharing-checks label{display:flex;align-items:center;gap:6px;color:#e2e2e2;font:400 12px/1.35 "Segoe UI",sans-serif;cursor:pointer}
+.album-sharing-checks input[type=checkbox]{flex:none;width:auto;height:auto;margin:0;padding:0;accent-color:var(--yellow);color-scheme:dark;cursor:pointer}
+.album-sharing-checks input:focus-visible{outline:1px solid var(--yellow);outline-offset:3px}
 .album-cover-action{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.shared-album-settings .modal-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
-.album-settings-permissions,.album-settings-permissions .permission-buttons{display:contents}
-.shared-album-settings .modal-actions .ui-button{min-width:0;padding:0 8px}
-@media(max-width:700px){
- .shared-album-settings .modal-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
- .shared-album-settings .modal-actions .ui-button{padding:0 6px;font-size:9px;letter-spacing:0}
+.modal-actions:has(>.album-cover-action[hidden]){grid-template-columns:minmax(0,1fr)}
+#actionDialog .ui-button{backdrop-filter:none}
+@media(hover:hover) and (pointer:fine){
+ #actionDialog .ui-button:hover:not(:active,:disabled){transform:none;filter:none}
 }
-.shared-fields{display:grid;gap:14px;margin-top:14px}
 .private-fields{display:grid;gap:14px;margin-top:14px}
 .photo-modal.album-creation[open]{display:flex;flex-direction:column}
 .photo-modal.album-creation .modal-body{display:flex;flex-direction:column;flex:1;min-height:0;max-height:none;overflow:hidden}

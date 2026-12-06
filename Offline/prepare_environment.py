@@ -11,8 +11,8 @@ import time
 from fetch_packages import prepare_optional_packages, prepare_wheels
 
 ROOT = Path(__file__).resolve().parent.parent
-IMPORTS = ('PIL', 'pillow_heif', 'pillow_jxl', 'rawpy', 'resvg_py', 'gimpformats', 'defusedxml', 'flask', 'werkzeug', 'psutil', 'numpy', 'cv2', 'mutagen', 'pdfplumber',
-           'pypdf', 'requests', 'pynvml', 'imageio_ffmpeg', 'paho.mqtt.client', 'yaml', 'libzim',
+IMPORTS = ('PIL', 'pillow_heif', 'pillow_jxl', 'rawpy', 'resvg_py', 'gimpformats', 'defusedxml', 'flask', 'werkzeug', 'psutil', 'numpy', 'cv2', 'mutagen',
+           'requests', 'pynvml', 'imageio_ffmpeg', 'paho.mqtt.client', 'yaml', 'libzim',
            'cryptography.hazmat.primitives.kdf.argon2', 'paramiko', 'wsproto')
 
 

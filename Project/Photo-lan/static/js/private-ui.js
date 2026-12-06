@@ -11,8 +11,7 @@ window.PhotoPrivateUI=(()=>{
         modal('СОЗДАТЬ АЛЬБОМ',container=>{
             el('actionDialog').classList.add('album-creation');
             field(container,'НАЗВАНИЕ','albumName').maxLength=180;
-            sharedFields=document.createElement('div');sharedFields.className='shared-fields';sharedFields.hidden=mode!=='shared';
-            sharingEditor(sharedFields,sharing);container.append(sharedFields);
+            sharedFields=sharingEditor(container,sharing);sharedFields.hidden=mode!=='shared';
             secretFields=document.createElement('div');secretFields.className='private-fields';secretFields.hidden=mode!=='encrypted';
             field(secretFields,'ВАША СЕКРЕТНАЯ ФРАЗА · ОТ 8 СИМВОЛОВ','vaultPassword','password');field(secretFields,'ПОВТОРИТЕ ФРАЗУ','vaultConfirm','password');
             const description=document.createElement('p');description.textContent='Задайте собственную фразу. Без неё восстановить альбом невозможно. Ключ хранится только в памяти сервера, пока альбом открыт.';secretFields.append(description);

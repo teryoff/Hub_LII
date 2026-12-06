@@ -561,13 +561,13 @@ def api_set_command(hostname):
     if is_server:
         log_power_command("INFO_POWER_COMMAND_REQUESTED", hostname, entry, ip=request.remote_addr)
         try:
-            subprocess.Popen(["shutdown", "/r", "/t", "0"])
-        except OSError as error:
-            detail = f" exception={type(error).__name__} errno={error.errno} level=ERROR"
+            subprocess.run(["/usr/bin/systemctl", "--no-ask-password", "reboot"],
+                           check=True, capture_output=True, timeout=10)
+        except (OSError, subprocess.SubprocessError) as error:
+            code = getattr(error, "returncode", getattr(error, "errno", None))
             log_power_command("INFO_POWER_COMMAND_FAILED", hostname, entry,
-                              ip=request.remote_addr, detail=detail)
-            error.project_logged = True
-            raise
+                              ip=request.remote_addr, detail=f" exception={type(error).__name__} code={code} level=ERROR")
+            return jsonify(ok=False, error="Не удалось перезагрузить сервер"), 503
         log_power_command("INFO_POWER_COMMAND_LAUNCHED", hostname, entry, ip=request.remote_addr)
 
     return jsonify({

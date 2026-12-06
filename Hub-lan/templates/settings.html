@@ -25,7 +25,7 @@
     >
     <link
             rel="stylesheet"
-            href="{{ url_for('static', filename='css/settings.css', v='38.18') }}"
+            href="{{ url_for('static', filename='css/settings.css', v='38.28') }}"
     >
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
@@ -222,10 +222,14 @@
         <div class="hub-heading"><h1 id="permissions-title" tabindex="-1">Разрешения</h1></div>
         {{ hub_placeholder('permissions-placeholder', 'Загрузка разрешений', 'Нет пользовательских аккаунтов') }}
         <div id="permissions-content" class="permissions-content" hidden>
-            <label class="settings-field permissions-picker">
-                <span>АККАУНТ</span>
-                <select id="permissions-account" disabled></select>
-            </label>
+            <div class="permissions-toolbar">
+                <div class="permissions-picker">
+                    <select id="permissions-account" aria-label="Аккаунт" disabled></select>
+                </div>
+                <button id="permissions-save" class="settings-action" type="button" title="Сохранить права и настройки аккаунта" aria-label="Сохранить права и настройки аккаунта" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v13H3V3h2Zm2 0v6h9V3M7 21v-7h10v7"/></svg>
+                </button>
+            </div>
             <div id="account-permission-rows"></div>
         </div>
     </section>
@@ -482,7 +486,7 @@
 <script src="{{ url_for('static', filename='js/card-icons.js') }}?v=37.16"></script>
 <script src="{{ url_for('static', filename='js/service-monitor.js') }}?v=37.71"></script>
 <script src="{{ url_for('static', filename='js/catalog-settings.js', v='37.94') }}"></script>
-<script src="{{ url_for('static', filename='js/accounts.js', v='38.3') }}"></script>
+<script src="{{ url_for('static', filename='js/accounts.js', v='38.30') }}"></script>
 <script src="{{ url_for('static', filename='js/journals.js', v='37.94') }}"></script>
 <script src="{{ url_for('static', filename='js/updates.js', v='37.94') }}"></script>
 <script src="{{ url_for('static', filename='js/modules.js', v='37.94') }}"></script>

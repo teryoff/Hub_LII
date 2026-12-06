@@ -4,7 +4,10 @@
     const show = document.getElementById('show-account-password');
     const copy = document.getElementById('copy-account-data');
     const permissionsAccount = document.getElementById('permissions-account');
+    const permissionsSave = document.getElementById('permissions-save');
     const permissionRows = document.getElementById('account-permission-rows');
+    const permissionEditors = new Map();
+    let savingPermissions = false;
     const accountsPlaceholder = document.getElementById('accounts-placeholder');
     const permissionsPlaceholder = document.getElementById('permissions-placeholder');
     const banDialog = document.getElementById('account-ban-dialog');
@@ -64,7 +67,7 @@
         if (remaining !== null && remaining <= 0) control.ban = null;
         const {ban, status, toggle} = control;
         status.hidden = !ban;
-        status.textContent = !ban ? '' : ban.expires_at_ms === null ? 'Бан · бессрочно'
+        status.textContent = !ban ? '' : ban.expires_at_ms === null ? 'Бан · бессрочно ☠️'
             : 'Бан до ' + banDates.format(ban.expires_at_ms);
         status.title = ban ? 'Начало блокировки: ' + banDates.format(ban.started_at_ms) : '';
         toggle.textContent = ban ? 'СНЯТЬ БАН' : 'ЗАБЛОКИРОВАТЬ';
@@ -163,14 +166,21 @@
         label.append(input, caption);
         return {label, input};
     }
+    function updatePermissionSave() {
+        const editor = permissionEditors.get(permissionsAccount.value);
+        permissionsSave.disabled = savingPermissions || !editor?.hasChanges();
+    }
+
     function showAccountPermissions() {
         for (const row of permissionRows.children) {
             row.hidden = row.dataset.accountId !== permissionsAccount.value;
         }
+        updatePermissionSave();
     }
     permissionsAccount.addEventListener('change', () => {
         showAccountPermissions();
     });
+    permissionsSave.onclick = () => permissionEditors.get(permissionsAccount.value)?.save();
     function renderPermissions(account, data) {
         const panel = document.createElement('fieldset');
         panel.className = 'account-permission-row';
@@ -180,7 +190,7 @@
         const drive = {upload:false, delete:false, modify:false, roots:[], ...account.drive_permissions};
         const driveRoots = new Set(drive.roots);
         const hub = {start:true, autostart:false, restart:false, stop:false, ...account.hub_permissions};
-        const info = {wake:false, restart:false, shutdown:false, wake_add:false, wake_delete:false,
+        const info = {wake:false, restart:false, shutdown:false, server_restart:false, wake_add:false, wake_delete:false,
             client_add:false, client_delete:false, ...account.info_permissions};
         const share = {download:false, upload:false, delete:false, ...account.share_permissions};
         const home = {control:false, dashboard_control:account.home_permissions?.control === true, ...account.home_permissions};
@@ -190,12 +200,6 @@
         const roots = data.drive_roots || [];
         let logoutDisabled = account.logout_disabled === true;
         let photoQuota = Number(account.photo_quota_gb || 0);
-
-        const save = document.createElement('button');
-        save.type = 'button';
-        save.className = 'settings-action';
-        save.textContent = 'СОХРАНИТЬ';
-        save.title = 'Сохранить права и настройки аккаунта';
 
         function payload() {
             return {
@@ -215,10 +219,6 @@
             current.allowed_services.sort();
             current.drive_permissions.roots.sort();
             return JSON.stringify(current);
-        }
-
-        function changed() {
-            save.disabled = snapshot() === baseline;
         }
 
         function card(title) {
@@ -248,7 +248,7 @@
 
         function checkbox(container, text, checked, onChange) {
             const {label, input} = permissionCheck(text, checked);
-            input.addEventListener('change', () => { onChange(input.checked); changed(); });
+            input.addEventListener('change', () => { onChange(input.checked); updatePermissionSave(); });
             container.append(label);
             return input;
         }
@@ -312,6 +312,7 @@
         const infoCard = card('InfoLAN');
         flags(grid(infoCard, 'Действия'), info, [
             ['wake','Разбудить'], ['restart','Перезапуск клиента'], ['shutdown','Выключение клиента'],
+            ['server_restart','Перезагрузка сервера'],
             ['wake_add','Добавление WakeLAN'], ['wake_delete','Удаление WakeLAN'],
             ['client_add','Добавление клиентов'], ['client_delete','Удаление клиентов']
         ]);
@@ -390,7 +391,7 @@
         photoInput.step = 'any';
         photoInput.value = String(photoQuota);
         photoInput.setAttribute('aria-describedby', 'photo-quota-' + account.user_id);
-        photoInput.addEventListener('input', () => { photoQuota = photoInput.valueAsNumber; changed(); });
+        photoInput.addEventListener('input', () => { photoQuota = photoInput.valueAsNumber; updatePermissionSave(); });
         const photoHint = document.createElement('span');
         photoHint.id = 'photo-quota-' + account.user_id;
         photoHint.textContent = '0 — без лимита';
@@ -401,15 +402,18 @@
         photo.append(quota);
 
         const baseline = snapshot();
-        changed();
-        save.onclick = async () => {
+        const hasChanges = () => snapshot() !== baseline;
+        async function save() {
+            if (savingPermissions || !hasChanges()) return;
             if (!Number.isFinite(photoQuota) || photoQuota < 0) {
                 ProjectNotice.error('Укажите неотрицательный объём PhotoLAN; 0 — без ограничения', {key:'photo-quota'});
                 photoInput.focus();
                 return;
             }
+            savingPermissions = true;
             panel.disabled = true;
             permissionsAccount.disabled = true;
+            updatePermissionSave();
             try {
                 await json('/api/accounts/' + encodeURIComponent(account.user_id), {
                     method:'PATCH', headers:{'Content-Type':'application/json'},
@@ -420,14 +424,13 @@
             } catch (error) {
                 showError(error.message);
             } finally {
+                savingPermissions = false;
                 panel.disabled = false;
                 permissionsAccount.disabled = !permissionsAccount.value;
+                updatePermissionSave();
             }
-        };
-        const actions = document.createElement('div');
-        actions.append(save);
-        panel.append(actions);
-        return panel;
+        }
+        return {panel, hasChanges, save};
     }
 
     async function renderAccounts() {
@@ -438,6 +441,7 @@
         banTimers.clear();
         list.replaceChildren();
         permissionRows.replaceChildren();
+        permissionEditors.clear();
         permissionsAccount.replaceChildren();
         for (const account of data.accounts) {
             const row = document.createElement('div');
@@ -451,7 +455,9 @@
                 (account.allowed_services.map(id => sites.find(s => s.id === id)?.name || id).join(', ') || 'НЕТ ДОСТУПА');
             row.append(name, access);
             if (!account.is_admin) {
-                permissionRows.append(renderPermissions(account, data));
+                const editor = renderPermissions(account, data);
+                permissionEditors.set(account.user_id, editor);
+                permissionRows.append(editor.panel);
                 permissionsAccount.add(new Option(account.username, account.user_id));
                 const remove = document.createElement('button');
                 remove.type = 'button'; remove.className = 'settings-action warning';

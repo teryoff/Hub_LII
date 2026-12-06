@@ -282,15 +282,25 @@ async function deletePhotos(ids,purge=false){
     if(purge){try{policy=await api('/api/delete-policy');if(typeof policy.skip_trash!=='boolean')throw new Error('Не удалось проверить режим очистки корзины');}catch(error){failure(error);return;}}
     modal(purge?'ОЧИСТИТЬ КОРЗИНУ':ids.length===1?'УДАЛИТЬ ФАЙЛ':'УДАЛИТЬ ФАЙЛЫ',container=>{const p=document.createElement('p');p.textContent=purge?(policy.skip_trash?'Окончательно удалить выбранные файлы без внешней корзины?':'Убрать выбранные файлы из корзины PhotoLAN и перенести во внешнюю корзину?'):'Переместить выбранные файлы в корзину PhotoLAN?';container.append(p);},purge?'УДАЛИТЬ':'ОТПРАВИТЬ В ТОПКУ',async()=>{await performDelete(ids,purge?'purge':'trash',purge?{skip_trash:policy.skip_trash}:{});return true;},true);
 }
-function sharingEditor(container,settings,showTitle=true){
-    if(showTitle){const title=document.createElement('h3');title.className='permission-title';title.textContent='ДОСТУП ДЛЯ ВСЕХ';container.append(title);}
-    const buttons=document.createElement('div');buttons.className='permission-buttons';
-    for(const [key,label] of [['upload','МОЖНО ДОБАВЛЯТЬ ФАЙЛЫ'],['delete','МОЖНО УДАЛЯТЬ ФАЙЛЫ']]){
-        const button=document.createElement('button');button.type='button';button.className='ui-button';button.dataset.permission=key;button.title=key==='upload'?'Разрешить или запретить добавление файлов':'Разрешить или запретить удаление файлов';button.textContent=label;
-        button.setAttribute('aria-pressed',String(settings[key]===true));
-        button.onclick=()=>{settings[key]=!settings[key];button.setAttribute('aria-pressed',String(settings[key]));};buttons.append(button);
+function sharingEditor(container, settings) {
+    const group = document.createElement('fieldset');
+    group.className = 'album-sharing';
+    const title = document.createElement('legend');
+    title.textContent = 'ДОСТУП ДЛЯ ВСЕХ';
+    const checks = document.createElement('div');
+    checks.className = 'album-sharing-checks';
+    for (const [key, text] of [['upload', 'Можно добавлять файлы'], ['delete', 'Можно удалять файлы']]) {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = settings[key] === true;
+        input.addEventListener('change', () => { settings[key] = input.checked; });
+        label.append(input, text);
+        checks.append(label);
     }
-    container.append(buttons);
+    group.append(title, checks);
+    container.append(group);
+    return group;
 }
 function canEditAlbumSettings(album){
     if(!album||album.deleted)return false;
@@ -313,11 +323,7 @@ async function albumSettings(){
         const label=document.createElement('label');label.textContent='НАЗВАНИЕ';const input=document.createElement('input');input.id='editAlbumName';input.value=album.name;input.disabled=!rename;input.maxLength=180;label.append(input);container.append(label);
         const button=albumCoverAction(canUpload&&canChangeCover&&album.permissions.modify);
         $('coverInput').value='';$('coverInput').onchange=()=>{const file=$('coverInput').files[0];if(file&&file.size>Number(document.body.dataset.coverLimit)*1024**2){failure(new Error(`Обложка превышает ограничение: ${document.body.dataset.coverLimit} МБ`));$('coverInput').value='';return;}cover=file;button.textContent=cover?cover.name:'ЗАГРУЗИТЬ ОБЛОЖКУ';};
-        if(access){
-            $('actionDialog').classList.add('shared-album-settings');
-            const group=document.createElement('div');group.className='album-settings-permissions';
-            sharingEditor(group,access,false);button.before(group);
-        }
+        if(access)sharingEditor(container,access);
     },'СОХРАНИТЬ',async()=>{const name=$('editAlbumName').value.trim();if(rename&&name!==album.name)await json('/api/albums/'+album.id,{name},'PATCH');if(cover){const data=new FormData();data.append('file',cover);await api(`/api/albums/${album.id}/cover`,{method:'POST',body:data});}if(access)await json(`/api/albums/${album.id}/access`,access,'PUT');await refresh();return true;});
 }
 async function importFiles(files,target=uploadTarget){
@@ -396,7 +402,7 @@ function updateViewer(){
 function step(amount){if(state.viewerList.length<2)return;state.viewerIndex=(state.viewerIndex+amount+state.viewerList.length)%state.viewerList.length;PhotoNavigation.write(state.viewerList[state.viewerIndex],true);updateViewer();}
 function closeViewer(){PhotoZoom.reset();PhotoNavigation.write();PhotoControls.detach();PhotoVideo.reset();PhotoAudio.reset();if($('viewer').open)$('viewer').close();PhotoCoverQueue.reset('viewer');$('filmstrip').replaceChildren();PhotoNavigation.crumbs();$('infoPanel').hidden=true;$('viewerInfo').classList.remove('is-on');lastFocus?.focus?.();}
 function renderInfo(p){$('infoContent').replaceChildren();const details=[['ФАЙЛ',p.name,`${p.media_type==='audio'?'':p.width+' × '+p.height+' · '}${p.mime.split('/')[1].toUpperCase()} · ${((p.bytes)/1024/1024).toFixed(1)} МБ`],[p.media_type==='audio'?'ДАТА ФАЙЛА':'ДАТА СЪЁМКИ',p.date,p.time],...PhotoAudio.details(p.audio)];details.forEach(([label,value,detail])=>{const d=document.createElement('div');d.className='info-row';d.innerHTML='<small></small><strong></strong><p></p>';d.querySelector('small').textContent=label;d.querySelector('strong').textContent=value;d.querySelector('p').textContent=detail;$('infoContent').append(d);});const d=document.createElement('div');d.className='info-row';d.innerHTML='<small>АЛЬБОМ</small>';const b=document.createElement('button');b.className='ui-button info-album';b.title='Открыть альбом: '+(p.album||'Без альбома');b.textContent=p.album||'Без альбома';b.onclick=()=>{closeViewer();navigate('albums',p.album_id);};d.append(b);$('infoContent').append(d);}
-function resetModalActions(){ $('actionDialog').classList.remove('album-creation','shared-album-settings');$('modalForm').querySelectorAll('.album-mode,.album-cover-action,.album-settings-permissions').forEach(button=>button.remove()); }
+function resetModalActions(){ $('actionDialog').classList.remove('album-creation');$('modalForm').querySelectorAll('.album-mode,.album-cover-action').forEach(button=>button.remove()); }
 function modal(title,build,accept,submit,danger=false){resetModalActions();$('modalTitle').textContent=title;$('modalContent').replaceChildren();$('modalContent').className='';build($('modalContent'));$('modalAccept').textContent=accept;$('modalAccept').classList.toggle('danger',danger);modalSubmit=submit;$('actionDialog').showModal();setTimeout(()=>$('modalContent').querySelector('input,button')?.focus(),0);}
 function closeSidebar(){$('sidebar').classList.remove('open');$('sidebarScrim').classList.remove('open');$('menuToggle').setAttribute('aria-expanded','false');}
 
