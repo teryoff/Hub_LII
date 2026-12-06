@@ -1,0 +1,24 @@
+{
+    "manifest_version": 1,
+    "site": {
+        "id": "testmodule",
+        "name": "TestModule",
+        "description": "Пример входа и настроек модуля",
+        "category": "MODULES",
+        "port": "auto",
+        "entry": "run.py",
+        "icon": "Modules\\testmodule\\icon.png",
+        "enabled": true,
+        "autostart": false,
+        "hub_auth": true
+    },
+    "project": {
+        "directory": "Your project",
+        "runtime": {
+            "type": "python",
+            "minimum_version": "3.12"
+        }
+    },
+    "network": {"additional_ports": []},
+    "updates": {"repository_file": "xyz"}
+}
