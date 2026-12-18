@@ -6,16 +6,17 @@ from flask import abort, g, redirect, request
 
 from account_auth import can_logout, resolve_session
 from account_handoffs import consume, issue, valid_token
-from service_addresses import domain_mode, request_origin, service_url, uses_domain_login
+from service_addresses import domain_login_origins, domain_mode, request_origin, service_url, uses_domain_login
 
 CALLBACK = '/_hub_auth'
 STATE_COOKIE = 'lan_login_state'
 
 
-def begin_login(service_id, query):
+def begin_login(query):
     state = request.cookies.get(STATE_COOKIE, '')
     if not valid_token(state):state = secrets.token_hex(32)
-    response = redirect(service_url('hub', '/login?' + urlencode({**query, 'state':state})))
+    params = {**query, 'state': state, 'return_origin': request_origin()}
+    response = redirect(service_url('hub', '/login?' + urlencode(params)))
     response.set_cookie(STATE_COOKIE, state, max_age=300, httponly=True,
                         secure=request.is_secure, samesite='Lax', path='/')
     response.headers['Cache-Control'] = 'no-store'
@@ -23,13 +24,22 @@ def begin_login(service_id, query):
     return response
 
 
-def finish_login(token, service_id, path, state):
+def finish_login(token, service_id, path, state, return_origin):
     from service_auth import AUTH_SERVICES
-    if service_id not in AUTH_SERVICES or not domain_mode():return None
     from common_config import load_named_config
-    if not load_named_config('settings').get('domains', {}).get(service_id):return None
-    destination = service_url(service_id)
-    if not valid_token(state):return redirect(destination + path)
+    if service_id not in AUTH_SERVICES:
+        return None
+    settings = load_named_config('settings')
+    if not domain_mode(settings) or not settings['domains'].get(service_id):
+        return None
+    if return_origin:
+        if return_origin not in domain_login_origins(service_id, settings) or not valid_token(state):
+            abort(400)
+        destination = return_origin
+    else:
+        destination = service_url(service_id)
+        if not valid_token(state):
+            return redirect(destination + path)
     ticket = issue(token, service_id, destination, path, state)
     if not ticket:abort(403)
     response = redirect(destination + CALLBACK + '?' + urlencode({'ticket':ticket}))

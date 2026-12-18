@@ -4,7 +4,7 @@ from service_addresses import valid_domains
 from account_access_rules import BOOLEAN_RULES, LIST_RULES
 
 SETTINGS = obj({
-    'domains':mapping(text(), default={}, max_items=20, predicate=valid_domains),
+    'domains':mapping(array(text(nonempty=True)), default={}, max_items=20, predicate=valid_domains),
     'backup_limit':integer(minimum=1),
     'hub':obj({'host':text(),'port':integer(minimum=0, maximum=65535)}),
     'network':obj({'server':text(), 'lan_prefix':text()}), 'pass':boolean(),

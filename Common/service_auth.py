@@ -55,7 +55,7 @@ def install_service_auth(app, service_id, *, user_endpoints=None, user_actions=(
     if service_id not in AUTH_SERVICES and not (service_id == 'musiclan' and protected_endpoints):
         raise ValueError("Service authentication is not enabled for this service")
 
-    def login_url():
+    def login_redirect():
         destination = "/"
         if request.endpoint in {"index", "cameras.index"}:
             # request.path уже декодирован. Буквальные символы #/?/% в именах медиа
@@ -63,8 +63,10 @@ def install_service_auth(app, service_id, *, user_endpoints=None, user_actions=(
             destination = quote(request.path, safe="/")
             if request.query_string:
                 destination += "?" + request.query_string.decode("latin-1")
-        query = urlencode({"service": service_id, "next": local_path(destination)})
-        return service_url('hub', '/login?' + query)
+        query = {"service": service_id, "next": local_path(destination)}
+        if uses_domain_login(service_id):
+            return begin_login(query)
+        return redirect(service_url('hub', '/login?' + urlencode(query)))
 
     @app.before_request
     def require_service_access():
@@ -81,11 +83,7 @@ def install_service_auth(app, service_id, *, user_endpoints=None, user_actions=(
         if account is None:
             g.auth_audit = {"action": "ACCESS_DENIED", "result": "denied",
                             "reason": "invalid_session" if request.cookies.get(SESSION_COOKIE) else "login_required"}
-            destination = redirect(login_url())
-            if uses_domain_login(service_id):
-                from urllib.parse import parse_qsl
-                query = dict(parse_qsl(urlsplit(destination.location).query))
-                destination = begin_login(service_id, query)
+            destination = login_redirect()
             if request.path.startswith("/api/"):
                 response = jsonify(error="Необходим вход", login_url=destination.location)
                 response.status_code = 401

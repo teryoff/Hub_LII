@@ -149,7 +149,8 @@ def prepare_site_for_api(site, local_ip):
                     address = str(ip_address(urlsplit(request.host_url).hostname))
                 except ValueError:
                     pass
-            site["url"] = service_url(site['id'], path, fallback_host=address, fallback_port=site['port'])
+            site["url"] = service_url(site['id'], path, fallback_host=address,
+                                      fallback_port=site['port'], same_zone_only=True)
             site["host"] = urlsplit(site["url"]).hostname or local_ip
 
     return public_site_fields(site)

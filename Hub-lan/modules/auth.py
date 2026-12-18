@@ -139,11 +139,12 @@ def install_auth(app):
         next_url = next_path(request.values.get("next"))
         service_id = request.values.get("service", "")
         state = request.values.get('state', '')
+        return_origin = request.values.get('return_origin', '')
         destination = login_destination(service_id, next_url)
         account = current_account()
         if account:
             if request.method == "GET":
-                return finish_login(g.auth_token, service_id, next_url, state) or redirect(destination if destination != "/login" else "/")
+                return finish_login(g.auth_token, service_id, next_url, state, return_origin) or redirect(destination if destination != "/login" else "/")
             if not can_logout(account):
                 g.auth_audit = {"action": "ACCESS_DENIED", "reason": "logout_disabled"}
                 return jsonify(error="Выход и смена аккаунта запрещены администратором"), 403
@@ -163,7 +164,7 @@ def install_auth(app):
                 g.auth_audit = {"action": "LOGIN", "mode": "admin" if account.get("is_admin") else "user",
                                 "user_id": account.get("user_id", ""), "username": account.get("username", ""),
                                 "target_id": service_id}
-                return finish_login(token, service_id, next_url, state) or redirect(destination if destination != "/login" else "/")
+                return finish_login(token, service_id, next_url, state, return_origin) or redirect(destination if destination != "/login" else "/")
             g.auth_audit = {"action": "LOGIN", "mode": "admin" if admin_only_login else "user",
                             "username": username,
                             "reason": "account_banned" if ban else "cooldown" if blocked else "invalid_credentials",
@@ -182,6 +183,7 @@ def install_auth(app):
                                project_version=get_project_version(),
                                promo_images=[url_for('static', filename=name) for name in promo_images(app.static_folder)],
                                next_url=next_url, return_service=service_id, return_state=state,
+                               return_origin=return_origin,
                                page_title=get_service_title("login", "HUB LOGIN")), status)
         if wait:
             response.headers["Retry-After"] = str(wait)
