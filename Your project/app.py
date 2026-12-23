@@ -18,6 +18,7 @@ def create_app(gateway_key, config_dir):
     app = Flask(__name__, static_folder=None)
     config_dir = Path(config_dir)
     config_file = config_dir / 'config.json'
+    accounts_file = config_dir.parent / 'hub_accounts.json'
     log_file = config_dir / 'access.log'
     lock = Lock()
 
@@ -41,8 +42,17 @@ def create_app(gateway_key, config_dir):
         if not isinstance(name, str) or not 1 <= len(name) <= 128 or not isinstance(user_id, str) or not user_id:
             abort(403)
 
+        try:
+            account = json.loads(accounts_file.read_text(encoding='utf-8'))['users'][user_id]
+            permissions = account['module_permissions'].get('testmodule', [])
+            can_edit = isinstance(permissions, list) and 'edit' in permissions
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            can_edit = False
+
         with lock:
             if request.method == 'POST':
+                if not can_edit:
+                    abort(403)
                 value = request.form.get('enabled')
                 if value not in ('0', '1'):
                     abort(400)
@@ -61,7 +71,7 @@ def create_app(gateway_key, config_dir):
                           'user_id': user_id, 'username': name}
                 with log_file.open('a', encoding='utf-8') as stream:
                     stream.write(json.dumps(record, ensure_ascii=False) + '\n')
-        return render_template('index.html', name=name, enabled=enabled,
+        return render_template('index.html', name=name, enabled=enabled, can_edit=can_edit,
                                csrf=request.headers.get('X-Hub-Module-Csrf'))
 
     return app

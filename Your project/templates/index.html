@@ -31,7 +31,7 @@
         {{ name }}
         <form method="post">
             {% if csrf %}<input type="hidden" name="module_csrf" value="{{ csrf }}">{% endif %}
-            <button type="submit" name="enabled" value="{{ 0 if enabled else 1 }}" aria-pressed="{{ 'true' if enabled else 'false' }}">
+            <button type="submit" name="enabled" value="{{ 0 if enabled else 1 }}" aria-pressed="{{ 'true' if enabled else 'false' }}" {% if not can_edit %}disabled{% endif %}>
                 {{ 'Включено' if enabled else 'Выключено' }}
             </button>
         </form>

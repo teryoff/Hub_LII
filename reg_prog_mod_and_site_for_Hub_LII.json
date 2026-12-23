@@ -19,6 +19,9 @@
             "minimum_version": "3.12"
         }
     },
+    "permissions": {
+        "edit": "Переключение настройки"
+    },
     "network": {"additional_ports": []},
     "updates": {"repository_file": "xyz"}
 }
