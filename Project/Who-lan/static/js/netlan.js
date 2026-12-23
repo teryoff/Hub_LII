@@ -407,7 +407,11 @@ window.createNetlan = ({selectMonitor, bindMonitorLink, setMonitorResources}) =>
         const controller = new AbortController();
         traceRequest = controller;
         ProjectNotice.clear(notice);
-        openDialog('TRACEROUTE', 'Диагностика маршрута…');
+        openDialog('TRACEROUTE', 'Диагностика маршрута');
+        const spinner = document.createElement('span');
+        spinner.className = 'netlan-trace-spinner';
+        spinner.setAttribute('aria-hidden', 'true');
+        byId('netlanDialogText').append(spinner);
         try {
             const result = await api(resourcePath(resource.id) + '/traceroute',
                 {method:'POST', signal:controller.signal});
@@ -422,6 +426,7 @@ window.createNetlan = ({selectMonitor, bindMonitorLink, setMonitorResources}) =>
                 ProjectNotice.error(error, {key:notice});
             }
         } finally {
+            spinner.remove();
             if (traceRequest === controller) traceRequest = null;
         }
     });

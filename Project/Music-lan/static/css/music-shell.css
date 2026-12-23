@@ -102,6 +102,19 @@ body > #content { height: 0; }
 }
 .music-connect-device strong { overflow-wrap:anywhere; }
 .music-connect-device span { flex:none; color:#aaa; font-size:10px; }
+.music-connect-device .music-connect-spinner { width:14px; text-align:center; font:18px/1 Consolas, monospace; letter-spacing:0; color:#f4f4f4; }
+.music-connect-spinner::before { content:"⠙"; animation:music-connect-loading 780ms steps(1,end) infinite; }
+@keyframes music-connect-loading {
+    0% { content:"⠙"; }
+    16.6667% { content:"⠸"; }
+    33.3333% { content:"⠴"; }
+    50% { content:"⠦"; }
+    66.6667% { content:"⠇"; }
+    83.3333% { content:"⠋"; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .music-connect-spinner::before { animation:none; }
+}
 #musicShare canvas { display: block; width: min(340px,76vw); height: auto; margin-bottom: 16px; }
 #musicShareSave { width:100%; width:round(down, 100%, 1px); }
 .music-queue-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; color: #ddd; background: none; border: 0; text-align: left; cursor: pointer; }

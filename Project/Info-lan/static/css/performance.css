@@ -29,6 +29,19 @@
 .performance-mini .performance-axis { display: none; }
 .disk-offline { color: var(--offline); }
 .module-process-status { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.module-process-spinner { display:inline-block; width:14px; margin-inline-start:6px; vertical-align:middle; text-align:center; font:18px/1 Consolas, monospace; }
+.module-process-spinner::before { content:"⠙"; animation:module-process-loading 780ms steps(1,end) infinite; }
+@keyframes module-process-loading {
+    0% { content:"⠙"; }
+    16.6667% { content:"⠸"; }
+    33.3333% { content:"⠴"; }
+    50% { content:"⠦"; }
+    66.6667% { content:"⠇"; }
+    83.3333% { content:"⠋"; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .module-process-spinner::before { animation:none; }
+}
 .module-process-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .module-process-row {
     display: grid;

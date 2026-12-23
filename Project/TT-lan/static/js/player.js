@@ -16,6 +16,12 @@
     const volumeBtn = document.getElementById("volumeBtn");
     const volumeSlider = document.getElementById("volumeSlider");
     const volumeTools = document.querySelector(".volume-tools");
+    const content = document.getElementById("content");
+    const stage = document.querySelector(".tiktok-stage");
+    const favoritesView = document.getElementById("favoritesView");
+    const favoritesCrumb = document.getElementById("favoritesCrumb");
+    const favoritesSeparator = document.getElementById("favoritesSeparator");
+    const feedCrumb = document.getElementById("feedCrumb");
 
     const IMAGE_FORMATS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);
     const storagePrefix = document.querySelector('meta[name="ttlan-storage-prefix"]').content;
@@ -24,6 +30,7 @@
     const LAST_VIDEO_KEY = `${storagePrefix}-last-video`;
     const NAVIGATION_MS = 220;
     const CLICK_DELAY_MS = 220;
+    const feedHistory = window.TTFeedSelection.createHistory(150);
 
     let allVideos = [];
     let videos = [];
@@ -32,6 +39,8 @@
     let marksBusy = false;
     let selectionRevision = 0;
     let likedOnly = false;
+    let gridOpen = false;
+    let favoritesScroll = 0;
     let currentIndex = 0;
     let navigationLocked = false;
     let wheelLocked = false;
@@ -44,26 +53,102 @@
         return decodeURIComponent(window.location.pathname.slice(1));
     }
 
+    function updateFeedList() {
+        const available = new Set(allVideos);
+        videos = likedOnly ? [...likes].reverse().filter(file => available.has(file)) : allVideos.slice();
+    }
+
     function feedFromUrl() {
         likedOnly = new URLSearchParams(location.search).get("view") === "favorites";
-        videos = likedOnly ? allVideos.filter(file => likes.has(file)) : allVideos.slice();
+        updateFeedList();
     }
 
     function writePage(file, replace = false) {
         const url = "/" + encodeURIComponent(file) + (likedOnly ? "?view=favorites" : "");
-        if (url === location.pathname + location.search) return;
+        const entryId = likedOnly || !file ? null : feedHistory.current()?.id ?? null;
+        const samePage = url === location.pathname + location.search;
+        if (samePage && history.state?.ttFeedEntry === entryId) return;
         const method = replace ? "replaceState" : "pushState";
-        history[method]({...history.state, ttPage: file}, "", url);
+        history[method]({...history.state, ttPage: file, ttFeedEntry: entryId}, "", url);
     }
 
-    function restorePage() {
+    function cancelNavigation() {
         selectionRevision += 1;
         clearTimeout(navigationTimer);
         clearTimeout(navigationUnlockTimer);
+        clearTimeout(singleClickTimer);
         navigationLocked = false;
         feedShell.classList.remove("is-moving-next", "is-moving-previous");
+    }
+
+    function updateBreadcrumbs() {
+        favoritesCrumb.hidden = !likedOnly;
+        favoritesSeparator.hidden = !likedOnly;
+        feedCrumb.classList.toggle("breadcrumb-current", !likedOnly);
+    }
+
+    function showPlayer() {
+        if (gridOpen) favoritesScroll = content.scrollTop;
+        gridOpen = false;
+        window.TTFavoritesGrid.hide();
+        favoritesView.hidden = true;
+        content.classList.remove("is-favorites-grid");
+        content.scrollTop = 0;
+        stage.hidden = false;
+        updateBreadcrumbs();
+    }
+
+    function showFavoritesGrid(replaceHistory = false) {
+        if (gridOpen) favoritesScroll = content.scrollTop;
+        cancelNavigation();
+        likedOnly = true;
+        updateFeedList();
+        stopCurrentMedia();
+        setStatus("");
+        gridOpen = true;
+        stage.hidden = true;
+        favoritesView.hidden = false;
+        content.classList.add("is-favorites-grid");
+        updateBreadcrumbs();
+        window.TTFavoritesGrid.show(videos, openFavorite);
+        content.scrollTop = favoritesScroll;
+        writePage("", replaceHistory);
+    }
+
+    function openFavorite(file) {
+        const index = videos.indexOf(file);
+        if (!gridOpen || index < 0) return;
+        cancelNavigation();
+        currentIndex = index;
+        showPlayer();
+        playCurrent();
+    }
+
+    async function returnToFeed() {
+        cancelNavigation();
+        likedOnly = false;
+        updateFeedList();
+        showPlayer();
+        const lastFile = feedHistory.current()?.file || window.localStorage.getItem(LAST_VIDEO_KEY);
+        const savedIndex = videos.indexOf(lastFile);
+        const revision = selectionRevision;
+        const index = savedIndex >= 0 ? savedIndex : await window.TTFeedSelection.select(videos, dislikes, {
+            cancelled: () => revision !== selectionRevision
+        });
+        if (revision !== selectionRevision) return;
+        currentIndex = Math.max(0, index);
+        playCurrent();
+    }
+
+    function restorePage() {
+        cancelNavigation();
         feedFromUrl();
         const requestedFile = pageFile();
+        if (likedOnly && !videos.includes(requestedFile)) {
+            showFavoritesGrid(true);
+            return;
+        }
+        showPlayer();
         const file = requestedFile || window.localStorage.getItem(LAST_VIDEO_KEY);
         const index = videos.indexOf(file);
         if (requestedFile && index < 0 && !likedOnly) {
@@ -73,6 +158,7 @@
             return;
         }
         currentIndex = Math.max(0, index);
+        if (!likedOnly && videos.length) feedHistory.restore(videos[currentIndex], history.state?.ttFeedEntry);
         playCurrent({replaceHistory: true});
     }
 
@@ -121,14 +207,6 @@
         mediaFrame.style.width = `${fittedWidth}px`;
         mediaFrame.style.height = `${Math.round(height * scale)}px`;
         feedShell.style.setProperty("--media-frame-width", `${fittedWidth}px`);
-    }
-
-    function shuffle(items) {
-        for (let index = items.length - 1; index > 0; index -= 1) {
-            const target = Math.floor(Math.random() * (index + 1));
-            [items[index], items[target]] = [items[target], items[index]];
-        }
-        return items;
     }
 
     const loadingFrames = ["⠙", "⠸", "⠴", "⠦", "⠇", "⠋"];
@@ -191,6 +269,7 @@
         likedOnlyBtn.classList.toggle("is-active", likedOnly);
         likedOnlyBtn.setAttribute("aria-pressed", String(likedOnly));
         dislikeBtn.setAttribute("aria-pressed", String(dislikes.has(file)));
+        previousBtn.disabled = !videos.length || (!likedOnly && !feedHistory.canMove(-1));
     }
 
     function updateVolumeUI() {
@@ -275,6 +354,7 @@
         const file = videos[currentIndex];
         const isImage = IMAGE_FORMATS.has(extension(file));
 
+        if (!likedOnly) feedHistory.restore(file);
         stopCurrentMedia();
         resetMediaFrameSize();
         updateLikeButtons();
@@ -298,7 +378,8 @@
     }
 
     function move(direction) {
-        if (!videos.length || navigationLocked) return;
+        if (gridOpen || !videos.length || navigationLocked) return;
+        if (!likedOnly && direction < 0 && !feedHistory.canMove(-1)) return;
 
         navigationLocked = true;
         const className = direction > 0 ? "is-moving-next" : "is-moving-previous";
@@ -308,11 +389,18 @@
 
         const revision = ++selectionRevision;
         navigationTimer = window.setTimeout(async () => {
-            const index = direction < 0
-                ? (currentIndex - 1 + videos.length) % videos.length
-                : await window.TTFeedSelection.select(videos, dislikes, {
+            let index;
+            if (likedOnly) {
+                index = (currentIndex + direction + videos.length) % videos.length;
+            } else if (feedHistory.canMove(direction)) {
+                index = videos.indexOf(feedHistory.move(direction).file);
+            } else {
+                index = await window.TTFeedSelection.select(videos, dislikes, {
                     cancelled: () => revision !== selectionRevision
                 });
+                if (revision !== selectionRevision || index < 0) return;
+                feedHistory.append(videos[index]);
+            }
             if (revision !== selectionRevision || index < 0) return;
             currentIndex = index;
             playCurrent();
@@ -382,16 +470,17 @@
 
     function rebuildFeed() {
         const activeFile = videos[currentIndex];
-        selectionRevision += 1;
-        clearTimeout(navigationTimer);
-        clearTimeout(navigationUnlockTimer);
-        navigationLocked = false;
-        feedShell.classList.remove("is-moving-next", "is-moving-previous");
-        videos = likedOnly ? allVideos.filter(file => likes.has(file)) : allVideos.slice();
+        cancelNavigation();
+        updateFeedList();
+        if (gridOpen || (likedOnly && !videos.length)) {
+            showFavoritesGrid(true);
+            return;
+        }
         const index = videos.indexOf(activeFile);
-        currentIndex = Math.max(0, index);
+        currentIndex = index >= 0 ? index : Math.min(currentIndex, videos.length - 1);
         if (index < 0) playCurrent();
         else {
+            if (!likedOnly) feedHistory.restore(activeFile);
             updateLikeButtons();
             writePage(activeFile);
         }
@@ -429,11 +518,6 @@
         rebuildFeed();
     }
 
-    function toggleLikedOnly() {
-        likedOnly = !likedOnly;
-        rebuildFeed();
-    }
-
     async function loadVideos() {
         setStatus("LOADING");
         try {
@@ -452,11 +536,16 @@
                 return;
             }
 
-            allVideos = shuffle(Array.isArray(data.videos) ? data.videos.slice() : []);
+            allVideos = Array.isArray(data.videos) ? data.videos.slice() : [];
             likes = new Set(Array.isArray(likesData.likes) ? likesData.likes : []);
             dislikes = new Set(Array.isArray(likesData.blacklist) ? likesData.blacklist : []);
             feedFromUrl();
             const requestedFile = pageFile();
+            if (likedOnly && !videos.includes(requestedFile)) {
+                showFavoritesGrid(true);
+                return;
+            }
+            updateBreadcrumbs();
             const lastVideo = requestedFile || window.localStorage.getItem(LAST_VIDEO_KEY);
             const savedIndex = lastVideo ? videos.indexOf(lastVideo) : -1;
             if (requestedFile && savedIndex < 0 && !likedOnly) {
@@ -464,7 +553,7 @@
                 return;
             }
             const revision = ++selectionRevision;
-            const index = savedIndex >= 0 ? savedIndex
+            const index = savedIndex >= 0 ? savedIndex : likedOnly ? 0
                 : await window.TTFeedSelection.select(videos, dislikes, {
                     cancelled: () => revision !== selectionRevision
                 });
@@ -484,7 +573,17 @@
     nextBtn.addEventListener("click", () => move(1));
     playPauseBtn.addEventListener("click", togglePlayback);
     likeBtn.addEventListener("click", toggleLikeCurrent);
-    likedOnlyBtn.addEventListener("click", toggleLikedOnly);
+    likedOnlyBtn.addEventListener("click", () => showFavoritesGrid());
+    document.getElementById("returnToFeed").addEventListener("click", returnToFeed);
+    favoritesCrumb.addEventListener("click", event => {
+        event.preventDefault();
+        if (!gridOpen) showFavoritesGrid();
+    });
+    feedCrumb.addEventListener("click", event => {
+        if (!likedOnly) return;
+        event.preventDefault();
+        returnToFeed();
+    });
     dislikeBtn.addEventListener("click", blacklistCurrent);
 
     mediaFrame.addEventListener("click", (event) => {
@@ -518,7 +617,7 @@
     }, { passive: true });
 
     document.addEventListener("keydown", (event) => {
-        if (event.target instanceof HTMLInputElement) return;
+        if (gridOpen || event.target instanceof HTMLInputElement) return;
 
         if (event.code === "Space") {
             event.preventDefault();

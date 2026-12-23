@@ -47,6 +47,7 @@
                 dialog.removeEventListener('close', closed);
                 form.onsubmit = null; dialog.oncancel = null; closeButton.onclick = null;
                 if (reason) controller?.abort();
+                error.textContent = '';
                 form.reset(); dialog.close(); busy = false; submit.disabled = false;
                 if (reason) reject(new Error(reason)); else resolve(response);
             }
@@ -64,7 +65,11 @@
                 event.preventDefault(); if (sending || settled || Date.now() < cooldownEnd) return;
                 sending = true; submit.disabled = true;
                 backupOptions.disabled = true;
-                error.textContent = creatingBackup ? 'Создаётся резервная копия…' : 'Проверка пароля…';
+                error.textContent = creatingBackup ? 'Создаётся резервная копия' : 'Проверка пароля';
+                const spinner = document.createElement('span');
+                spinner.className = 'settings-card-spinner';
+                spinner.setAttribute('aria-hidden', 'true');
+                error.append(spinner);
                 controller = new AbortController();
                 try {
                     const headers = new Headers(options.headers || (input instanceof Request ? input.headers : undefined));

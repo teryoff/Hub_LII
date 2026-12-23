@@ -9,6 +9,7 @@
 <script src="/static/js/service-auth.js?v=20261127-csrf-recovery"></script>
     <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
     <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+    <style>::selection { background-color: #ffcc00; color: #222; }</style>
 </head><body data-can-draw="{{ can_draw|default(true)|tojson }}">
 {% if can_draw is defined and not can_draw %}<style>.board-toolbar{display:none!important}</style>{% endif %}
 <header class="project-header">

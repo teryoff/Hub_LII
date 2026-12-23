@@ -374,7 +374,7 @@
         const sameTarget = button.dataset.host === hostname;
         if (sameTarget) button.disabled = true;
         commandDialogConfirm.disabled = true;
-        commandDialogConfirm.textContent = "ОТПРАВКА...";
+        commandDialogConfirm.textContent = "ОТПРАВКА";
 
         try {
             const response = await fetch(`/api/command/${encodeURIComponent(hostname)}`, {

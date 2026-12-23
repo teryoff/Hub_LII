@@ -15,5 +15,40 @@
         return -1;
     }
 
-    window.TTFeedSelection = {select};
+    function createHistory(limit = 150) {
+        const entries = [];
+        let cursor = -1;
+        let nextId = 0;
+
+        function append(file) {
+            entries.splice(cursor + 1);
+            entries.push({file, id: ++nextId});
+            if (entries.length > limit) entries.shift();
+            cursor = entries.length - 1;
+            return entries[cursor];
+        }
+
+        function restore(file, id) {
+            const index = entries.findIndex(entry => entry.id === id && entry.file === file);
+            if (index >= 0) {
+                cursor = index;
+                return entries[cursor];
+            }
+            return entries[cursor]?.file === file ? entries[cursor] : append(file);
+        }
+
+        function canMove(direction) {
+            return cursor + direction >= 0 && cursor + direction < entries.length;
+        }
+
+        function move(direction) {
+            if (!canMove(direction)) return null;
+            cursor += direction;
+            return entries[cursor];
+        }
+
+        return {append, restore, canMove, move, current: () => entries[cursor]};
+    }
+
+    window.TTFeedSelection = {select, createHistory};
 })();

@@ -46,7 +46,7 @@ async function refresh(append=false,focus=''){
     PhotoDuplicateBadges.cancel();
     const revision=++requestRevision;loading=true;
     const globalSearch=Boolean(state.query),context={append,focus,globalSearch},rawView=state.album==='sort'&&!globalSearch;
-    if(!globalSearch&&!$('library').childElementCount)$('library').append(empty('Загрузка файлов…'));
+    if(!globalSearch&&!$('library').childElementCount)$('library').append(empty('Загрузка файлов'));
     const url=new URL('/api/catalog',location.origin);
     url.search=new URLSearchParams({view:state.view||'albums',album:PhotoPrivate.known(state.album)?'':state.album,q:PhotoPrivate.known(state.album)?'':state.query,offset:append?offset:0,limit:120});
     if(focus)url.searchParams.set('focus',focus);

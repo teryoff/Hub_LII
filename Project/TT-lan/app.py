@@ -1,5 +1,7 @@
 import sys
+from io import BytesIO
 from pathlib import Path
+from subprocess import SubprocessError
 from threading import Lock
 
 from flask import Flask
@@ -22,6 +24,8 @@ from service_folders import resolve_folders, plain_media_file
 from service_links import install_service_links
 from service_auth import install_service_auth
 from tt_storage import read_preferences, set_liked, dislike_video, browser_storage_prefix
+from tt_previews import media_preview
+from PIL import Image
 from common_config import get_service_port
 from common_config import get_service_title
 from common_config import install_flask_error_logging
@@ -216,7 +220,8 @@ def video(name):
         abort(404)
     return serve_media(name, mime)
 
-def serve_media(name, mime, *, attachment=False):
+
+def media_path(name):
     if (Path(name).name != name or any(c in name for c in ("/", "\\", ":"))
             or any(ord(c) < 32 or ord(c) == 127 for c in name)):
         abort(404)
@@ -224,10 +229,29 @@ def serve_media(name, mime, *, attachment=False):
     for root in active_media_roots():
         file_path = plain_media_file(root, name)
         if file_path is not None:
-            response = send_file(file_path, mimetype=mime, as_attachment=attachment, download_name=name)
-            response.headers["X-Content-Type-Options"] = "nosniff"
-            return response
+            return file_path
     abort(404)
+
+
+def serve_media(name, mime, *, attachment=False):
+    response = send_file(media_path(name), mimetype=mime, as_attachment=attachment, download_name=name)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@app.get('/api/preview')
+def api_preview():
+    name = request.args.get('file', '')
+    if Path(name).suffix.lower() not in MEDIA_TYPES:
+        abort(404)
+    source = media_path(name)
+    try:
+        preview = media_preview(source)
+    except (OSError, ValueError, RuntimeError, ImportError, SubprocessError, Image.DecompressionBombError):
+        abort(404)
+    response = send_file(BytesIO(preview), mimetype='image/jpeg')
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 @app.route("/favicon.ico")

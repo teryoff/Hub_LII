@@ -130,11 +130,10 @@
         if (devices.hidden) return;
         const items = available && !link ? snapshot?.devices || [] : [];
         status.textContent = !available ? 'Связь с MusicLAN недоступна'
-            : connecting ? 'Подключаем устройство…'
-            : items.length ? ''
+            : connecting || items.length ? ''
             : 'Откройте MusicLAN на другом устройстве под этим же аккаунтом';
         status.hidden = !status.textContent;
-        const signature = JSON.stringify([items,Boolean(connecting)]);
+        const signature = JSON.stringify([items,connecting]);
         if (signature === renderedList) {
             popovers.position();
             return;
@@ -150,7 +149,13 @@
             const duplicate = items.some(other => other.id !== item.id && other.name === item.name);
             label.textContent = duplicate ? item.name + ' · ' + item.id.slice(-4) : item.name;
             const info = document.createElement('span');
-            info.textContent = item.busy ? 'Подключено' : item.playing ? 'Сейчас играет' : 'Доступно';
+            if (connecting === item.id) {
+                row.setAttribute('aria-busy', 'true');
+                info.className = 'music-connect-spinner';
+                info.setAttribute('aria-label', 'Подключение');
+            } else {
+                info.textContent = item.busy ? 'Подключено' : item.playing ? 'Сейчас играет' : 'Доступно';
+            }
             row.append(label,info);
             row.onclick = () => connectDevice(item.id);
             list.append(row);
@@ -160,7 +165,7 @@
 
     async function connectDevice(target) {
         if (connecting || link) return;
-        connecting = true;
+        connecting = target;
         renderDevices();
         try {
             await request('connect',{target});

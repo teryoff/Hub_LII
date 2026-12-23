@@ -159,7 +159,7 @@
         const loading=query?(!ready.wake||!ready.clients):Boolean(view&&!ready[view==='wake'?'wake':view==='disks'?'disks':'clients']);
         empty.hidden=wakeCount+tileCount+detailCount+diskCount>0||Boolean(query&&loading);
         if(!empty.hidden){
-            const text=loading?'Загрузка устройств…':query?'НЕЧЕГО НЕ НАЙДЕНО':!view?'ВЫБЕРИТЕ РАЗДЕЛ':view==='wake'?'Устройства WAKELAN не настроены':view==='server'?'Данные сервера пока недоступны':view==='disks'?'Диски не найдены':view==='client'?'Данные клиента пока недоступны':'Клиенты не найдены';
+            const text=loading?'Загрузка устройств':query?'НЕЧЕГО НЕ НАЙДЕНО':!view?'ВЫБЕРИТЕ РАЗДЕЛ':view==='wake'?'Устройства WAKELAN не настроены':view==='server'?'Данные сервера пока недоступны':view==='disks'?'Диски не найдены':view==='client'?'Данные клиента пока недоступны':'Клиенты не найдены';
             empty.classList.toggle('is-overview',!view&&!query);
             empty.innerHTML=symbol(query?'search':!view||view==='client'?'clients':view)+'<strong></strong>';
             empty.querySelector('strong').textContent=text;

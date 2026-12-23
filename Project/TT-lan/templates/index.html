@@ -8,10 +8,11 @@
     <link rel="icon" href="/static/icons/TT.ico">
     <title>{{ page_title }}</title>
     <link rel="stylesheet" href="/static/css/header.css?v=20261016-breadcrumb">
-    <link rel="stylesheet" href="/static/css/main.css?v=20261119-touch-buttons">
+    <link rel="stylesheet" href="/static/css/main.css?v=38.42">
     <script src="/static/js/resilient-fetch.js"></script>
     <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
     <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+    <style>::selection { background-color: #ffcc00; color: #222; }</style>
 </head>
 <body data-media-route='{{ media_route|default(none)|tojson }}'>
     <header class="project-header">
@@ -20,7 +21,9 @@
             <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
             <a class="breadcrumb-link" href="{{ hub_url() }}">Hub</a>
             <span class="breadcrumb-separator" aria-hidden="true">&rsaquo;</span>
-            <a class="breadcrumb-link breadcrumb-current" href="/">TIKTOKLAN</a>
+            <a class="breadcrumb-link breadcrumb-current" id="feedCrumb" href="/">TIKTOKLAN</a>
+            <span class="breadcrumb-separator" id="favoritesSeparator" aria-hidden="true" hidden>&rsaquo;</span>
+            <a class="breadcrumb-link breadcrumb-current" id="favoritesCrumb" href="/?view=favorites" hidden>Лайкнутые</a>
         </nav>
     </header>
 
@@ -39,7 +42,7 @@
                         loop
                         muted
                     ></video>
-                    <img id="imagePlayer" alt="">
+                    <img id="imagePlayer" alt="" draggable="false">
                     <div id="videoInteractionLayer" class="video-interaction-layer" aria-hidden="true"></div>
                     <div id="mediaStatus" class="media-status is-hidden" role="status"></div>
                 </div>
@@ -50,7 +53,7 @@
                         <button title="Воспроизвести" id="playPauseBtn" class="control-button" type="button" aria-label="Воспроизвести"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-shape" fill="currentColor" stroke="none" d="M8 4v16l13-8Z"/><path class="pause-shape" fill="currentColor" stroke="none" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
                         <button title="Следующее видео" id="nextBtn" class="control-button" type="button" aria-label="Следующее видео"><svg class="rotated-skip-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M17 4h3v16h-3zM5 4l11 8L5 20z"/></svg></button>
                         <button title="Добавить или убрать из избранного" id="likeBtn" class="control-button" type="button" aria-label="Нравится" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.7a5.2 5.2 0 0 0-7.4 0L12 6.1l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21l8.8-8.9a5.2 5.2 0 0 0 0-7.4Z"/></svg></button>
-                        <button title="Показывать только любимые видео" id="likedOnlyBtn" class="control-button" type="button" aria-label="Только любимые видео" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h17M3 10h17M3 15h9M3 20h9"/><path fill="currentColor" stroke="none" d="m16 14 7 4-7 4z"/></svg></button>
+                        <button title="Лайкнутые видео" id="likedOnlyBtn" class="control-button" type="button" aria-label="Лайкнутые видео" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h17M3 10h17M3 15h9M3 20h9"/><path fill="currentColor" stroke="none" d="m16 14 7 4-7 4z"/></svg></button>
                         <button title="Не нравится" id="dislikeBtn" class="control-button" type="button" aria-label="Не нравится" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4H7a2 2 0 0 0-2 1.6L3 13a2 2 0 0 0 2 2h5l-1 5c0 1 2 1.4 3 .2l4-5.2ZM16 4h5v11h-5"/></svg></button>
                     </div>
 
@@ -65,12 +68,26 @@
                 </div>
             </div>
         </section>
+        <section id="favoritesView" class="favorites-view" hidden aria-label="Лайкнутые видео">
+            <div class="favorites-heading">
+                <h1>ЛАЙКНУТЫЕ ВИДЕО</h1>
+                <span id="favoritesCount" class="favorites-count">0</span>
+                <span class="favorites-rule" aria-hidden="true"></span>
+                <button id="returnToFeed" class="favorites-feed-button" type="button">ЛЕНТА</button>
+            </div>
+            <div id="favoritesGrid" class="favorites-grid"></div>
+            <div id="favoritesEmpty" class="favorites-empty" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 4.8a5.2 5.2 0 0 0-7.3 0L12 6l-1.2-1.2a5.2 5.2 0 0 0-7.3 7.4L12 21l8.5-8.8a5.2 5.2 0 0 0 0-7.4Z"/></svg>
+                <strong>Нет понравившихся видео</strong>
+            </div>
+        </section>
     </main>
 
 
     
     <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
-    <script src="/static/js/feed-selection.js?v=20261023-marks"></script>
-    <script src="/static/js/player.js?v=37.84"></script>
+    <script src="/static/js/feed-selection.js?v=38.41"></script>
+    <script src="/static/js/favorites-grid.js?v=38.42"></script>
+    <script src="/static/js/player.js?v=38.42"></script>
 </body>
 </html>

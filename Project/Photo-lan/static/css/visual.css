@@ -31,8 +31,8 @@
 }
 .toolbar-album-actions,.toolbar-selection{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
 .toolbar-album-actions:not(:has(> :not([hidden]))){display:none}
-.toolbar-album-actions .icon-button,.toolbar #trashClear{width:28px;min-width:28px;height:28px;padding:0}
-.toolbar-album-actions .icon-button svg,.toolbar #trashClear svg{width:14px;height:14px}
+:is(.toolbar-album-actions,.toolbar-selection) .icon-button,.toolbar #trashClear{width:28px;min-width:28px;height:28px;padding:0}
+:is(.toolbar-album-actions,.toolbar-selection) .icon-button svg,.toolbar #trashClear svg{width:14px;height:14px}
 .toolbar-selection strong{font-size:12px;font-weight:700;white-space:nowrap}
 .modal-actions:has(> :only-child){grid-template-columns:minmax(0,1fr)}
 .album-choices{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -49,15 +49,15 @@
  .toolbar .toolbar-actions{display:contents}
  .toolbar .toolbar-album-actions{grid-column:3;grid-row:1}
  .toolbar #uploadButton,.toolbar #trashClear{grid-column:4;grid-row:1}
- .toolbar:is(:has(#albumSettings[hidden]),:has(#selectionBar:not([hidden]))){grid-template-columns:minmax(0,max-content) minmax(12px,1fr) auto}
- .toolbar:is(:has(#albumSettings[hidden]),:has(#selectionBar:not([hidden]))) :is(#uploadButton,#trashClear){grid-column:3}
+ .toolbar:has(#albumSettings[hidden]){grid-template-columns:minmax(0,max-content) minmax(12px,1fr) auto}
+ .toolbar:has(#albumSettings[hidden]) :is(#uploadButton,#trashClear){grid-column:3}
  .toolbar:has(#vaultLock:not([hidden])){grid-template-columns:minmax(0,max-content) minmax(12px,1fr) auto auto auto}
  .toolbar:has(#vaultLock:not([hidden])) #vaultLock{grid-column:3;grid-row:1}
  .toolbar:has(#vaultLock:not([hidden])) .toolbar-album-actions{grid-column:4}
  .toolbar:has(#vaultLock:not([hidden])) #uploadButton,.toolbar:has(#vaultLock:not([hidden])) #trashClear{grid-column:5}
- .toolbar:has(#vaultLock:not([hidden])):is(:has(#albumSettings[hidden]),:has(#selectionBar:not([hidden]))){grid-template-columns:minmax(0,max-content) minmax(12px,1fr) auto auto}
- .toolbar:has(#vaultLock:not([hidden])):is(:has(#albumSettings[hidden]),:has(#selectionBar:not([hidden]))) :is(#uploadButton,#trashClear){grid-column:4}
- .toolbar:has(#selectionBar:not([hidden])) .toolbar-album-actions{grid-column:1/-1;grid-row:2}
+ .toolbar:has(#vaultLock:not([hidden])):has(#albumSettings[hidden]){grid-template-columns:minmax(0,max-content) minmax(12px,1fr) auto auto}
+ .toolbar:has(#vaultLock:not([hidden])):has(#albumSettings[hidden]) :is(#uploadButton,#trashClear){grid-column:4}
+ .toolbar .toolbar-selection{grid-column:1/-1;grid-row:2}
 }
 .toolbar .upload{width:44px;padding:0}
 .toolbar .upload svg{display:block}

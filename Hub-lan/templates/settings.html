@@ -25,18 +25,19 @@
     >
     <link
             rel="stylesheet"
-            href="{{ url_for('static', filename='css/settings.css', v='38.28') }}"
+            href="{{ url_for('static', filename='css/settings.css', v='38.39') }}"
     >
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261118-fonts">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/journals.css') }}?v=37.31">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/updates.css') }}?v=7">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/modules.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/updates.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/modules.css', v='38.35') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
     <script src="{{ url_for('static', filename='js/auth.js') }}?v=20261106-notice-ui"></script>
     <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
     <script src="/static/js/notice.js?v=20261106-session-notice"></script>
+    <style>::selection { background-color: #ffcc00; color: #222; }</style>
 </head>
 
 <body>
@@ -300,12 +301,12 @@
         <div class="hub-heading"><h1 id="modules-title" tabindex="-1">Модули</h1></div>
         {{ hub_placeholder('modules-placeholder', 'Загрузка модулей') }}
         <div class="settings-block" data-initial-content>
-            <form id="moduleSourceForm" class="module-source-form" novalidate>
-                <label class="settings-field">
-                    <span>РЕПОЗИТОРИЙ ИЛИ ВЕТКА GITHUB</span>
+            <form id="moduleSourceForm" class="settings-field" novalidate>
+                <label for="moduleRepository">РЕПОЗИТОРИЙ ИЛИ ВЕТКА GITHUB</label>
+                <div class="module-source-controls">
                     <input id="moduleRepository" type="url" autocomplete="off" spellcheck="false" maxlength="160" placeholder="https://github.com/owner/repository">
-                </label>
-                <button class="ui-button" type="submit" disabled>ПРОВЕРИТЬ</button>
+                    <button class="ui-button" type="submit" disabled>ПРОВЕРИТЬ</button>
+                </div>
             </form>
             <p id="moduleResult" class="settings-feedback module-result" role="status" hidden>
                 <span id="moduleResultText"></span><span class="settings-card-spinner" aria-hidden="true"></span>
@@ -479,7 +480,7 @@
         </div>
     </form>
 </dialog>
-<script src="{{ url_for('static', filename='js/admin-confirm.js', v='38.12') }}"></script>
+<script src="{{ url_for('static', filename='js/admin-confirm.js', v='38.39') }}"></script>
 <script src="{{ url_for('static', filename='js/settings-nav.js') }}?v=37.82"></script>
 <script src="{{ url_for('static', filename='js/settings.js', v='38.12') }}"></script>
 <script src="{{ url_for('static', filename='js/backup-archives.js', v='38.12') }}"></script>

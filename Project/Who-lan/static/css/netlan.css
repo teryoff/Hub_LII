@@ -81,4 +81,17 @@
 #netlanEditor input[type="checkbox"] { width:16px; height:16px; margin:0; accent-color:#fc0; }
 #netlanEditor .dialog-actions,#netlanDialog .dialog-actions { grid-template-columns:1fr; }
 #netlanDialog p { margin:0; color:#ccc; font-size:13px; overflow-wrap:anywhere; }
+.netlan-trace-spinner { display:inline-block; width:14px; margin-inline-start:6px; vertical-align:middle; text-align:center; font:18px/1 Consolas, monospace; }
+.netlan-trace-spinner::before { content:"⠙"; animation:netlan-trace-loading 780ms steps(1,end) infinite; }
+@keyframes netlan-trace-loading {
+    0% { content:"⠙"; }
+    16.6667% { content:"⠸"; }
+    33.3333% { content:"⠴"; }
+    50% { content:"⠦"; }
+    66.6667% { content:"⠇"; }
+    83.3333% { content:"⠋"; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .netlan-trace-spinner::before { animation:none; }
+}
 #netlanTraceOutput { max-height:50dvh; overflow:auto; margin:0; color:#ddd; font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
