@@ -187,6 +187,9 @@
         panel.dataset.accountId = account.user_id;
         panel.setAttribute('aria-label', 'Разрешения для ' + account.username);
         const selected = new Set(account.allowed_services);
+        const moduleGroups = sites.filter(site => Object.keys(site.hub_module?.permissions || {}).length);
+        const moduleGrants = new Map(moduleGroups.map(site => [site.id,
+            new Set((account.module_permissions?.[site.id] || []).filter(key => Object.hasOwn(site.hub_module.permissions, key)))]));
         const drive = {upload:false, delete:false, modify:false, roots:[], ...account.drive_permissions};
         const driveRoots = new Set(drive.roots);
         const hub = {start:true, autostart:false, restart:false, stop:false, ...account.hub_permissions};
@@ -209,6 +212,8 @@
                 access_rules: rules,
                 hub_permissions: hub, info_permissions: info, share_permissions: share,
                 home_permissions: home, who_permissions: who, cam_permissions: cam,
+                module_permissions: Object.fromEntries([...moduleGrants].filter(([, keys]) => keys.size)
+                    .map(([id, keys]) => [id, [...keys].sort()])),
                 drive_permissions: {upload:drive.upload, delete:drive.delete, modify:drive.modify,
                     roots:[...driveRoots].filter(id => roots.some(root => root.id === id))}
             };
@@ -401,6 +406,13 @@
         quota.append(photoLabel, photoHint);
         photo.append(quota);
 
+        for (const site of moduleGroups) {
+            const list = grid(card(site.name || site.id));
+            for (const [key, label] of Object.entries(site.hub_module.permissions)) {
+                membership(list, key, label, moduleGrants.get(site.id));
+            }
+        }
+
         const baseline = snapshot();
         const hasChanges = () => snapshot() !== baseline;
         async function save() {
@@ -435,6 +447,17 @@
 
     async function renderAccounts() {
         const data = await json('/api/accounts');
+        const adminOnly = new Set(data.admin_only_services || []);
+        sites = (await json('/api/sites/config')).sites.filter(site => !adminOnly.has(site.id));
+        const container = document.getElementById('account-services');
+        const checkedServices = new Set([...container.querySelectorAll('input:checked')].map(input => input.value));
+        container.replaceChildren();
+        for (const site of sites) {
+            const {label, input} = permissionCheck(site.name || site.title || site.id, checkedServices.has(site.id));
+            input.name = 'service';
+            input.value = site.id;
+            container.append(label);
+        }
         const currentAccountId = permissionsAccount.value;
         const list = document.getElementById('accounts-list');
         for (const timer of banTimers.values()) clearTimeout(timer);
@@ -558,15 +581,6 @@
     });
     (async () => {
         try {
-            const adminOnly = new Set((await json('/api/accounts')).admin_only_services || []);
-            sites = (await json('/api/sites/config')).sites.filter(site => !adminOnly.has(site.id));
-            const container = document.getElementById('account-services');
-            for (const site of sites) {
-                const {label, input} = permissionCheck(site.name || site.title || site.id);
-                input.name = 'service';
-                input.value = site.id;
-                container.append(label);
-            }
             await renderAccounts();
             accountsPlaceholder.dataset.state = 'ready';
             document.getElementById('accounts-content').hidden = false;
@@ -576,4 +590,10 @@
             showError(error.message);
         }
     })();
+    document.getElementById('settingsMain').addEventListener('settings:tab-change', async () => {
+        if (button.disabled || savingPermissions || [...permissionEditors.values()].some(editor => editor.hasChanges())) return;
+        if (document.getElementById('accounts').hidden && document.getElementById('permissions').hidden) return;
+        try { await renderAccounts(); }
+        catch (error) { showError(error.message); }
+    });
 })();

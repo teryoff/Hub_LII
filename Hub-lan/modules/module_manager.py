@@ -18,7 +18,7 @@ from flask import abort, g, jsonify, request, send_file, url_for
 import psutil
 
 from account_auth import can_access_service
-from common_config import CONFIG_DIR, SITES_DEFAULT, find_site, load_json, load_named_config, load_sites, update_json, update_sites_data
+from common_config import CONFIG_DIR, SITES_DEFAULT, find_site, load_json, load_named_config, load_sites, update_json, update_named_config, update_sites_data
 from modules.module_package import (
     MANIFEST, ModuleError, RELEASE_ID, Repository, UpdateError, checked_id, fetch_package,
     github_url, local_path, prepared_tree, read_module_icon, read_source, relative_parts, version, version_number,
@@ -241,7 +241,7 @@ def make_site(root, release, manifest, sha, old, requested_port):
         site['folder'] = '../' + project.relative_to(root).as_posix()
         site['entry'] = manifest['entry']
     site['hub_module'] = {key: manifest[key] for key in
-                          ('version', 'source', 'project', 'entry', 'arguments', 'ports')}
+                          ('version', 'source', 'project', 'entry', 'arguments', 'ports', 'permissions')}
     site['hub_module'].update(sha=sha, release=release, hub_auth=manifest['site'].get('hub_auth', False),
                                requested_port=requested_port,
                               previous=old['hub_module']['release'] if old else None)
@@ -417,6 +417,16 @@ class ModuleManager:
                 sites.append(new)
         update_sites_data(change, project_root=self.root)
 
+    def prune_permissions(self, site_id, declared):
+        def change(data):
+            for user in data['users'].values():
+                grants = user['module_permissions']
+                if site_id in grants:
+                    keys = [key for key in grants.pop(site_id) if key in declared]
+                    if keys:
+                        grants[site_id] = keys
+        update_named_config('hub_accounts', change)
+
     def stop_and_wait(self, site):
         if not self.has_process(site):
             from modules.module_web import stop_gateway
@@ -451,6 +461,9 @@ class ModuleManager:
         release = release_root(self.root, site_id, transaction['release'])
         old = transaction.get('old')
         if transaction['phase'] == 'committed':
+            active = find_site(site_id)
+            if active and active.get('hub_module', {}).get('release') == release.name:
+                self.prune_permissions(site_id, active['hub_module'].get('permissions', {}))
             previous = old and old['hub_module'].get('previous')
             if previous:
                 self.remove_tree(release_root(self.root, site_id, previous))
@@ -646,9 +659,12 @@ class ModuleManager:
                     stored.rename(module)
                 if stored_config.exists():
                     stored_config.rename(config)
+                if not find_site(site_id):
+                    self.replace_site(None, site)
                 if was_running:
                     self.start(site)
                 raise
+            self.prune_permissions(site_id, {})
         self.remove_tree(stored)
         self.remove_tree(stored_config)
         return 'Модуль удалён: ' + site_id + (' (данные удалены)' if purge else ' (настройки сохранены)')

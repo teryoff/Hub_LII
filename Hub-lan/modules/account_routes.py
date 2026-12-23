@@ -5,6 +5,7 @@ from service_permissions.drivelan import configured_drive_choices
 from account_auth import ADMIN_ONLY_SERVICES, account_time_ms
 from common_config import load_named_config
 from info_telemetry import snapshot
+from modules.start_guard import serialize_lifecycle
 
 
 def access_choices():
@@ -48,6 +49,7 @@ def install_account_routes(app):
         return jsonify(success=True)
 
     @app.patch('/api/accounts/<user_id>')
+    @serialize_lifecycle
     def account_update(user_id):
         if not g.account['is_admin']:
             abort(404)

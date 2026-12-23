@@ -46,7 +46,7 @@ sys.path.append(
     str(BASE_DIR / "Common")
 )
 
-from common_config import CONFIG_DIR, JsonStructureError
+from common_config import CONFIG_DIR, JsonStructureError, sync_module_accounts
 BACKUP_DIR = CONFIG_DIR / "backups"
 from common_config import get_site_project_path
 from common_config import get_site_startup_files
@@ -1171,9 +1171,13 @@ def delayed_autostart_sites():
 if __name__ == "__main__":
     try:
         module_manager.reconcile()
-        module_manager.restore_gateways()
     except Exception as error:
         module_manager.log('Восстановление модулей не завершилось: ' + type(error).__name__)
+    sync_module_accounts()
+    try:
+        module_manager.restore_gateways()
+    except Exception as error:
+        module_manager.log('Восстановление шлюзов не завершилось: ' + type(error).__name__)
     host = settings["hub"]["host"]
 
     port = settings["hub"]["port"]

@@ -183,7 +183,7 @@ HOMELAN_SCENARIOS_DEFAULT = {'schema_version': 1, 'scenarios': [], 'graphs': [],
 HUB_ACCOUNTS_DEFAULT = {"schema_version": 1, "users": {
     "admin": {"user_id": "admin", "username": "admin",
               "password_hash": "!",
-              "is_admin": True, "logout_disabled": False, "allowed_services": []}
+                "is_admin": True, "logout_disabled": False, "allowed_services": [], "module_permissions": {}}
 }}
 HUB_SESSIONS_DEFAULT = {"schema_version": 1, "sessions": {}, "generation": 0, "handoffs": {}}
 HUB_RUNTIME_DEFAULT = {"started_projects": []}

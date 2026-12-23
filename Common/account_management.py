@@ -15,10 +15,12 @@ from service_permissions.homelan import normalize_home_permissions, validate_hom
 from service_permissions.wholan import normalize_who_permissions, validate_who_permissions
 from service_permissions.camlan import normalize_cam_permissions, validate_cam_permissions
 from account_access_rules import new_access_rules, normalize_access_rules, validate_access_rules
+from module_permissions import assigned_permissions, declarations, validate_assignments
 
 
 def public_accounts():
     data = load_named_config('hub_accounts', ACCOUNTS_DEFAULT)
+    declared = declarations(load_sites())
     now_ms = account_time_ms()
     return [dict(user_id=key, username=user.get('username', ''),
                  is_admin=user.get('is_admin') is True,
@@ -33,6 +35,7 @@ def public_accounts():
                  who_permissions=normalize_who_permissions(user.get('who_permissions')),
                  cam_permissions=normalize_cam_permissions(user.get('cam_permissions')),
                  hub_permissions=normalize_hub_permissions(user.get('hub_permissions')),
+                 module_permissions=assigned_permissions(user, declared),
                  allowed_services=user.get('allowed_services', []))
             for key, user in data['users'].items() if isinstance(user, dict)]
 
@@ -65,6 +68,7 @@ def create_account(payload):
                 who_permissions=normalize_who_permissions(None),
                 cam_permissions=normalize_cam_permissions(None),
                 hub_permissions=normalize_hub_permissions(None),
+                module_permissions={},
                 is_admin=False, logout_disabled=False, photo_quota_gb=0, allowed_services=list(dict.fromkeys(services)))
 
     def add(data):
@@ -81,7 +85,8 @@ def create_account(payload):
 def update_account_services(user_id, payload):
     if not isinstance(payload, dict) or 'allowed_services' not in payload or payload.keys() - {
             'allowed_services', 'drive_permissions', 'hub_permissions', 'info_permissions', 'share_permissions',
-            'home_permissions', 'who_permissions', 'cam_permissions', 'logout_disabled', 'photo_quota_gb', 'access_rules'}:
+            'home_permissions', 'who_permissions', 'cam_permissions', 'logout_disabled', 'photo_quota_gb', 'access_rules',
+            'module_permissions'}:
         raise ValueError('Разрешено изменять только права доступа')
     rules = validate_access_rules(payload['access_rules']) if 'access_rules' in payload else None
     if 'logout_disabled' in payload and type(payload['logout_disabled']) is not bool:
@@ -98,7 +103,9 @@ def update_account_services(user_id, payload):
     who = validate_who_permissions(payload['who_permissions']) if 'who_permissions' in payload else None
     cam = validate_cam_permissions(payload['cam_permissions']) if 'cam_permissions' in payload else None
     services = payload['allowed_services']
-    registered = {s['id'] for s in load_sites()} - ADMIN_ONLY_SERVICES
+    sites = load_sites()
+    registered = {s['id'] for s in sites} - ADMIN_ONLY_SERVICES
+    modules = validate_assignments(payload['module_permissions'], declarations(sites)) if 'module_permissions' in payload else None
     if not isinstance(services, list) or any(not isinstance(s, str) or s not in registered for s in services):
         raise ValueError('Список сервисов содержит неизвестные ID')
     def update(data):
@@ -126,6 +133,8 @@ def update_account_services(user_id, payload):
             user['who_permissions'] = normalize_who_permissions(user.get('who_permissions')) | who
         if cam is not None:
             user['cam_permissions'] = cam
+        if modules is not None:
+            user['module_permissions'] = modules
         if rules is not None:
             user.setdefault('access_rules', {}).update(rules)
     update_named_config('hub_accounts', update, ACCOUNTS_DEFAULT)

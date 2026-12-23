@@ -15,6 +15,7 @@ from typing import Any
 from uuid import NAMESPACE_URL, uuid4, uuid5
 from config_errors import JsonStructureError, ConfigReadError
 from log_storage import append_limited_log
+from module_permissions import module_accounts, validate_declarations
 from schemas.registry import apply_document, apply_section
 
 
@@ -254,7 +255,7 @@ def json_file_lock(path: str | Path):
 
 def _private_json(path):
     return path in {HUB_ACCOUNTS_FILE, HUB_SESSIONS_FILE, HOMELAN_SECRETS_FILE,
-                    INFOLAN_CONFIG_FILE, CAMLAN_CONFIG_FILE}
+                    INFOLAN_CONFIG_FILE, CAMLAN_CONFIG_FILE, PROJECT_ROOT / 'Modules_config' / 'hub_accounts.json'}
 
 
 def _save_json_unlocked(path: Path, data: Any) -> None:
@@ -345,6 +346,23 @@ def _load_json_unlocked(path: Path, fallback: Any) -> Any:
     return data
 
 
+def sync_module_accounts():
+    """Публикуем только разрешённые поля, удерживая блокировки обоих источников."""
+    directory = PROJECT_ROOT / 'Modules_config'
+    path = directory / 'hub_accounts.json'
+    if directory.is_symlink() or getattr(directory, 'is_junction', lambda: False)():
+        raise OSError('Modules_config должен быть локальным каталогом')
+    with json_file_lock(HUB_ACCOUNTS_FILE), json_file_lock(SITES_FILE):
+        try:
+            accounts = _load_json_unlocked(HUB_ACCOUNTS_FILE, HUB_ACCOUNTS_DEFAULT)
+            sites = _load_json_unlocked(SITES_FILE, SITES_DEFAULT)['sites']
+            _save_json_unlocked(path, module_accounts(accounts, sites))
+        except Exception:
+            # Устаревший снимок не должен оставлять отозванные права действующими.
+            path.unlink(missing_ok=True)
+            raise
+
+
 def read_json_resource(path: str | Path) -> Any:
     """Чтение неизменяемого ресурса пакета без восстановления, записи и создания блокировок."""
     path = as_path(path)
@@ -362,7 +380,12 @@ def load_json(path: str | Path, default: Any = None) -> Any:
         return operate(path)
     fallback = get_json_default(path, default)
     with json_file_lock(path):
-        return _load_json_unlocked(path, fallback)
+        data, recovered = _read_json_unlocked(path, fallback)
+        if recovered:
+            _save_json_unlocked(path, data)
+    if recovered and path in {HUB_ACCOUNTS_FILE, SITES_FILE}:
+        sync_module_accounts()
+    return data
 
 
 def save_json(path: str | Path, data: Any, default: Any = None) -> Any:
@@ -381,6 +404,8 @@ def save_json(path: str | Path, data: Any, default: Any = None) -> Any:
         else:
             _read_json_unlocked(path, fallback)
         _save_json_unlocked(path, data)
+    if path in {HUB_ACCOUNTS_FILE, SITES_FILE}:
+        sync_module_accounts()
     return clone_default(data)
 
 
@@ -405,7 +430,9 @@ def update_json(
         updated = _prepare_document(path, updated, fallback)
         if recovered or updated != original:
             _save_json_unlocked(path, updated)
-        return clone_default(updated)
+    if path in {HUB_ACCOUNTS_FILE, SITES_FILE}:
+        sync_module_accounts()
+    return clone_default(updated)
 
 
 def patch_json(path, changes, default=None):
@@ -836,6 +863,15 @@ def validate_sites(
             if flag in site and type(site[flag]) is not bool:
                 result['ok'] = False
                 result['errors'].append(f'{label}: {flag} must be a boolean')
+
+        if 'hub_module' in site:
+            try:
+                if not isinstance(site['hub_module'], dict):
+                    raise ValueError('Некорректная запись модуля')
+                validate_declarations(site['hub_module'].get('permissions', {}))
+            except ValueError as error:
+                result['ok'] = False
+                result['errors'].append(f'{label}: {error}')
 
         if not isinstance(service_id, str) or not service_id.strip():
             result["ok"] = False

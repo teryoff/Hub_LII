@@ -7,6 +7,7 @@ import stat
 import sys
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import quote, unquote
+from module_permissions import validate_declarations
 
 UPDATER = Path(__file__).resolve().parents[2] / 'Offline' / 'hub-update'
 sys.path.insert(0, str(UPDATER))
@@ -159,9 +160,13 @@ def read_manifest(root):
                               parse_constant=invalid_constant)
     except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as error:
         raise ModuleError('Не удалось прочитать JSON манифеста') from error
-    object_fields(document, {'manifest_version', 'site', 'project', 'network', 'config', 'updates'}, 'манифеста')
+    object_fields(document, {'manifest_version', 'site', 'project', 'network', 'config', 'updates', 'permissions'}, 'манифеста')
     if type(document.get('manifest_version')) is not int or document['manifest_version'] != 1:
         raise ModuleError('Поддерживается manifest_version 1')
+    try:
+        permissions = validate_declarations(document.get('permissions', {}))
+    except ValueError as error:
+        raise ModuleError(str(error)) from error
     site = object_fields(document.get('site'), {'id', 'name', 'description', 'category', 'port', 'entry',
                                                'enabled', 'autostart', 'hub_auth', 'icon'}, 'site')
     site['id'] = checked_id(site.get('id'))
@@ -217,7 +222,8 @@ def read_manifest(root):
         raise ModuleError('Источник обновлений должен храниться в файле xyz')
     marker = version(p.name for p in root.iterdir() if p.is_file() and not p.is_symlink())
     return dict(site=site, project=folder.relative_to(root).as_posix(), entry=entry.relative_to(folder).as_posix(),
-                arguments=arguments, additional_ports=ports, version=marker, source=read_source(root))
+                arguments=arguments, additional_ports=ports, version=marker, source=read_source(root),
+                permissions=permissions)
 
 
 def package_file(name):

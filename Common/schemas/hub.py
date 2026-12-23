@@ -26,6 +26,7 @@ USER = obj({
                          and value['expires_at_ms'] > value['started_at_ms'])),
     'photo_quota_gb':Field((int,float),default=0,minimum=0),
     'allowed_services':array(text(nonempty=True)),
+    'module_permissions':mapping(array(text(nonempty=True)), default={}),
     'access_rules':obj({**{key:boolean() for key in BOOLEAN_RULES},
                         **{key:Field((list,type(None)),item=text(nonempty=True,max_items=256),
                                      predicate=lambda value: value is None or len(value) <= 4096)
