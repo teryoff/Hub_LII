@@ -350,29 +350,11 @@ class PlaybackSessionManager:
             self._persist_bookmark(session)
             return self._snapshot(session)
 
-    def restored_state(self, profile_id: object) -> dict:
-        self.normalize_session_id(profile_id)
-        if self._state_store is None:
-            return {
-                "profile_id": BOOKMARK_PROFILE_ID,
-                "playback_revision": 0,
-            }
-        return self._load_bookmark()
-
     def stream_token(self, session_id: object) -> tuple[int, Event]:
         key = self.normalize_session_id(session_id)
         with self._lock:
             session = self._require(key)
             return session.stream_revision, session.stream_cancel
-
-    def delete(self, session_id: object) -> bool:
-        key = self.normalize_session_id(session_id)
-        with self._lock:
-            session = self._sessions.pop(key, None)
-            if session is None:
-                return False
-            session.stream_cancel.set()
-            return True
 
     def _touch(self, session: PlaybackSession, *, reconnect: bool) -> None:
         session.revision += 1

@@ -8,6 +8,7 @@
     <title>{{ page_title }}</title>
     <link rel="stylesheet" href="/static/css/header.css?v=37.76">
     <link rel="stylesheet" href="/static/css/main.css?v=38.19">
+    <link rel="stylesheet" href="/static/css/note-markdown.css?v=38.46">
     <script src="/static/js/resilient-fetch.js"></script>
     <link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
     <script src="/static/js/notice.js?v=20261106-session-notice"></script>
@@ -93,6 +94,29 @@
 
                         <div class="workspace">
                             <div id="contentInput" contenteditable="true" role="textbox" aria-label="Текст записки" aria-multiline="true" data-placeholder="Текст записки" spellcheck="false"></div>
+                            <div id="markdownEditor" hidden>
+                                <div class="markdown-toolbar">
+                                    <div class="markdown-tools" role="toolbar" aria-label="Форматирование Markdown">
+                                        <button class="ui-button" type="button" data-md="heading" title="Заголовок" aria-label="Заголовок">H</button>
+                                        <button class="ui-button" type="button" data-md="bold" title="Жирный" aria-label="Жирный"><strong>B</strong></button>
+                                        <button class="ui-button" type="button" data-md="italic" title="Курсив" aria-label="Курсив"><em>I</em></button>
+                                        <button class="ui-button" type="button" data-md="strike" title="Зачёркнутый" aria-label="Зачёркнутый"><s>S</s></button>
+                                        <button class="ui-button" type="button" data-md="bullet" title="Список" aria-label="Список">•</button>
+                                        <button class="ui-button" type="button" data-md="ordered" title="Нумерованный список" aria-label="Нумерованный список">1.</button>
+                                        <button class="ui-button" type="button" data-md="task" title="Чекбокс" aria-label="Чекбокс">☐</button>
+                                        <button class="ui-button" type="button" data-md="quote" title="Цитата" aria-label="Цитата">❝</button>
+                                        <button class="ui-button" type="button" data-md="code" title="Блок кода" aria-label="Блок кода">&lt;/&gt;</button>
+                                        <button class="ui-button" type="button" data-md="link">ССЫЛКА</button>
+                                        <button class="ui-button" type="button" id="markdownAddTable">+ ТАБЛИЦА</button>
+                                    </div>
+                                    <div class="markdown-modes" aria-label="Режим редактора">
+                                        <button class="ui-button" type="button" data-md-mode="source" aria-pressed="false">MARKDOWN</button>
+                                        <button class="ui-button" type="button" data-md-mode="preview" aria-pressed="true">ПРОСМОТР</button>
+                                    </div>
+                                </div>
+                                <textarea id="markdownSource" aria-label="Исходный текст Markdown" spellcheck="false" placeholder="Текст записки" hidden></textarea>
+                                <div id="markdownPreview" aria-label="Просмотр Markdown"></div>
+                            </div>
                         </div>
 
                         <div id="linkEditor" class="link-editor" hidden>
@@ -122,7 +146,23 @@
     </div>
 
     
+    <dialog id="gridDialog" aria-labelledby="gridTitle">
+        <div class="dialog-heading"><h2 id="gridTitle">ТАБЛИЦА</h2><button class="ui-button dialog-close" type="button" id="gridClose" aria-label="Закрыть">×</button></div>
+        <div class="grid-editor-bar">
+            <button type="button" class="ui-button" data-grid-action="row-add">+ СТРОКА</button>
+            <button type="button" class="ui-button" data-grid-action="col-add">+ СТОЛБЕЦ</button>
+            <button type="button" class="ui-button" data-grid-action="row-remove">− СТРОКА</button>
+            <button type="button" class="ui-button" data-grid-action="col-remove">− СТОЛБЕЦ</button>
+            <button type="button" class="ui-button grid-task-button" id="gridTask" title="Вставить чекбокс в ячейку" aria-label="Вставить чекбокс в ячейку">☐</button>
+            <output id="gridPosition" aria-label="Выбранная ячейка"></output>
+        </div>
+        <div class="grid-editor-scroll"><table id="gridEditor" aria-label="Редактирование ячеек"></table></div>
+        <div class="grid-editor-footer"><button class="ui-button" type="button" id="gridApply">ПРИМЕНИТЬ</button></div>
+    </dialog>
     <script src="/static/js/service-auth.js?v=20261106-notice-ui"></script>
-    <script src="/static/js/main.js?v=37.97"></script>
+    <script src="/static/js/vendor/markdown-it.min.js"></script>
+    <script src="/static/js/note-grid.js?v=38.46"></script>
+    <script src="/static/js/note-markdown.js?v=38.46"></script>
+    <script src="/static/js/main.js?v=38.46"></script>
 </body>
 </html>

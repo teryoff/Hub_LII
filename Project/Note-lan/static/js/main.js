@@ -784,6 +784,7 @@ function deserializeContent(value) {
 }
 
 function serializeContent() {
+    if (contentInput.hidden) return window.NoteMarkdown.serialize();
     return RICH_CONTENT_PREFIX + sanitizeRichHtml(
         contentInput.innerHTML
     );
@@ -1270,13 +1271,19 @@ function showEditor(note) {
 
     titleInput.value = note.title || "Без названия";
     updateEditorNoteTitle();
-    contentInput.innerHTML = deserializeContent(
-        note.content
-    );
+    const markdown = !String(note.content || '').startsWith(RICH_CONTENT_PREFIX);
+    contentInput.hidden = markdown;
+    if (markdown) {
+        contentInput.replaceChildren();
+        window.NoteMarkdown.setDocument(String(note.content || ''), `${note.owner_id}/${note.id}`, canEditNote(), () => setDirty(true));
+    } else {
+        window.NoteMarkdown.hide();
+        contentInput.innerHTML = deserializeContent(note.content);
+    }
     titleInput.readOnly = !canEditNote();
     contentInput.contentEditable = String(canEditNote());
     contentInput.setAttribute("aria-readonly", String(!canEditNote()));
-    document.querySelector(".editor-actions").hidden = !canEditNote();
+    document.querySelector(".editor-actions").hidden = markdown || !canEditNote();
     linkEditor.hidden = true;
     savedEditorRange = linkSelection = colorSelection = null;
     for (const button of [saveBtn, deleteBtn, shareBtn]) button.disabled = !canEditNote();
@@ -1290,6 +1297,7 @@ function showEditor(note) {
 function hideEditor() {
     noteRequest += 1;
     currentNote = null;
+    window.NoteMarkdown.hide();
     dirty = false;
     titleInput.value = "";
     setNoteCrumb("");
@@ -1458,7 +1466,7 @@ async function createNote() {
             },
             body:JSON.stringify({
                 title:"Новая записка",
-                content:RICH_CONTENT_PREFIX
+                content:window.NoteMarkdown.prefix
             })
         }
     );

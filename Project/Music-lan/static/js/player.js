@@ -2572,7 +2572,7 @@ function publishTrackLike(file,liked){
 
 async function refreshMarkedQueue(){
     if(likesMode){
-        const response = await fetch("/likes",{cache:"no-store"});
+        const response = await fetch("/api/likes",{cache:"no-store"});
         if(!response.ok) throw new Error(`HTTP ${response.status}`);
         const records = queuePolicy.likedRecords(await response.json());
         registerPlaybackTrackRecords(records);

@@ -124,7 +124,10 @@ def client_payload():
     for hostname, client_config in config["clients"].items():
         metrics = dict(live_clients.pop(hostname, {}))
         metrics["display_name"] = client_config["name"] or hostname
-        metrics["wake_available"] = bool(agent_mac(client_config.get("agent_mac")))
+        mac = agent_mac(client_config.get("agent_mac"))
+        metrics["wake_available"] = bool(mac)
+        if mac:
+            metrics["mac"] = mac
         payload[hostname] = metrics
 
     for hostname, metrics in live_clients.items():

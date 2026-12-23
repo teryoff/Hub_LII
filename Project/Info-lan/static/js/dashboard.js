@@ -32,6 +32,7 @@
     let serverReachable = false;
     let serverMetrics = null;
     let wakingClient = false;
+    const wakeClients = new Map();
 
     function escapeHtml(value) {
         return String(value ?? "")
@@ -110,6 +111,18 @@
         if (age < ONLINE_TTL_SECONDS) return "online";
         if (age < AFK_TTL_SECONDS) return "afk";
         return "offline";
+    }
+
+    function macKey(mac) {
+        const key = String(mac ?? "").trim().replace(/[:-]/g, "").toUpperCase();
+        return /^[0-9A-F]{12}$/.test(key) ? key : "";
+    }
+
+    function updateWakeStates() {
+        for (const card of wakeElement.querySelectorAll('.wake-device[data-mac]')) {
+            const state = wakeClients.get(card.dataset.mac)?.state || '';
+            if (card.dataset.clientState !== state) card.dataset.clientState = state;
+        }
     }
 
     function renderDisks(disks, hostname) {
@@ -227,6 +240,7 @@
                 });
             });
             const cards = new Map(Array.from(nodesElement.querySelectorAll('[data-hostname]'), node => [node.dataset.hostname, node]));
+            wakeClients.clear();
             window.InfoTelemetry.prune(entries.map(([hostname]) => hostname));
             if (!entries.length) nodesElement.replaceChildren();
             else {
@@ -234,8 +248,14 @@
                 entries.forEach(([hostname, metrics], index) => {
                     let card = cards.get(hostname);
                     const state = clientState(hostname, metrics);
-                    if (String(hostname).toUpperCase() === 'SERVER') serverMetrics = metrics;
-                    const showDiskUsageGraph = String(hostname).toUpperCase() !== 'SERVER' || metrics.disk_usage_graph === true;
+                    const isServer = hostname.toUpperCase() === 'SERVER';
+                    if (isServer) serverMetrics = metrics;
+                    const mac = isServer ? '' : macKey(metrics.mac);
+                    const timestamp = number(metrics.timestamp);
+                    if (mac && timestamp >= (wakeClients.get(mac)?.timestamp ?? 0)) {
+                        wakeClients.set(mac, {state, timestamp});
+                    }
+                    const showDiskUsageGraph = !isServer || metrics.disk_usage_graph === true;
                     if (!card || card.dataset.stamp !== String(number(metrics.timestamp)) || !card.classList.contains(state) || card.dataset.displayName !== (metrics.display_name || hostname) || card.dataset.diskUsageGraph !== String(showDiskUsageGraph) || card.dataset.wakeAvailable !== String(metrics.wake_available === true)) {
                         const template = document.createElement('template');
                         template.innerHTML = renderClient(hostname, metrics, Boolean(card?.querySelector('.core-performance[open]')));
@@ -248,6 +268,7 @@
                 });
                 for (const card of cards.values()) card.remove();
             }
+            updateWakeStates();
             ProjectNotice.clear('info-clients');
             window.InfoDisks.updateClients(clients);
             window.InfoNavigation.refresh('clients');
@@ -283,7 +304,7 @@
             const devices = await response.json();
             ProjectNotice.clear('info-wake');
             wakeElement.innerHTML = devices.length
-                ? devices.map((device) => `<article class="wake-device" data-search="${escapeHtml([device.name,device.ip,device.mac].filter(Boolean).join(' '))}">
+                ? devices.map((device) => `<article class="wake-device" data-mac="${macKey(device.mac)}" data-search="${escapeHtml([device.name,device.ip,device.mac].filter(Boolean).join(' '))}">
                     <div class="wake-device-head">
                         <span class="wake-device-icon"><img src="/static/icons/icon/client.png" alt="" draggable="false"></span>
                         <h2 class="wake-device-name">${escapeHtml(device.name || "Без имени")}</h2>
@@ -303,6 +324,7 @@
                     </div>
                 </article>`).join("")
                 : '';
+            updateWakeStates();
             window.InfoNavigation.refresh('wake');
         } catch (error) {
             window.InfoNavigation.refresh('wake');

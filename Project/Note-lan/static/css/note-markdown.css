@@ -1,0 +1,74 @@
+#markdownEditor[hidden], #markdownEditor [hidden], #contentInput[hidden], .editor-actions[hidden] {display:none!important}
+#markdownEditor {display:flex;flex-direction:column;min-height:0;gap:12px;color-scheme:dark}
+.markdown-toolbar,.markdown-tools,.markdown-modes {display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.markdown-toolbar {flex:none;min-width:0;overflow-x:auto;scrollbar-width:none}
+.markdown-modes {margin-left:auto}
+.markdown-toolbar > *, .markdown-toolbar .ui-button,.grid-editor-bar .ui-button {flex:none}
+.markdown-toolbar .ui-button,.markdown-edit-table,.grid-editor-bar .ui-button {height:28px;min-height:28px;padding:0 10px}
+.markdown-toolbar .ui-button,.markdown-edit-table,#gridDialog .ui-button {--button-hover-transform:none}
+:is(.markdown-toolbar .ui-button,.markdown-edit-table,#gridDialog .ui-button):active:not(:disabled) {transform:none}
+:is(.markdown-toolbar .ui-button,.markdown-edit-table,#gridDialog .ui-button):focus-visible {outline:1px solid #fc0;outline-offset:-2px}
+.markdown-toolbar [data-md] {min-width:28px;color:#dedede}
+.markdown-toolbar [aria-pressed="true"] {border-color:var(--accent,#fc0);color:#fc0}
+#markdownSource,#markdownPreview {width:100%;min-height:0;flex:1;overflow:auto;background:#1c1c1c;border:1px solid rgba(255,255,255,.09);border-radius:6px;padding:18px;color:#eee;font:14px/1.6 "Segoe UI",sans-serif;scrollbar-width:none}
+#markdownSource {resize:none;font:14px/1.6 Consolas,monospace;tab-size:4;outline:none}
+#markdownSource:focus {border-color:#666}
+#markdownPreview {overflow-wrap:anywhere}
+#markdownPreview.is-empty {color:#777}
+#markdownPreview > :first-child {margin-top:0}
+#markdownPreview :is(h1,h2,h3,h4,h5,h6) {line-height:1.28;margin:20px 0 8px}
+#markdownPreview h1 {font-size:26px}
+#markdownPreview h2 {font-size:20px}
+#markdownPreview h3 {font-size:16px}
+#markdownPreview p {margin:8px 0}
+#markdownPreview :is(ul,ol) {padding-left:24px;margin:8px 0}
+#markdownPreview li[data-task-line] {list-style:none}
+#markdownPreview input[type="checkbox"] {margin:0 8px 0 0;accent-color:#fc0;vertical-align:-2px}
+#markdownPreview td input[type="checkbox"],#markdownPreview th input[type="checkbox"] {margin:0 4px;cursor:pointer}
+#markdownPreview a {color:#ffcf40}
+#markdownPreview img {max-width:100%;height:auto}
+#markdownPreview blockquote {margin:12px 0;padding:2px 12px;color:#bbb;border-left:3px solid #676767;background:#222}
+#markdownPreview pre {margin:12px 0;padding:12px;overflow:auto;background:#151515;border-radius:6px}
+#markdownPreview code {font-family:Consolas,monospace;background:#151515}
+#markdownPreview :not(pre)>code {padding:2px 4px;border-radius:3px}
+#markdownPreview hr {height:1px;border:0;background:#3a3a3a;margin:20px 0}
+.markdown-edit-table {margin:8px 0}
+.markdown-table {max-width:100%;overflow:auto;scrollbar-width:thin}
+.markdown-table table {border-collapse:collapse;min-width:min(100%,520px);font-size:13px}
+.markdown-table :is(th,td) {border:1px solid #3a3a3a;padding:8px 12px;min-width:110px;text-align:left;overflow-wrap:normal}
+.markdown-table th {background:#292929;color:#fff}
+.markdown-table tbody tr:nth-child(even) {background:#222}
+#gridDialog {position:fixed;inset:0;margin:auto;width:min(920px,calc(100% - 24px));max-width:100%;max-height:calc(100dvh - 24px);padding:0;border:1px solid #454545;border-radius:8px;background:#222;color:#eee;color-scheme:dark;overflow:hidden}
+#gridDialog[open] {display:flex;flex-direction:column}
+#gridDialog::backdrop {background:#000b}
+#gridDialog .dialog-heading {flex:none}
+.grid-editor-bar,.grid-editor-footer {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 16px;flex:none}
+.grid-editor-bar {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.grid-editor-bar .grid-task-button {width:28px;padding:0;font-size:15px}
+.grid-editor-footer {justify-content:flex-end;border-top:1px solid #393939}
+#gridPosition {flex:none;margin-left:auto;font:12px Consolas,monospace;color:#aaa}
+.grid-editor-scroll {isolation:isolate;overflow:auto;margin:0 16px 16px;scrollbar-width:thin}
+#gridEditor {border-collapse:separate;border-spacing:0;border-top:1px solid #3b3b3b;width:max(100%,calc(36px + var(--grid-columns,1) * 112px));table-layout:fixed}
+#gridEditor :is(th,td) {border-right:1px solid #3b3b3b;border-bottom:1px solid #3b3b3b;padding:0}
+#gridEditor th {height:28px;background:#292929;color:#aaa;font:12px Consolas,monospace;text-align:center}
+#gridEditor col.grid-row-index {width:36px}
+#gridEditor thead th {position:sticky;top:0;z-index:2}
+#gridEditor tbody th,#gridEditor thead th:first-child {position:sticky;left:0;z-index:1;border-left:1px solid #3b3b3b}
+#gridEditor thead th:first-child {z-index:3}
+#gridEditor tbody tr:first-child td {background:#2b2b2b}
+#gridEditor input {display:block;width:100%;min-width:112px;height:32px;padding:0 8px;border:0;background:transparent;color:#eee;font:13px "Segoe UI",sans-serif;outline:none}
+#gridEditor tbody tr:first-child input {font-weight:700}
+#gridEditor td.grid-selected {background:#34301d!important}
+#gridEditor input:focus {outline:1px solid #ffcc00;outline-offset:-1px}
+@media(max-width:700px){
+    .markdown-toolbar,.markdown-tools,.markdown-modes {gap:4px}
+    .markdown-toolbar .ui-button {padding-inline:7px}
+    .markdown-modes {order:-1;margin-left:0}
+    #markdownAddTable {order:-1}
+    #markdownSource,#markdownPreview {padding:12px}
+    #gridDialog {inset:auto 0 0;margin:0 auto;width:100%;max-height:calc(100dvh - 16px);border-radius:8px 8px 0 0}
+    .grid-editor-scroll {margin:0 10px 12px}
+    .grid-editor-bar,.grid-editor-footer {padding:10px}
+    .grid-editor-bar {gap:4px}
+    .grid-editor-bar .ui-button:not(.grid-task-button) {padding-inline:6px}
+}

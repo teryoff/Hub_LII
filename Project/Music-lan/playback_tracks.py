@@ -50,14 +50,3 @@ class TrackCatalogResolver:
         if path is None:
             return None
         return record, path
-
-    @staticmethod
-    def public_record(record: dict) -> dict:
-        return {
-            "track_id": str(record.get("track_id") or ""),
-            "name": str(record.get("name") or ""),
-            "folder": str(record.get("folder") or ""),
-            "duration": max(0.0, float(record.get("duration") or 0)),
-            "file_size": max(0, int(record.get("file_size") or 0)),
-            "metadata": dict(record.get('metadata') or {}),
-        }

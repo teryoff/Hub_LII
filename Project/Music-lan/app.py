@@ -191,13 +191,7 @@ def default_cover_path():
     return Path(app.static_folder) / MUSIC_PLACEHOLDER
 
 
-app.register_blueprint(
-    create_track_playback_blueprint(
-        PLAYBACK_TRACK_RESOLVER,
-        ARTWORK_STORE.read_track,
-        default_cover_path(),
-    )
-)
+app.register_blueprint(create_track_playback_blueprint(PLAYBACK_TRACK_RESOLVER))
 PLAYBACK_SESSION_MANAGER = PlaybackSessionManager(
     CATALOG_DATABASE.existing_track_ids,
     CATALOG_DATABASE,
@@ -741,16 +735,12 @@ def api_track_artwork():
     file_path = resolve_track_path(MUSIC_FOLDER, request.args.get("track", ""))
 
     if file_path is None:
-        if request.args.get("source_only") == "1":
-            return "", 204
         return default_track_artwork_response(
             "fallback-file-not-found"
         )
 
     artwork = ARTWORK_STORE.read_track(file_path)
     if artwork is None:
-        if request.args.get("source_only") == "1":
-            return "", 204
         return default_track_artwork_response(
             "fallback-no-apic"
         )
@@ -768,8 +758,6 @@ def api_track_artwork():
 def api_playlist_icon():
     artwork=ARTWORK_STORE.read_folder(request.args.get('folder',''))
     if artwork is None:
-        if request.args.get("source_only") == "1":
-            return "", 204
         return send_file(default_playlist_icon_path(),conditional=True,max_age=300)
     data,mime,etag=artwork
     response=Response(data,mimetype=mime)
@@ -1090,19 +1078,8 @@ def unlike():
         {"ok": True}
     )
 
-@app.route("/likes")
-def likes():
-    tracks = liked_track_records()
-    return jsonify({
-        "track_ids": [track["track_id"] for track in tracks],
-        "tracks": tracks,
-    })
-
-
 @app.route("/api/likes")
 def api_likes():
-    if request.args.get("ids_only") == "1":
-        return jsonify(track_ids=list(LIKES_STORE.track_ids()))
     tracks = liked_track_records()
     return jsonify({
         "track_ids": [track["track_id"] for track in tracks],
@@ -1111,11 +1088,8 @@ def api_likes():
     })
 
 
-@app.route("/api/likes/shortcuts", methods=["GET", "POST"])
+@app.post("/api/likes/shortcuts")
 def api_like_shortcuts():
-    if request.method == "GET":
-        return jsonify(LIKES_STORE.shortcuts())
-
     payload = request.get_json(silent=True) or {}
     if not isinstance(payload, dict):
         abort(400)

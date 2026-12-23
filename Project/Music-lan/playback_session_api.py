@@ -26,7 +26,7 @@ def create_playback_session_blueprint(
 
     @blueprint.route(
         "/api/playback/sessions/<session_id>",
-        methods=["GET", "PUT", "DELETE"],
+        methods=["GET", "PUT"],
     )
     def playback_session(session_id: str):
         try:
@@ -35,11 +35,6 @@ def create_playback_session_blueprint(
                 if connect_ticket:
                     payload["connect_ticket"] = connect_ticket(g.account["user_id"], payload["session_id"])
                 return jsonify(payload)
-            if request.method == "DELETE":
-                if not manager.delete(session_id):
-                    raise PlaybackSessionNotFound("session_not_found")
-                return jsonify({"deleted": True})
-
             payload = request.get_json(silent=True) or {}
             if not isinstance(payload, dict):
                 raise PlaybackSessionError("invalid_payload")
@@ -91,13 +86,6 @@ def create_playback_session_blueprint(
                 is_playing=payload.get("is_playing"),
                 expected_revision=payload.get("expected_revision"),
             ))
-        except PlaybackSessionError as error:
-            return error_response(error)
-
-    @blueprint.get("/api/playback/state/<profile_id>")
-    def playback_saved_state(profile_id: str):
-        try:
-            return jsonify(manager.restored_state(profile_id))
         except PlaybackSessionError as error:
             return error_response(error)
 

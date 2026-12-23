@@ -56,6 +56,7 @@ install_flask_action_logging(app, SERVICE_ID)
 
 NOTELAN_CONFIG_NAME = "notelan"
 RICH_CONTENT_PREFIX = "<!--NOTELAN_RICH_V1-->"
+MARKDOWN_CONTENT_PREFIX = "<!--NOTELAN_MARKDOWN_V1-->\n"
 
 
 def now_text():
@@ -125,7 +126,7 @@ def note_plain_text(content):
 
     value = str(
         content or ""
-    )
+    ).removeprefix(MARKDOWN_CONTENT_PREFIX)
 
     if not value.startswith(
         RICH_CONTENT_PREFIX
