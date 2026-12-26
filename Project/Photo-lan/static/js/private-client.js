@@ -34,7 +34,7 @@ window.PhotoPrivate=(()=>{
         if(redraw)await refresh();
     }
     function lockAll(){for(const [id,row] of known)if(row.unlocked)lock(id);}
-    async function enrich(data,{append=false,focus='',globalSearch=false}={}){
+    async function enrich(data,{append=false,focus='',globalSearch=false,order={}}={}){
         if(globalSearch&&((data.private_albums||[]).some(album=>album.unlocked||album.id===state.searchOrigin?.album)))state.searchPrivate=true;
         limits=data.limits||limits;const previous=new Map(known);known.clear();for(const album of data.private_albums||[])known.set(album.id,album);
         for(const [id,row] of previous)if(row.unlocked&&!known.get(id)?.unlocked){PhotoPrivateUI.scrub(id);if(globalSearch&&append)data.reset_page=true;}
@@ -44,7 +44,7 @@ window.PhotoPrivate=(()=>{
         if(!globalSearch&&known.has(state.album)){
             if(!known.get(state.album).unlocked){data.photos=[];data.favorites=[];data.total=0;data.offset=0;data.has_more=false;data.counts={...data.counts,photos:0,favorites:0,recent:0,trash:0};}
             else{
-                const result=await json('/api/private/'+state.album+'/search',{view:state.view,q:state.query,offset:append?offset:0,focus});
+                const result=await json('/api/private/'+state.album+'/search',{view:state.view,q:state.query,offset:append?offset:0,focus,...order});
                 data={...data,...result,counts:{...data.counts,...result.counts}};
             }
         }
@@ -58,7 +58,8 @@ window.PhotoPrivate=(()=>{
         try{info=await PhotoPrivateMedia.inspect(file,limits.preview_size);}
         catch(error){throw Object.assign(Error(error.message),{status:415});}
         const preview=info.preview;
-        const data={name:file.name,bytes:file.size,mime:info.mime,media_type:info.media_type,width:info.width,height:info.height,audio:info.audio,taken:new Date(file.lastModified||Date.now()).toISOString(),preview_bytes:preview.size};
+        const modified=new Date(file.lastModified).toISOString();
+        const data={name:file.name,bytes:file.size,mime:info.mime,media_type:info.media_type,width:info.width,height:info.height,audio:info.audio,taken:info.taken||modified,modified,preview_bytes:preview.size};
         const upload=(await json('/api/private/'+id+'/uploads',data)).id,base=`/api/private/${id}/uploads/${upload}`;let finished=false;
         try{
             for(const [kind,blob] of [['source',file],['preview',preview]])for(let i=0;i<Math.max(1,Math.ceil(blob.size/(8*1024**2)));i++){

@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><title>{{ page_title }}</title>
 <link rel="stylesheet" href="/static/css/main.css?v=38.26"><link rel="stylesheet" href="/static/css/notice.css?v=20261118-fonts">
 <link rel="icon" href="/favicon.ico?v=20261103-photo" type="image/x-icon">
-<link rel="stylesheet" href="/static/css/visual.css?v=38.49">
+<link rel="stylesheet" href="/static/css/visual.css?v=38.50">
 <link rel="stylesheet" href="/static/css/duplicates.css?v=20261118-fonts">
 <script src="/static/js/resilient-fetch.js"></script><script src="/static/js/service-auth.js?v=20261106-notice-ui"></script><script src="/static/js/notice.js?v=20261106-session-notice"></script>
 <script defer src="/static/js/photo-clipboard.js?v=20261102"></script>
@@ -9,12 +9,12 @@
 <script defer src="/static/js/photo-parallax.js?v=20261104"></script>
 <script defer src="/static/js/photo-album-order.js?v=20261103"></script>
 <script defer src="/static/js/photo-transfer-indicator.js?v=38.6"></script>
-<script defer src="/static/js/photo-media.js?v=20261103-dead-cleanup"></script><script defer src="/static/js/private-media.js?v=20261119-audio-placeholder-path"></script><script defer src="/static/js/private-client.js?v=38.48"></script><script defer src="/static/js/private-ui.js?v=38.26"></script>
+<script defer src="/static/js/photo-media.js?v=20261103-dead-cleanup"></script><script defer src="/static/js/private-media.js?v=38.50"></script><script defer src="/static/js/private-client.js?v=38.50"></script><script defer src="/static/js/private-ui.js?v=38.26"></script>
 <script defer src="/static/js/photo-video.js?v=20261101-offdom"></script><script defer src="/static/js/photo-audio.js?v=20261103-dead-cleanup"></script><script defer src="/static/js/photo-art.js?v=20261127-sequential-cards"></script><script defer src="/static/js/photo-navigation.js?v=37.89"></script><script defer src="/static/js/photo-controls.js?v=20261103-compact-seek"></script><script defer src="/static/js/photo-zoom.js?v=20261103-sort-natural-size"></script><script defer src="/static/js/photo-gestures.js?v=20261103-pan-pinch"></script>
 <script defer src="/static/js/photo-duplicates.js?v=20261104"></script>
 <script defer src="/static/js/photo-cover-queue.js?v=37.87"></script>
 {% if can_download is defined and not can_download %}<style>#viewerDownload{display:none!important}</style>{% endif %}
-<script defer src="/static/js/photo-albums.js?v=38.2"></script><script defer src="/static/js/app.js?v=38.49"></script><style>::selection { background-color: #ffcc00; color: #222; }</style></head><body data-service="photolan" data-cover-limit="{{ cover_limit }}" data-account-id="{{ g.account.user_id }}" data-photo-upload="{{ can_upload|default(true)|tojson }}" data-photo-create-album="{{ can_create_album|default(true)|tojson }}" data-photo-view-shared="{{ can_view_shared|default(true)|tojson }}" data-photo-rights='{{ photo_rights|default({})|tojson }}'>
+<script defer src="/static/js/photo-albums.js?v=38.2"></script><script defer src="/static/js/app.js?v=38.50"></script><style>::selection { background-color: #ffcc00; color: #222; }</style></head><body data-service="photolan" data-cover-limit="{{ cover_limit }}" data-account-id="{{ g.account.user_id }}" data-photo-upload="{{ can_upload|default(true)|tojson }}" data-photo-create-album="{{ can_create_album|default(true)|tojson }}" data-photo-view-shared="{{ can_view_shared|default(true)|tojson }}" data-photo-rights='{{ photo_rights|default({})|tojson }}'>
 <header class="project-header"><button title="Открыть меню" class="ui-button icon-button mobile-menu" aria-label="Открыть меню" id="menuToggle"></button><nav id="breadcrumbNav" class="breadcrumb-nav" aria-label="Навигация"><span>Hub_LII</span><span class="sep">›</span><a href="{{ hub_url() }}" id="hubLink">Hub</a><span class="sep">›</span><a href="/" id="homeLink" class="current">PHOTOLAN</a><span id="crumbExtra" hidden></span></nav></header>
 <div class="sidebar-scrim" id="sidebarScrim"></div><div class="shell"><aside class="sidebar" id="sidebar"><div class="photo-nav-heading"><h2>МЕДИАТЕКА</h2></div><nav class="nav-list" id="mainNav" aria-label="Медиатека"></nav><div class="photo-nav-heading photo-nav-albums"><h2>АЛЬБОМЫ</h2><button class="ui-button" id="sidebarCreate" title="Создать альбом" aria-label="Создать альбом"{% if can_create_album is defined and not can_create_album %} hidden{% endif %}>+</button></div><nav class="nav-list album-nav" id="albumNav" aria-label="Альбомы"></nav>
 <div class="photo-nav-heading photo-nav-albums" id="foreignAlbumsHeading" hidden><h2>ЧУЖИЕ</h2></div><nav class="nav-list album-nav" id="foreignAlbumNav" aria-label="Чужие альбомы" hidden></nav>
@@ -30,6 +30,20 @@
     <button title="Удалить выбранное навсегда" class="ui-button danger" id="selectionPurge" hidden>УДАЛИТЬ НАВСЕГДА</button>
 </div>
 <div class="toolbar-album-actions">
+    <div id="albumSort" role="group" aria-label="Сортировка альбома" hidden>
+        {% for key, label, icon in [
+            ('taken', 'По дате съёмки (EXIF)', 'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0'),
+            ('modified', 'По дате изменения файла', 'M4 16 16 4l4 4L8 20H4z M13 7l4 4 M12 20h9'),
+            ('added', 'По дате загрузки', 'M3 5h18v16H3z M7 3v4 M17 3v4 M3 9h18 M12 18v-6m-3 3 3-3 3 3'),
+            ('name', 'По имени файла', 'M2 19 8 5l6 14 M4 14h8 M19 5v14m-3-3 3 3 3-3'),
+            ('bytes', 'По размеру файла', 'M4 20v-5h3v5z M10 20V10h3v10z M16 20V4h3v16z'),
+            ('type', 'По типу файла', 'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v6H3z M14 15h7v6h-7z')
+        ] %}
+        <button type="button" class="ui-button icon-button" data-sort="{{ key }}" title="{{ label }}" aria-label="{{ label }}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon }}"/></svg></button>
+        {% endfor %}
+        <button type="button" class="ui-button icon-button" data-direction="asc" title="По возрастанию" aria-label="По возрастанию" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-6 6 6-6 6 6"/></svg></button>
+        <button type="button" class="ui-button icon-button" data-direction="desc" title="По убыванию" aria-label="По убыванию" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></button>
+    </div>
     <button title="Открыть настройки альбома" aria-label="Открыть настройки альбома" class="ui-button icon-button" id="albumSettings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-5 0v6"/></svg></button>
 </div>
 <button title="Очистить корзину" aria-label="Очистить корзину" class="ui-button danger icon-button" id="trashClear" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button><button title="Добавить файлы" aria-label="Добавить файлы" class="ui-button upload" id="uploadButton"{% if can_upload is defined and not can_upload %} hidden{% endif %}></button></div></div>

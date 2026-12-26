@@ -5,6 +5,7 @@ from account_auth import resolve_session,can_access_service
 from account_access_rules import action_allowed
 from audit_logging import log_event
 from photo_paths import PhotoError
+from photo_order import parse_file_order
 from photo_permissions import require_action, require_trash_action
 from private_crypto import CHUNK,wipe
 from private_store import PrivateStore
@@ -56,13 +57,15 @@ def install(app,store):
     def catalog(album):
         view=request.args.get('view','photos');offset=request.args.get('offset',0,type=int)
         if view not in ('photos','albums','favorites','recent','trash') or offset is None or offset<0:raise PhotoError('Неизвестный раздел')
-        return jsonify(vault.catalog(g.account,session(),album,view,request.args.get('q','')[:200],offset,request.args.get('focus','')))
+        return jsonify(vault.catalog(g.account,session(),album,view,request.args.get('q','')[:200],offset,
+                                     request.args.get('focus',''),order=parse_file_order(request.args)))
 
     @bp.post('/api/private/<album>/search')
     def search(album):
         data=body();view=data.get('view','photos');offset=data.get('offset',0)
         if view not in ('photos','albums','favorites','recent','trash') or type(offset) is not int or offset<0 or not isinstance(data.get('q',''),str):raise PhotoError('Некорректный поиск')
-        return jsonify(vault.catalog(g.account,session(),album,view,data.get('q','')[:200],offset,data.get('focus','')))
+        return jsonify(vault.catalog(g.account,session(),album,view,data.get('q','')[:200],offset,
+                                     data.get('focus',''),order=parse_file_order(data)))
 
     @bp.post('/api/private/<album>/uploads')
     def begin(album):return jsonify(id=vault.begin(g.account,session(),album,body())),201

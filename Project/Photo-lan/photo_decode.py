@@ -15,6 +15,14 @@ def dimensions(width, height):
         raise ValueError('Image dimensions exceed limit')
 
 
+def capture_date(source):
+    try:
+        exif = source.getexif()
+        return exif.get(36867) or exif.get_ifd(34665).get(36867)
+    except (ValueError, KeyError, TypeError, OSError, SyntaxError):
+        return None
+
+
 def decode(path, extension, size):
     taken = None
     if extension in RAW_EXTENSIONS:
@@ -74,7 +82,7 @@ def decode(path, extension, size):
             if source.format not in IMAGE_FORMATS: raise ValueError('Unsupported image')
             dimensions(source.width, source.height)
             fmt = source.format
-            exif = source.getexif(); taken = exif.get(36867) or exif.get(306)
+            taken = capture_date(source)
             image = ImageOps.exif_transpose(source); image.load()
             width, height = image.size
     dimensions(width, height)

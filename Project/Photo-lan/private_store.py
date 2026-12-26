@@ -15,6 +15,7 @@ from private_crypto import (CHUNK,PROFILE,MAX_SQL,derive,descriptor,crypt_part,p
                             seal_sql,open_sql,encode,b64,unb64,wipe)
 from private_sessions import Grants
 from photo_search import search_terms, matches_search
+from photo_order import order_files
 from photo_recent import RECENT_SECONDS
 
 def identity(value):
@@ -188,14 +189,14 @@ class PrivateStore:
     @staticmethod
     def rows(db):return [json.loads(row[0]) for row in db.execute('SELECT data FROM files')]
 
-    def catalog(self,account,session,album,view='photos',query='',offset=0,focus='',*,limit=120):
+    def catalog(self,account,session,album,view='photos',query='',offset=0,focus='',*,limit=120,order=None):
         recent_after=time.time()-RECENT_SECONDS
         folder=self.folder(account,album);token=self.token(account,session,album)
         with self.grants.use(token) as secret,self.database(folder,album,secret) as db:
             label=db.execute('SELECT name FROM album').fetchone()[0]
             deleted=self.store.album_trash.deleted(folder)
             all_rows=self.rows(db);terms=search_terms(query);rows=[p for p in all_rows if (deleted or (p['state']=='trash')==(view=='trash')) and (view!='recent' or p['added']>=recent_after) and (view!='favorites' or p['liked']) and matches_search(p['name']+' '+label+' '+json.dumps(p.get('audio') or {},ensure_ascii=False),terms)]
-            rows.sort(key=lambda p:p['taken'] if view=='trash' else p['added'],reverse=True)
+            order_files(rows,order if view=='albums' else None,lambda p:p['taken'] if view=='trash' else p['added'])
             target=next((i for i,p in enumerate(rows) if p['id']==focus),None)
             if target is not None:offset=target//limit*limit
             public=[self.public(album,label,p) for p in rows[offset:offset+limit]]
@@ -231,8 +232,12 @@ class PrivateStore:
         if audio is not None and (not isinstance(audio,dict) or len(encode(audio))>65536):raise PhotoError('Некорректные метаданные аудио')
         try:taken=datetime.fromisoformat(taken).isoformat()
         except (ValueError,TypeError):taken=datetime.now().isoformat()
+        try:modified=datetime.fromisoformat(data.get('modified',taken)).isoformat()
+        except (ValueError,TypeError):raise PhotoError('Некорректная дата изменения файла')
         source=descriptor(uuid.uuid4().hex,size,'file');preview=descriptor(uuid.uuid4().hex,preview_size,'preview');upload=uuid.uuid4().hex
-        row={'id':uuid.uuid4().hex,'name':filename,'bytes':size,'mime':mime,'media_type':kind,'audio':audio,'taken':taken,'added':time.time(),'width':width,'height':height,'state':'active','deleted':None,'liked':False,'source':source,'preview':preview}
+        row={'id':uuid.uuid4().hex,'name':filename,'bytes':size,'mime':mime,'media_type':kind,'audio':audio,
+             'taken':taken,'modified':modified,'added':time.time(),'width':width,'height':height,
+             'state':'active','deleted':None,'liked':False,'source':source,'preview':preview}
         with self.upload_lock,self.store.write():
             if sum(p['token']==token for p in self.uploads.values())>=4:raise PhotoError('Слишком много незавершённых загрузок',429)
             self.store.ensure_space(size+preview_size+(source['chunks']+preview['chunks'])*16+65536)

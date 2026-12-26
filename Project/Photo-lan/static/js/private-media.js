@@ -29,6 +29,35 @@ window.PhotoPrivateMedia=(()=>{
         if(kind==='video'){ctx.beginPath();ctx.moveTo(380,300);ctx.lineTo(670,480);ctx.lineTo(380,660);ctx.closePath();ctx.fill();}
         else{ctx.strokeRect(280,300,400,360);ctx.beginPath();ctx.moveTo(280,600);ctx.lineTo(430,450);ctx.lineTo(580,600);ctx.stroke();}
         return {preview:await blob(c),width:size,height:size};}
+    // В закрытом альбоме читаем дату из заголовка файла до шифрования.
+    async function captureDate(file){
+        const bytes=new Uint8Array(await file.slice(0,256*1024).arrayBuffer());
+        const header=new TextDecoder('latin1').decode(bytes);
+        const start=header.search(/II\x2a\x00|MM\x00\x2a/);
+        if(start<0)return null;
+        const data=new DataView(bytes.buffer,start),little=bytes[start]===73;
+        const short=at=>data.getUint16(at,little),long=at=>data.getUint32(at,little);
+        function field(directory,tag){
+            const count=short(directory);
+            for(let i=0;i<count;i++){
+                const entry=directory+2+12*i;
+                if(short(entry)===tag)return long(entry+8);
+            }
+            return 0;
+        }
+        try{
+            const root=long(4),exif=field(root,34665);
+            const offset=field(exif||root,36867);
+            if(!offset)return null;
+            const value=header.slice(start+offset,start+offset+19);
+            if(!/^\d{4}:\d{2}:\d{2} \d{2}:\d{2}:\d{2}$/.test(value))return null;
+            const date=value.slice(0,10).replaceAll(':','-')+'T'+value.slice(11);
+            return Number.isFinite(Date.parse(date))?date:null;
+        }catch(error){
+            if(error instanceof RangeError)return null;
+            throw error;
+        }
+    }
     async function inspect(file,previewSize=768){
         const size=Math.max(128,Math.min(2048,Math.round(Number(previewSize)||768)));
         const ext=file.name.split('.').pop().toLowerCase(),kind=file.type.startsWith('audio/')||audioExt.has(ext)?'audio':file.type.startsWith('video/')||videoExt.has(ext)?'video':'image';
@@ -52,7 +81,8 @@ window.PhotoPrivateMedia=(()=>{
                 const scale=Math.min(1,size/width,size/height),c=canvas(size);c.width=Math.max(1,Math.round(width*scale));c.height=Math.max(1,Math.round(height*scale));c.getContext('2d').drawImage(video,0,0,c.width,c.height);result={preview:await blob(c),width,height};
             }catch{}finally{video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}
         }
-        return {...result,audio,mime,media_type:kind};
+        const taken=kind==='image'?await captureDate(file):null;
+        return {...result,audio,mime,media_type:kind,taken};
     }
     return {inspect};
 })();

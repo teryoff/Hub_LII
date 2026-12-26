@@ -33,6 +33,13 @@
 }
 .toolbar-album-actions,.toolbar-selection{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
 .toolbar-album-actions:not(:has(> :not([hidden]))){display:none}
+@media(min-width:701px){
+ #albumSort:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ #albumSort .ui-button[aria-pressed="true"]{color:var(--yellow);border-color:var(--yellow)}
+ .toolbar:has(#albumSort:not([hidden])) h1{overflow:hidden;text-overflow:ellipsis}
+ .toolbar:has(#albumSort:not([hidden])) .toolbar-label{flex-shrink:1}
+}
+@media(max-width:700px){#albumSort{display:none}}
 :is(.toolbar-album-actions,.toolbar-selection) .icon-button,.toolbar #trashClear{width:28px;min-width:28px;height:28px;padding:0}
 :is(.toolbar-album-actions,.toolbar-selection) .icon-button svg,.toolbar #trashClear svg{width:14px;height:14px}
 .toolbar-selection strong{font-size:12px;font-weight:700;white-space:nowrap}

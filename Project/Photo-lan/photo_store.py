@@ -28,6 +28,7 @@ from photo_audio_store import AudioStore, save_audio
 from photo_disk import DiskSpaceCache, ensure_free
 from photo_storage import MediaRoot
 from photo_search import search_terms, matches_search
+from photo_order import order_files
 from audit_logging import log_event
 from photo_sort import SortStore
 from photo_recent import RECENT_SECONDS
@@ -200,7 +201,7 @@ class PhotoStore(AudioStore):
         limit = int(float(user.get('photo_quota_gb',0))*1024**3)
         return {'used_bytes':used,'limit_bytes':limit,'remaining_bytes':max(0,limit-used) if limit else None}
 
-    def catalog(self, account, *, view='photos', album_id='', query='', offset=0, limit=120, focus='', all_accessible=False):
+    def catalog(self, account, *, view='photos', album_id='', query='', offset=0, limit=120, focus='', all_accessible=False, order=None):
         recent_after = time.time() - RECENT_SECONDS
         preview_size=self.config()['preview_size']
         albums, foreign_albums, trashed_albums, photos, personal_photos, library_photos = [], [], [], [], [], []
@@ -225,7 +226,7 @@ class PhotoStore(AudioStore):
             for row in rows:
                 if row['kind'] != 'photo' or row['state']=='trash' and not rights['delete'] and not deleted:
                     continue
-                item = {key:row[key] for key in ('id','name','uploader','bytes','width','height','mime','taken','added','state','deleted')}
+                item = {key:row[key] for key in ('id','name','uploader','bytes','width','height','mime','taken','added','modified_ns','state','deleted')}
                 item.update(album_id=album['id'],album=album['name'],scope=album['scope'],permissions=rights,can_favorite=not foreign and not deleted,album_deleted=deleted,
                     media_type=media_type(row['mime']),audio=audio_rows.get(row['id']),
                     preview_url=f"/api/albums/{album['id']}/photos/{row['id']}/preview?v={row['modified_ns']}-{preview_size}",
@@ -242,7 +243,8 @@ class PhotoStore(AudioStore):
                     and (not album_id or p['album_id']==album_id)
                     and (view!='favorites' or p['can_favorite'] and p['id'] in prefs['favorites'])
                     and matches_search(p['name']+' '+p['album']+' '+p['taken']+' '+' '.join(str(v) for v in (p.get('audio') or {}).values()), terms)]
-        selected.sort(key=lambda p:p['taken'] if view=='trash' else p['added'],reverse=True)
+        order_files(selected, order if album_id and view=='albums' else None,
+                    lambda p:p['taken'] if view=='trash' else p['added'])
         if focus:
             if not re.fullmatch(r'[a-f0-9]{32}',focus):raise PhotoError('Некорректная ссылка на файл')
             index=next((i for i,p in enumerate(selected) if p['id']==focus),None)

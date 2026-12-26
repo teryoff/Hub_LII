@@ -13,6 +13,7 @@ from account_access_rules import action_allowed
 from service_links import install_service_links
 from audit_logging import install_flask_action_logging, log_event, log_service_started
 from photo_store import PhotoStore
+from photo_order import parse_file_order
 from photo_paths import PhotoError
 from photo_permissions import CREATE_RULES, page_rights, require_action, require_trash_action
 from photo_formats import IMAGE_EXTENSIONS, VIDEO_EXTENSIONS, AUDIO_EXTENSIONS
@@ -125,7 +126,9 @@ def create_app(store=None):
         if offset is None or limit is None or offset<0 or not 1<=limit<=400:raise PhotoError('Некорректная страница')
         private_albums=private.list(g.account,request.cookies.get('lan_hub_auth',''))
         closed=any(a['id']==request.args.get('album','') for a in private_albums)
-        data=store.catalog(g.account,view=view,album_id='' if closed else request.args.get('album',''),query='' if closed else request.args.get('q','')[:200],offset=offset,limit=limit,focus=request.args.get('focus',''))
+        data=store.catalog(g.account,view=view,album_id='' if closed else request.args.get('album',''),
+                           query='' if closed else request.args.get('q','')[:200],offset=offset,limit=limit,
+                           focus=request.args.get('focus',''),order=parse_file_order(request.args))
         data['private_albums']=private_albums
         sort=store.sort.model(g.account)
         if sort:data['albums'].append(sort);data['counts']['albums']+=1
@@ -143,7 +146,8 @@ def create_app(store=None):
         import re
         offset=request.args.get('offset',0,type=int);limit=request.args.get('limit',120,type=int);focus=request.args.get('focus','')
         if offset is None or offset<0 or limit is None or not 1<=limit<=400 or focus and not re.fullmatch(r'[a-f0-9]{32}',focus):raise PhotoError('Некорректная страница')
-        return jsonify(store.sort.catalog(g.account,offset,limit,focus,request.args.get('refresh')=='1'))
+        return jsonify(store.sort.catalog(g.account,offset,limit,focus,request.args.get('refresh')=='1',
+                                          order=parse_file_order(request.args)))
 
     @app.post('/api/albums')
     def create_album():

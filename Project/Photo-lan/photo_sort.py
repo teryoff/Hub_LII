@@ -1,4 +1,4 @@
-"""Входящие изображения без индекса доступны только администратору. SQL альбома, декодирование и кеш превью не используются."""
+"""Входящие изображения без индекса доступны только администратору. SQL альбома и кеш превью не используются."""
 from datetime import datetime
 import hashlib,math,mimetypes,os,re,stat,time,uuid
 from threading import RLock
@@ -6,6 +6,7 @@ from werkzeug.datastructures import FileStorage
 from photo_paths import PhotoError,checked,container,identity,name,plain,unique_name
 from photo_formats import IMAGE_EXTENSIONS
 from photo_search import search_terms,matches_search
+from photo_order import order_files
 
 ALBUM='sort'
 
@@ -62,16 +63,34 @@ class SortStore:
                 mime=mimetypes.guess_type(entry.name)[0] or 'application/octet-stream'
                 stamp=datetime.fromtimestamp(info.st_mtime).isoformat();base=f'/api/albums/sort/photos/{item}'
                 rows[item]=dict(id=item,name=entry.name,uploader=account['user_id'],bytes=info.st_size,width=0,height=0,
-                    mime=mime,taken=stamp,added=info.st_mtime,state='active',deleted=None,album_id=ALBUM,album=ALBUM,scope='personal',
+                    mime=mime,taken=stamp,modified_ns=info.st_mtime_ns,added=info.st_mtime,state='active',deleted=None,album_id=ALBUM,album=ALBUM,scope='personal',
                     raw=True,can_favorite=False,media_type='image',audio=None,
                     permissions=dict(read=True,download=True,upload=True,move=True,delete=False,modify=False,manage=False),
                     preview_url=base+'/view',file_url=base+'/view',download_url=base+'/download')
         with self.lock:self.snapshots[key]=rows
         return list(rows.values())
-    def catalog(self,account,offset=0,limit=120,focus='',refresh=False,query=''):
+    def capture_dates(self,account,rows):
+        from PIL import Image
+        from photo_decode import capture_date
+        folder=self.folder(account)
+        for row in rows:
+            if 'capture_checked' in row:continue
+            path=checked(folder/row['name'],self.store.root())
+            try:
+                plain(path,False)
+                with Image.open(path) as source:
+                    taken=capture_date(source)
+                if taken:
+                    row['taken']=datetime.strptime(taken,'%Y:%m:%d %H:%M:%S').isoformat()
+            except (OSError,ValueError,TypeError,SyntaxError,Image.DecompressionBombError,PhotoError):
+                pass
+            row['capture_checked']=True
+
+    def catalog(self,account,offset=0,limit=120,focus='',refresh=False,query='',*,order=None):
         rows=self.scan(account,refresh);terms=search_terms(query)
         rows=[row for row in rows if matches_search(row['name']+' '+ALBUM,terms)]
-        rows.sort(key=lambda row:(row['added'],row['name']),reverse=True)
+        if order and order[0]=='taken':self.capture_dates(account,rows)
+        order_files(rows,order,lambda row:(row['added'],row['name']))
         if focus:
             index=next((i for i,row in enumerate(rows) if row['id']==focus),None)
             if index is not None:offset=index//limit*limit
