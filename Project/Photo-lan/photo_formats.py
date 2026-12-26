@@ -1,6 +1,7 @@
 """Разрешённые форматы загрузки и индексирования. Содержимое также проверяется декодером."""
 IMAGE_FORMATS = {
     'JPEG': ('image/jpeg', '.jpg'), 'PNG': ('image/png', '.png'),
+    'MPO': ('image/jpeg', '.jpg'),
     'WEBP': ('image/webp', '.webp'), 'GIF': ('image/gif', '.gif'),
     'BMP': ('image/bmp', '.bmp'), 'DIB': ('image/bmp', '.dib'), 'TIFF': ('image/tiff', '.tiff'),
     'AVIF': ('image/avif', '.avif'), 'ICO': ('image/vnd.microsoft.icon', '.ico'),
