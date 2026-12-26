@@ -20,7 +20,9 @@
  .shell{grid-template-columns:210px minmax(0,1fr)}
 }
 .toolbar{min-height:32px;gap:12px;margin-bottom:12px;padding-bottom:0}
-.toolbar h1{line-height:normal}
+.toolbar-label{gap:12px}
+.toolbar h1{line-height:normal;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#viewTotal{flex:none;font-size:11px;font-weight:600;color:#999}
 .search-empty{margin-block-start:-4px}
 @media(max-width:768px){.search-empty{margin-block-start:-2px}}
 .toolbar-actions{min-width:0;flex-wrap:wrap;justify-content:flex-end}

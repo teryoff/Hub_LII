@@ -3,8 +3,14 @@ window.PhotoPrivate=(()=>{
     const known=new Map();let limits={};
     const rights=open=>({read:true,download:open,upload:open,modify:open,delete:open,manage:open});
     async function wire(url,options={}){
-        const response=await fetch(url,{cache:'no-store',...options}),data=await response.json();
-        if(!response.ok){if(response.status===423){const id=url.split('/')[3];const row=known.get(id);if(row){row.unlocked=false;PhotoPrivateUI.scrub(id);}}throw Error(data.error||'Не удалось открыть закрытый альбом');}return data;
+        try{return await api(url,options,'Не удалось открыть закрытый альбом');}
+        catch(error){
+            if(error.status===423){
+                const id=url.split('/')[3],row=known.get(id);
+                if(row){row.unlocked=false;PhotoPrivateUI.scrub(id);}
+            }
+            throw error;
+        }
     }
     const json=(url,data)=>wire(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
     async function phrase(url,value,headers={}){
@@ -44,21 +50,24 @@ window.PhotoPrivate=(()=>{
         }
         return data;
     }
-    async function upload(id,files){
+    async function upload(id,file){
         if(!known.get(id)?.unlocked)throw Error('Сначала откройте закрытый альбом');
-        for(const file of files){
-            const max=Math.max(limits.max_upload_mb,limits.max_audio_upload_mb,limits.max_video_upload_mb);
-            if(file.size>max*1024**2)throw Error('Превышен размер файла');
-            const info=await PhotoPrivateMedia.inspect(file,limits.preview_size),preview=info.preview;
-            const data={name:file.name,bytes:file.size,mime:info.mime,media_type:info.media_type,width:info.width,height:info.height,audio:info.audio,taken:new Date(file.lastModified||Date.now()).toISOString(),preview_bytes:preview.size};
-            const upload=(await json('/api/private/'+id+'/uploads',data)).id,base=`/api/private/${id}/uploads/${upload}`;let finished=false;
-            try{
-                for(const [kind,blob] of [['source',file],['preview',preview]])for(let i=0;i<Math.max(1,Math.ceil(blob.size/(8*1024**2)));i++){
-                    if(!known.get(id)?.unlocked)throw Error('Альбом заблокирован');
-                    await wire(base+'/'+kind+'/'+i,{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:blob.slice(i*8*1024**2,Math.min(blob.size,(i+1)*8*1024**2))});
-                }
-                await json(base+'/finish',{});finished=true;
-            }finally{if(!finished)wire(base,{method:'DELETE'}).catch(()=>{});}
+        const max=Math.max(limits.max_upload_mb,limits.max_audio_upload_mb,limits.max_video_upload_mb);
+        if(file.size>max*1024**2)throw Object.assign(Error('Превышен размер файла'),{status:413});
+        let info;
+        try{info=await PhotoPrivateMedia.inspect(file,limits.preview_size);}
+        catch(error){throw Object.assign(Error(error.message),{status:415});}
+        const preview=info.preview;
+        const data={name:file.name,bytes:file.size,mime:info.mime,media_type:info.media_type,width:info.width,height:info.height,audio:info.audio,taken:new Date(file.lastModified||Date.now()).toISOString(),preview_bytes:preview.size};
+        const upload=(await json('/api/private/'+id+'/uploads',data)).id,base=`/api/private/${id}/uploads/${upload}`;let finished=false;
+        try{
+            for(const [kind,blob] of [['source',file],['preview',preview]])for(let i=0;i<Math.max(1,Math.ceil(blob.size/(8*1024**2)));i++){
+                if(!known.get(id)?.unlocked)throw Error('Альбом заблокирован');
+                await wire(base+'/'+kind+'/'+i,{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:blob.slice(i*8*1024**2,Math.min(blob.size,(i+1)*8*1024**2))});
+            }
+            await json(base+'/finish',{});finished=true;
+        }finally{
+            if(!finished)await wire(base,{method:'DELETE'}).catch(()=>{});
         }
     }
     const change=(id,type,ids,extra={})=>json('/api/private/'+id+'/action',{action:type,ids,...extra});
