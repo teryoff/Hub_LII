@@ -566,10 +566,9 @@ class PhotoStore(AudioStore):
 
     def maintenance(self, *, scan=True, cleanup=True):
         with self.write():
-            for album in list(self.albums()):
-                if album.get('deleted_album'):continue
+            albums = [album for album in self.albums() if not album.get('deleted_album')]
+            for album in albums:
                 self.clear_empty_trash(album)
-                if scan:self.scan_album(album)
                 incoming=checked(album['path']/'.incoming',self.root())
                 if incoming.is_dir():
                     with connect(album['database']) as db:pending_ids={r[0] for r in db.execute("SELECT id FROM photos WHERE state='pending'")}
@@ -589,42 +588,80 @@ class PhotoStore(AudioStore):
                             db.execute("UPDATE photos SET state='purging',payload=? WHERE id=?",(json.dumps(self.purge_plan()),row['id']))
                         self.finish_change(album,self.row(album,row['id']))
             if cleanup:self.album_trash.cleanup()
+        if scan:
+            # Ручной и фоновый обходы не должны одновременно декодировать одни и те же файлы.
+            with json_file_lock(self.root() / '.photolan-scan'):
+                for album in albums:
+                    self.scan_album(album)
 
-    def scan_album(self, album):
-        # Обрабатываем только файлы уже созданного альбома без рекурсивного импорта диска.
-        with connect(album['database']) as db:
-            rows = {r['name'].casefold():dict(r) for r in db.execute("SELECT * FROM photos WHERE state='active'")}
-        seen = set()
-        for file in album['path'].iterdir():
-            if file.name.startswith('.') or file.suffix.casefold() not in EXTENSIONS or not file.is_file():continue
-            checked(file,self.root());plain(file,False)
-            stat = file.stat(); key=file.name.casefold(); seen.add(key); old=rows.get(key)
-            if old and old['modified_ns']==stat.st_mtime_ns and old['bytes']==stat.st_size:continue
-            try:
-                info = metadata(file,preview_size=self.config()['preview_size'])
-            except PhotoError as error:
-                log_event('photolan','PHOTO_INDEX_FILE_REJECTED',file.name+': '+str(error),'LOCAL')
-                continue
+    def scan_target_active(self, album):
+        root = self.root()
+        if not album['database'].is_relative_to(root):return False
+        database = checked(album['database'], root)
+        if not database.is_file() or self.album_trash.info(album['path']):return False
+        current = read(database)
+        return current is not None and current['id'] == album['id']
+
+    def index_scanned_file(self, album, file, before, info, old):
+        # Пока декодер работал, файл могли заменить, переместить или отправить в корзину.
+        with self.write(recover=False):
+            if not self.scan_target_active(album):return
+            try:current = plain(checked(file, self.root()), False).stat()
+            except FileNotFoundError:return
+            if (current.st_dev, current.st_ino, current.st_size, current.st_mtime_ns, current.st_ctime_ns) != (
+                    before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns):
+                return
             kind = 'cover' if file.stem.casefold()=='icon_oblo4ka' else 'photo'
-            if not old and kind=='cover' and any(p['kind']=='cover' for p in rows.values()):continue
             with connect(album['database']) as db:
                 if old:
+                    row = db.execute("SELECT * FROM photos WHERE id=?", (old['id'],)).fetchone()
+                    if not row or dict(row) != old:return
+                    current_id = old['id']
                     db.execute('UPDATE photos SET name=?,bytes=?,width=?,height=?,mime=?,taken=?,modified_ns=? WHERE id=?',
-                        (file.name,stat.st_size,info['width'],info['height'],info['mime'],info['taken'],stat.st_mtime_ns,old['id']))
-                    current_id=old['id']
-                    self.clear_previews(album,old['id'])
+                        (file.name,current.st_size,info['width'],info['height'],info['mime'],info['taken'],current.st_mtime_ns,current_id))
+                    self.clear_previews(album,current_id)
                 else:
+                    if db.execute("SELECT 1 FROM photos WHERE name=? COLLATE NOCASE AND state!='trash'", (file.name,)).fetchone():
+                        return
+                    if kind=='cover' and db.execute("SELECT 1 FROM photos WHERE kind='cover' AND state='active'").fetchone():
+                        return
                     current_id=uuid.uuid4().hex
                     db.execute('INSERT INTO photos VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                        (current_id,file.name,album['owner'],stat.st_size,info['width'],info['height'],info['mime'],info['taken'],time.time(),stat.st_mtime_ns,'active',None,kind,'{}'))
+                        (current_id,file.name,album['owner'],current.st_size,info['width'],info['height'],info['mime'],info['taken'],time.time(),current.st_mtime_ns,'active',None,kind,'{}'))
                 self.stage_audio(album,current_id,info)
                 save_audio(db,current_id,info)
             self.publish_audio(album,self.row(album,current_id))
-        with connect(album['database']) as db:
-            for key,row in rows.items():
-                if key not in seen:
-                    db.execute('DELETE FROM photos WHERE id=?',(row['id'],))
-                    self.clear_previews(album,row['id'])
+
+    def scan_album(self, album):
+        with self.write(recover=False):
+            if not self.scan_target_active(album):return
+            root = self.root()
+            with connect(album['database']) as db:
+                rows = {r['name'].casefold():dict(r) for r in db.execute("SELECT * FROM photos WHERE state='active'")}
+            files = list(album['path'].iterdir())
+            preview_size = self.config()['preview_size']
+        seen = set()
+        for file in files:
+            if file.name.startswith('.') or file.suffix.casefold() not in EXTENSIONS or not file.is_file():continue
+            try:stat = plain(checked(file,root),False).stat()
+            except FileNotFoundError:continue
+            key=file.name.casefold(); seen.add(key); old=rows.get(key)
+            if old and old['modified_ns']==stat.st_mtime_ns and old['bytes']==stat.st_size:continue
+            try:
+                info = metadata(file,preview_size=preview_size)
+            except PhotoError as error:
+                log_event('photolan','PHOTO_INDEX_FILE_REJECTED',file.name+': '+str(error),'LOCAL')
+                continue
+            self.index_scanned_file(album,file,stat,info,old)
+        missing = [row for key,row in rows.items() if key not in seen]
+        if not missing:return
+        with self.write(recover=False):
+            if not self.scan_target_active(album):return
+            with connect(album['database']) as db:
+                for row in missing:
+                    if checked(album['path']/row['name'],self.root()).exists():continue
+                    removed = db.execute("DELETE FROM photos WHERE id=? AND name=? AND state='active'",(row['id'],row['name']))
+                    if removed.rowcount:self.clear_previews(album,row['id'])
 
     def rename_album(self, account, album_id, label):
         label=name(label,album=True)
